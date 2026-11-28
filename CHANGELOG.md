@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.1a2](https://github.com/TigreGotico/mediavocab/tree/2.0.1a2) (2026-11-28)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/2.0.1a1...2.0.1a2)
+
+**Merged pull requests:**
+
+- ci: add the informational docs standard check [\#29](https://github.com/TigreGotico/mediavocab/pull/29) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [2.0.1a1](https://github.com/TigreGotico/mediavocab/tree/2.0.1a1) (2026-11-28)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/2.0.0a6...2.0.1a1)
