@@ -1,6 +1,6 @@
 # Stability policy
 <!-- agent-hint
-covers: what stays stable in 1.x and the tests that enforce it
+covers: what stays stable within a major version and the tests that enforce it
 source: mediavocab/__init__.py
 generated: no
 verify: python -m pytest -q tests/test_public_api.py tests/test_hash_stability_pins.py
@@ -14,7 +14,7 @@ tests that enforce it make breakage **detectable and deliberate**.
 
 ## What is frozen
 
-The 1.x line freezes, and the suite enforces:
+A major version freezes these contracts, and the suite enforces them:
 
 | Contract | Enforced by |
 |---|---|
@@ -46,9 +46,10 @@ exact silent-removal failure mode these tests exist to stop.
 
 ## The consumer contract
 
-`tests/contract/` runs every downstream consumer's conversion layer against
-mediavocab HEAD. A consumer that fails here is the early warning that a change
-is breaking *someone*. CI installs the contract set so it gates:
+`tests/contract/` runs the conversion layer of each registered consumer against
+this checkout. A consumer that fails here shows that a change breaks it. A
+consumer that is not installed is skipped, and the CI of this repository does
+not install the consumers. Install them to run the check:
 
 ```bash
 pip install -e ../radiosoma ../tunein ../tutubo ../nuvem_de_som ../audiobooker ...

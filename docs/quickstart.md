@@ -8,7 +8,7 @@ see: taxonomy.md
 -->
 
 ```bash
-pip install mediavocab
+uv pip install --prerelease=allow mediavocab
 ```
 
 ## Build a Work

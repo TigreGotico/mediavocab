@@ -387,9 +387,9 @@ becomes on-demand when archived without the underlying Work changing.
 
 `Release.license: str` is an SPDX-style identifier (`"CC-BY-SA-4.0"`,
 `"all_rights_reserved"`, `""` for unknown). Helper predicates
-(`license.is_open()`, `license.is_public_domain()`,
-`license.requires_attribution()`) operate on the string. No parallel typed
-view (A7).
+(`is_open(spdx)`, `is_public_domain(spdx)`, `requires_attribution(spdx)`)
+operate on the string. `Release.license_model` is a read-only typed view of
+the string, and the view is never stored (A7, §7.2).
 
 ### 3.11 `PictureFormat`: presentation/picture-attribute axis
 

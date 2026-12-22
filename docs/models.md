@@ -43,8 +43,8 @@ flexibility at consumer boundaries.
 | `extra` | `Dict[str, str]` | Escape hatch: strings only |
 
 The model validator rejects pipeline sentinels and enforces at most one
-country slot non-empty. The `country()` method returns whichever slot is
-populated, or `""`.
+country slot non-empty. The `country` property returns the slot that is
+set, or `""`.
 
 ## `Release`: a specific manifestation
 
@@ -58,7 +58,7 @@ populated, or `""`.
 | Localisation | `audio_language` (identity), `subtitle_languages` (description) |
 | Lifecycle | `release_status`, `release_date` |
 | Rights | `license: str`, `region_locked: Optional[bool]`, `regions_available: List[str]` |
-| Availability | `available_from`, `available_until`, `availability_windows: List[AvailabilityWindow]` |
+| Availability | `availability_windows: List[AvailabilityWindow]` |
 | Playback | `uri`, `image` |
 | Navigation / a11y | `chapters: List[Chapter]`, `accessibility: List[AccessibilityTrack]` |
 | Composite | `contents: List[Appearance]` |
@@ -190,8 +190,7 @@ release_variants(release) -> List[ReleaseRelation]  # all SUPERSEDES relations
 ```
 
 These are non-normative convenience wrappers: every consumer could write
-them in two lines. They are stable for v1.x: signatures will not change
-in minor releases. "Non-normative" means they add no new semantics beyond
+them in two lines. Their signatures do not change in a minor release. "Non-normative" means they add no new semantics beyond
 what the models already express. They do not introduce new constraints or
 side effects. Use them for convenience. Don't depend on them for correctness
 assertions in your own spec.
@@ -247,18 +246,19 @@ plus `release_hash`.
 
 ## `License`: typed rights
 
-`Release.license` accepts either a plain SPDX-style string or a `License`
-object. Strings are coerced to `License.from_spdx()` on intake:
+`Release.license` is an SPDX-style string, and `""` means unknown.
+`Release.license_model` is a read-only `License` view of the string, or `None`
+when the string is empty:
 
 ```python
 from mediavocab import Release, Work, MediaType
 
 r = Release(work=Work(title="x", media_type=MediaType.MOVIE),
             license="CC-BY-SA-4.0")
-r.license.attribution   # True
-r.license.share_alike   # True
-r.license.commercial    # True
-r.license.is_open()     # True
+r.license_model.attribution   # True
+r.license_model.share_alike   # True
+r.license_model.commercial    # True
+r.license_model.is_open()     # True
 ```
 
 Well-known constants in `mediavocab.models.license`:
