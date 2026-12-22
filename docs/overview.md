@@ -3,7 +3,7 @@
 covers: the modules of mediavocab, the design rules, the spec traceability convention and the packages that depend on it
 source: mediavocab/__init__.py, mediavocab/taxonomy/, mediavocab/models/, mediavocab/text/, mediavocab/helpers/, docs/mediavocab_spec.md
 generated: no
-verify: grep -rqn "(spec:" mediavocab/ && python -c "import mediavocab.taxonomy, mediavocab.models, mediavocab.text, mediavocab.helpers"
+verify: python -c 't=open("docs/overview.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import enum, re, tomllib, mediavocab.taxonomy as x, mediavocab.models as m, mediavocab.text, mediavocab.helpers as h; d=tomllib.load(open("pyproject.toml", "rb"))["project"]["dependencies"]; assert re.findall(r"`([^`]*)`", re.search(r"The runtime dependencies are (.*?)\. The", t, re.S)[1]) == d, d; row=lambda n: set(re.findall(r"`(\w+)`", re.search(r"^\| `mediavocab\.%s` \| (.*)$" % n, t, re.M)[1])); E={k for k, e in vars(x).items() if isinstance(e, type) and issubclass(e, enum.Enum)}; assert E <= row("taxonomy"), E - row("taxonomy"); assert all(hasattr(m, k) for k in row("models")), row("models"); assert all(hasattr(h, k) for k in row("helpers"))' && grep -rqn "(spec:" mediavocab/
 see: quickstart.md, mediavocab_spec.md
 -->
 
@@ -11,15 +11,16 @@ This page gives the modules of mediavocab, the design rules, and the packages th
 
 ## What's in the box
 
-The only runtime dependency is `pydantic>=2`. The `taxonomy/` and `text/`
-subpackages import nothing beyond the stdlib, so they are safe to vendor in
-minimal environments.
+The runtime dependencies are `pydantic>=2` and `ovos-spec-tools>=0.6.0a1`. The
+modules in `taxonomy/` import only the standard library and each other. An
+import of any subpackage loads the whole package, so it needs both
+dependencies.
 
 | Module | Contents |
 |---|---|
-| `mediavocab.taxonomy` | `MediaType` (+ `PIPELINE_SENTINELS`), `VariantKind`, `ReleasePackaging`, `EntityKind`, `OrganisationKind`, `RelationRole`, `CreditSection`, `MembershipKind`, `TemporalState`, `ReleaseStatus`, `StreamMode`, `WorkRelationKind`, `ReleaseRelationKind`, `ContentForm`, `ProgrammeFormat`, `AccessibilityKind`, `PlaybackType`, plus `GENRE_*` string constants. Zero deps. |
+| `mediavocab.taxonomy` | `MediaType` (+ `PIPELINE_SENTINELS`), `VariantKind`, `ReleasePackaging`, `EntityKind`, `OrganisationKind`, `RelationRole`, `CreditSection`, `MembershipKind`, `TemporalState`, `ReleaseStatus`, `StreamMode`, `WorkRelationKind`, `ReleaseRelationKind`, `ContentForm`, `ProgrammeFormat`, `AccessibilityKind`, `PlaybackType`, `PictureFormat`, `Structure`, plus `GENRE_*` string constants. |
 | `mediavocab.models` | `Work`, `Release`, `Appearance`, `Chapter`, `AccessibilityTrack`, `AvailabilityWindow`, `LocalizedTitle`, `WorkRelation`, `ReleaseRelation`, `Entity`, `EntityRef`, `Membership`, `Credit`, `ExternalIds`, `License`, `Signals`. Pydantic v2. |
-| `mediavocab.text` | Normalisation, fuzzy matching, work / release comparison and scoring, SHA-256 identity hashes (`work_hash` / `release_hash`), merge with `MergeStrategy` / `IdentityConflict`, title parser, content classifier, ISO 639 / 3166 / 8601 / ISBN helpers. Stdlib only. |
+| `mediavocab.text` | Normalisation, fuzzy matching, work / release comparison and scoring, SHA-256 identity hashes (`work_hash` / `release_hash`), merge with `MergeStrategy` / `IdentityConflict`, title parser, content classifier, ISO 639 / 3166 / 8601 / ISBN helpers. |
 | `mediavocab.helpers` | Classifier predicates (`is_not_media`, `is_device_entity`, `is_continuous_release`), credit lookups (`director`, `author`, `performers`, `filmography_of`, `episodes_of`), and release availability / rights predicates (`is_available`, `release_is_open`, `release_allows_commercial`). Non-normative. |
 
 ## Design highlights
@@ -71,8 +72,7 @@ governs a symbol, open it. To find the code for a clause, grep the clause id
 
 ## Workspace position
 
-`mediavocab` sits at the bottom of the stack. Every other package in
-this workspace depends on it:
+`mediavocab` sits at the bottom of the stack. These packages build on it:
 
 ```
                           mediavocab
@@ -83,7 +83,7 @@ this workspace depends on it:
         ▲           ▲         ▲                       ▲
         └────────┬──┴─────────┴───────────────────────┘
                  │
-              metadatarr  ◄── canonical resolver, ships every provider above
+              metadatarr  ◄── canonical resolver
                  ▲
                  │
            media-archivist  ◄── source-DB orchestrator + sidecars + CLI/server
@@ -92,10 +92,11 @@ this workspace depends on it:
 - **mediavocab**: vocabulary + structural models (this package).
 - **tutubo**, **pyfanedit**, **pymetal**, **py_bandcamp**, **nuvem_de_som**,
   **radiosoma**, **tunein**, **audiobooker**: API clients / scrapers. Each
-  emits `mediavocab.Work` / `Release` / `Entity` directly.
-- **metadatarr**: cross-source resolver framework. Bundles every
-  first-party scraper as a hard runtime dep (no extras juggling) and
-  ships ~24 providers under `metadatarr.resolve.providers`.
+  gives data for `mediavocab.Work` / `Release` / `Entity` records. pymetal has no
+  mediavocab dependency: metadatarr converts its records.
+- **metadatarr**: cross-source resolver framework. Its runtime dependencies
+  include five of these scrapers: pyfanedit, pymetal, tutubo, py_bandcamp and
+  nuvem_de_som. Its providers are in `metadatarr.resolve.providers`.
 - **media-archivist**: local source-DB indexer / canonicalizer /
   CLI / web server. Consumes metadatarr's resolver.
 

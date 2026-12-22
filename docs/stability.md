@@ -24,7 +24,7 @@ A major version freezes these contracts, and the suite enforces them:
 | `work_hash` / `release_hash` digests for canonical inputs | `tests/test_hash_golden.py` |
 | Which fields feed each hash | `tests/test_hash_stability_pins.py` |
 | Serialize → deserialize preserves identity | `tests/test_serialization_roundtrip.py` |
-| Every consumer's converter imports + converts | `tests/contract/` |
+| The converter of each installed consumer imports + converts | `tests/contract/` |
 
 Removing or renaming any frozen thing fails the suite. Adding is always allowed
 (additions are non-breaking).
@@ -52,7 +52,7 @@ consumer that is not installed is skipped, and the CI of this repository does
 not install the consumers. Install them to run the check:
 
 ```bash
-pip install -e ../radiosoma ../tunein ../tutubo ../nuvem_de_som ../audiobooker ...
+uv pip install --prerelease=allow -e ../radiosoma ../tunein ../tutubo ../nuvem_de_som ../audiobooker ...
 pytest tests/contract -q
 ```
 

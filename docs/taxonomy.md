@@ -3,7 +3,7 @@
 covers: every enum value and genre constant
 source: mediavocab/taxonomy/
 generated: no
-verify: python -m pytest -q tests/taxonomy
+verify: python -c 't=open("docs/taxonomy.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import enum, re, mediavocab.taxonomy as x; S=re.split(r"^## ", t, flags=re.M)[1:]; E=[e for e in vars(x).values() if isinstance(e, type) and issubclass(e, enum.Enum)]; sec=lambda n: [s for s in S if "`%s`" % n in s.split("\n")[0]]; bad=[(e.__name__, m) for e in E for m in e.__members__ if not any("`%s`" % m in s for s in sec(e.__name__))]; G={k[6:] for k in vars(x.genre) if k.startswith("GENRE_")}; g=set(re.findall(r"`([A-Z_0-9]+)`", " ".join(re.findall(r"^\| [A-Z].*? \| (.*) \|$", sec("genre.py")[0], re.M)))); known=G | {m for e in E for m in e.__members__} | {n for n in vars(x) if n.isupper()} | {"KNOWN_GENRES", "STANDARD"}; bad+=list(g ^ G) + list(set(re.findall(r"`([A-Z][A-Z_0-9]+)`", "".join(S))) - known); R=lambda n: {a: set(re.findall(r"`([A-Z_]+)`", b)) for a, b in re.findall(r"^\| `([A-Z]+)` \| (.*) \|$", sec(n)[0], re.M)}; bad+=[(k.name, p.name) for n, f in (("Structure", x.MEDIA_TYPE_TO_STRUCTURE), ("PlaybackType", x.MEDIA_TYPE_TO_PLAYBACK_TYPE)) for k, p in f.items() if k not in x.PIPELINE_SENTINELS and k.name not in R(n)[p.name]]; assert not bad, bad' && python -m pytest -q tests/taxonomy
 see: models.md
 -->
 
@@ -84,9 +84,11 @@ Routing axis on `Work.programme_format`. Excluded from `work_hash` (A6).
 
 `PERSON`, `GROUP`, `ORGANISATION`, `SERIES`, `DEVICE`, `OTHER`.
 
-When `kind == ORGANISATION`, `Entity.org_kind` must be set to one of
-`LABEL`, `PUBLISHER`, `STUDIO`, `BROADCASTER`, `DEVELOPER`,
-`STREAMING_SERVICE`, `DISTRIBUTOR`, `OTHER` (validator enforced).
+When `kind == ORGANISATION`, set `Entity.org_kind` to one of
+`LABEL`, `PUBLISHER`, `STUDIO`, `BROADCASTER`, `NETWORK`, `DEVELOPER`,
+`STREAMING_SERVICE`, `DISTRIBUTOR`, `OTHER`. An organisation with no
+`org_kind` is valid and logs a warning. The validator rejects `org_kind` on
+each other kind. `NETWORK` is an umbrella brand of several broadcasters.
 
 `PERSON` entities may set `birth_year` / `death_year`. Rejected on other
 kinds.
@@ -94,7 +96,7 @@ kinds.
 ## `RelationRole`
 
 Music: `PERFORMER`, `COMPOSER`, `LYRICIST`, `PRODUCER`, `FEATURING`,
-`REMIXER`.
+`REMIXER`, `CONDUCTOR`, `ARRANGER`, `DJ`.
 Film/TV: `DIRECTOR`, `SCREENWRITER`, `ACTOR`, `CINEMATOGRAPHER`, `EDITOR`.
 Books/comics: `AUTHOR`, `ILLUSTRATOR`, `TRANSLATOR`, `NARRATOR`.
 Podcast/radio: `HOST`, `GUEST`, `CURATOR`.
@@ -140,24 +142,28 @@ streaming, rights reverted). Distinct from `CANCELLED` (never shipped).
 ## `WorkRelationKind`
 
 `COVERS`, `SAMPLES`, `ADAPTED_FROM`, `SEQUEL_TO`, `PREQUEL_TO`,
-`PART_OF`, `LIVE_VERSION`, `REMIX_OF`, `SOUNDTRACK_FOR`, `BONUS_FOR`,
-`FANEDIT_OF`, `DLC_FOR`, `EXPANSION_OF`, `DERIVED_FROM`.
+`PART_OF`, `LIVE_VERSION`, `REMIX_OF`, `MIX_OF`, `SOUNDTRACK_FOR`,
+`BONUS_FOR`, `TRAILER_FOR`, `REACTION_TO`, `CLIP_OF`, `FANEDIT_OF`, `DLC_FOR`, `EXPANSION_OF`, `DERIVED_FROM`.
 
 `BONUS_FOR` is the catch-all for supplementary content attached to
-another Work. `FANEDIT_OF` links a fanedit Work back to its source.
+another Work. `MIX_OF` links a DJ set to a Work that it plays. `TRAILER_FOR`,
+`REACTION_TO` and `CLIP_OF` link a trailer, a reaction and an excerpt to their
+source Work. `FANEDIT_OF` links a fanedit Work back to its source.
 `DERIVED_FROM` is the generic catch-all for cross-channel reissues and
 remasters that produce new Works (§3.4).
 
 ## `ReleaseRelationKind`
 
-`SUPERSEDES`, `PORT_OF`, `MIRROR_OF`, `DERIVED_FROM`. Use sparingly:
+`SUPERSEDES`, `PORT_OF`, `MIRROR_OF`, `REMASTER_OF`, `REISSUE_OF`,
+`DERIVED_FROM`. `REMASTER_OF` and `REISSUE_OF` do not make the earlier
+Release obsolete, but `SUPERSEDES` does. Use sparingly:
 most distinctions are encoded by format / packaging fields plus
 `release_hash`.
 
 ## `AccessibilityKind`
 
 `SUBTITLES`, `CAPTIONS`, `AUDIO_DESCRIPTION`, `SIGN_LANGUAGE`,
-`TRANSCRIPT`, `LYRICS`. Used on `AccessibilityTrack.kind`.
+`TRANSCRIPT`, `LYRICS`, `DUBBED`. Used on `AccessibilityTrack.kind`.
 
 ## `PlaybackType`: derived routing axis (§3.8, §4.11)
 
@@ -185,18 +191,49 @@ Empty set means universal. When non-empty, a `Signals` with
 `playback_type=None` always passes. A set `Signals.playback_type` must
 be a member.
 
+## `Structure`: derived temporal shape (§3.12, §4.16)
+
+How a work is structured in time. It is derived from `MediaType` (A6) and
+never persisted on Work or Release.
+
+| Value | Media types |
+|---|---|
+| `SINGLE` | `MOVIE`, `SHORT_FILM`, `MUSIC`, `MUSIC_VIDEO`, `AUDIOBOOK`, `BOOK`, `COMIC`, `GAME`, `INTERACTIVE_FICTION`, `SOUND_EFFECT` |
+| `EPISODIC` | `EPISODIC_SERIES`, `PODCAST`, `AUDIO_DRAMA` |
+| `CONTINUOUS` | `TV`, `RADIO`, `PROCEDURAL_AMBIENT` |
+| `COLLECTION` | `PLAYLIST` |
+| `UNKNOWN` | pipeline sentinels |
+
+`infer_structure(media_type) -> Structure` reads `MEDIA_TYPE_TO_STRUCTURE`.
+
+## `PictureFormat`: picture attributes (§3.11, §4.15)
+
+`BLACK_AND_WHITE`, `SILENT`, `COLORIZED`, `COLOR`, `TWO_D`, `THREE_D`, `SD`,
+`HD`, `FOUR_K`, `WIDESCREEN`, `IMAX`, `OTHER`.
+
+Used on `Work.picture_format`, `Release.picture_format` and
+`Signals.picture_format`. The default is `None`. Routing axis: excluded from
+`work_hash` and `release_hash` (A6). It is not the same as the free-text
+`source_format`, which names the capture medium or the distribution container.
+
 ## `genre.py` constants
 
-Canonical lowercase spellings: additive only. Narrative genres
-(`HORROR`, `COMEDY`, `DRAMA`, `THRILLER`, `SCI_FI`, `FANTASY`,
-`ROMANCE`, `WESTERN`, `MYSTERY`, `ACTION`, `ADVENTURE`, `CRIME`, `WAR`,
-`HISTORICAL`, `BIOGRAPHY`, `MUSICAL`, `FAMILY`, `NOIR`), music genres
-(`ROCK`, `POP`, `JAZZ`, `CLASSICAL`, `ELECTRONIC`, `METAL`, `PUNK`,
-`FOLK`, `BLUES`, `COUNTRY`, `INDIE`, `REGGAE`, `LATIN`, `HIP_HOP`,
-`RNB`, `SOUL`, `FUNK`, `DISCO`, `HOUSE`, `TECHNO`, `TRANCE`, `DUBSTEP`,
-`DRUM_AND_BASS`), and niche tags (`ASMR`, `AMBIENT`, `MOTION_COMIC`,
-`VOICE_GAME`, `SFX_NATURE`, …). Cross-type tags (`ADULT`,
-`AI_GENERATED`) apply alongside any other.
+Canonical lowercase spellings. Each constant is `GENRE_<name>`, and `KNOWN_GENRES`
+holds every value.
+
+| Group | Names |
+|---|---|
+| Narrative | `HORROR`, `COMEDY`, `DRAMA`, `THRILLER`, `SCI_FI`, `FANTASY`, `ROMANCE`, `WESTERN`, `MYSTERY`, `ACTION`, `ADVENTURE`, `CRIME`, `WAR`, `HISTORICAL`, `BIOGRAPHY`, `MUSICAL`, `FAMILY`, `NOIR` |
+| Style and cultural origin | `ANIMATION`, `ANIME`, `VOCALOID`, `CITY_POP` |
+| Audio aesthetics | `RADIO_DRAMA`, `ASMR`, `AMBIENT`, `SOUNDSCAPE`, `NATURE_SOUNDS`, `WHITE_NOISE` |
+| Sound effects (`SOUND_EFFECT`) | `SFX_ANIMAL`, `SFX_NATURE`, `SFX_MECHANICAL`, `SFX_HUMAN`, `SFX_UI`, `SFX_FOLEY` |
+| Comics | `MANGA`, `MANHWA`, `MANHUA`, `WEBCOMIC`, `MOTION_COMIC` |
+| Written and spoken word | `POETRY`, `SPOKEN_WORD`, `ESSAY`, `SHORT_STORY`, `EDUCATIONAL` |
+| Photo and image collections | `PHOTO_BOOK`, `SLIDESHOW` |
+| Interactive fiction | `PARSER_IF`, `CHOICE_IF`, `VOICE_GAME`, `BRANCHING` |
+| Music | `ROCK`, `POP`, `JAZZ`, `CLASSICAL`, `ELECTRONIC`, `METAL`, `PUNK`, `FOLK`, `BLUES`, `COUNTRY`, `INDIE`, `REGGAE`, `LATIN`, `HIP_HOP`, `RNB`, `SOUL`, `FUNK`, `DISCO`, `HOUSE`, `TECHNO`, `TRANCE`, `DUBSTEP`, `DRUM_AND_BASS` |
+| Television and non-fiction | `VARIETY`, `TALK`, `COMPILATION`, `INSTRUCTIONAL`, `NATURE`, `TRAVEL`, `COOKING`, `FITNESS`, `TRUE_CRIME`, `SELF_HELP` |
+| Any media type | `ADULT`, `AI_GENERATED`, `RELIGIOUS`, `GOSPEL` |
 
 Programme formats (concert, stand-up, talk-show, reality, news, sports,
 documentary) are NOT in `genre.py`: they live in `ProgrammeFormat`.

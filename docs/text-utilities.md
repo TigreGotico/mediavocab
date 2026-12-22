@@ -3,13 +3,13 @@
 covers: normalisation, comparison, hashing and the ISO helpers
 source: mediavocab/text/
 generated: no
-verify: python -m pytest -q tests/text
+verify: python -c 't=open("docs/text-utilities.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import inspect, re, mediavocab.text as x; from mediavocab.text import compare as _, IDENTITY_FIELDS; from mediavocab.text.normalize import normalize; import sys; c=sys.modules["mediavocab.text.compare"]; n=lambda s: set(re.findall(r"`([a-z_]+)`", s)); assert n(t.split("strict merge):")[1].split("Import via")[0]) == IDENTITY_FIELDS and "set of %d field" % len(IDENTITY_FIELDS) in t; assert n(re.search(r"manifestation-level identity \((.*?)\)", t, re.S)[1]) == set(c._RELEASE_HASH_FIELDS); assert all(getattr(x, k) == float(v) for k, v in re.findall(r"^([A-Z_]+) += ([0-9.]+)$", t, re.M)); bad=[f for f, a in re.findall(r"^([a-z_0-9]+)\(([^)]*)\) *->", t, re.M) if not [p.strip(" *").split("=")[0] for p in re.split(r",\s*", a)] == list(inspect.signature(getattr(x, f)).parameters)[:a.count(",") + 1]]; ex=re.findall(r"^([a-z_]+)\(\w+\) +# (.*?) → \x27([^\x27]*)\x27", t, re.M); bad+=[(f, q) for f, a, r in ex for q in re.findall(r"\x27([^\x27]*)\x27", a) if getattr(x, f)(q) != r]; assert len(ex) == 5 and not bad, (ex, bad); exec(re.search(r"^```python\n(from typing.*?)^```$", t, re.S | re.M)[1]); r=x.parse_title("Blade Runner (1982) [Director\x27s Cut] [4K UHD]"); assert (r.title, r.year, r.source_format) == ("Blade Runner", 1982, "4K UHD")' && python -m pytest -q tests/text
 see: stability.md
 -->
 
-`mediavocab.text` is stdlib-only: no external dependencies. Six
-modules covering normalisation, comparison, parsing, classification,
-and validation.
+`mediavocab.text` has six modules for normalisation, comparison, parsing,
+classification and validation. It needs the two dependencies of the package,
+`pydantic` and `ovos-spec-tools`.
 
 ## `mediavocab.text.normalize`
 
@@ -42,7 +42,7 @@ RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S   # alias for clarity at call sites
 
 compare(a, b) -> List[Conflict]   # only overlapping disagreements
 score(query, candidate) -> float  # [0, 1] match quality
-merge(*works) -> Work             # first non-empty value wins; aka unioned
+merge(*works) -> Work             # longest title, else first non-empty value; aka unioned
 work_hash(w) -> str               # stable SHA-256 over Work identity fields
 release_hash(r) -> str            # stable SHA-256 over Release identity fields
 
@@ -64,9 +64,8 @@ completeness hashes the same. It includes `series_title` to prevent
 S01E01 collisions across different shows.
 
 `release_hash` combines `work_hash(release.work)` with the
-manifestation-level identity (`variant_kind`, `edition`, `region`,
-`container`, `codec`, `bitrate`, `platform`, `resolution`, `hdr`,
-`audio_channels`, `sample_rate`, `audio_language`). Two Releases of
+manifestation-level identity (`region`, `container`, `codec`, `bitrate`,
+`platform`, `resolution`, `audio_language`). Two Releases of
 the same Work that differ only in `uri` / `image` /
 `accessibility` / `release_status` hash identically. A director's
 cut on Blu-ray vs DVD does not. Use as a per-edition dedup seed.
@@ -88,7 +87,7 @@ parse_title(raw, lang=None) -> TitleParseResult
 Pure regex + locale-vocab parser. Lifts `title`, `year`, `season`,
 `episode`, `variant_kind` (a `mediavocab.VariantKind`), `edition`,
 `source_format`, `language_hint`, and `aka` from raw title strings
-like `"Star.Wars.Episode.IV.1977.Directors.Cut.1080p.BluRay"`. The
+like `"Blade Runner (1982) [Director's Cut] [4K UHD]"`. The
 `lang` parameter selects the locale vocabulary: see
 `mediavocab.locale` and `docs/patterns/...` for available languages.
 
@@ -126,18 +125,20 @@ isbn10_to_13(isbn10)  -> Optional[str]
 isbn13_to_10(isbn13)  -> Optional[str]   # None for 979-prefixed (no ISBN-10 form)
 ```
 
-Pure stdlib. Used by `ExternalIds` to auto-pair ISBN-10 / ISBN-13
+Used by `ExternalIds` to auto-pair ISBN-10 / ISBN-13
 representations on construction so two providers using different
 conventions don't produce divergent records.
 
 ## `IsoDate`: annotated date/datetime validator
 
 `mediavocab.text.IsoDate` (also `from mediavocab.text import IsoDate`) is a
-pydantic `Annotated[str, AfterValidator]` type: `mediavocab/_iso_date.py:78`.
+pydantic `Annotated[str, AfterValidator]` type from `mediavocab/_iso_date.py`.
 Use it on any model field that carries an ISO-8601 date or datetime string.
 
 ```python
-from mediavocab.text import IsoDate, parse_iso_date
+from typing import Optional
+
+from mediavocab.text import IsoDate
 from pydantic import BaseModel
 
 class MyModel(BaseModel):
@@ -149,7 +150,7 @@ Empty string and `None` pass unchanged (absence is not a value: A2).
 The string is returned verbatim. It is never normalised, so dedup hashes remain
 stable even when sources provide different precisions.
 
-`parse_iso_date(value) -> Optional[str]` (`mediavocab/_iso_date.py:35`) the
+`parse_iso_date(value) -> Optional[str]` is the
 underlying validator function, callable directly when pydantic validation is not
 in scope.
 
