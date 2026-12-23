@@ -5,7 +5,7 @@ These pins catch any accidental shift in the hash algorithm: normalisation
 changes, field ordering changes, separator changes, etc.
 
 If a test here fails, the v1.x hash contract has been broken. Either revert
-the change or bump to a `work_hash_v2` symbol with a major-version release.
+the change, or increment `NORMALISE_TITLE_VERSION` in a major-version release.
 """
 from mediavocab import (
     ContentForm, MediaType, Release, VariantKind, Work,

@@ -86,6 +86,21 @@ def test_release_hash_golden():
     )
 
 
+# Digests written out from spec §6.3 by hand (13 inputs joined by \x1f, SHA-256).
+_TITLE_GOLDEN = [
+    ({"title": "Das Geschäft mit dem Tod", "media_type": MediaType.MOVIE},
+     "c6956dd2294397c40125a27a75f9a096611219d5e45a1ede1020f764427b6a1e"),
+    ({"title": "[REC]", "media_type": MediaType.MOVIE, "year": 2007},
+     "2241b290905f9c2daec9912371e79c2648439a06a19785933c1b7e92b0c2ace7"),
+    ({"title": "हिन्दी फिल्म", "media_type": MediaType.MOVIE, "language": "hi"},
+     "8e2b70e17d891d90056779ee749de1eba8fc0d00f60b2009ca4d3b3f573e6739"),
+]
+
+
+def test_work_hash_golden_for_titles():
+    assert [work_hash(Work(**kw)) for kw, _ in _TITLE_GOLDEN] == [d for _, d in _TITLE_GOLDEN]
+
+
 def test_codec_container_normalisation_collides():
     """MIME / synonym spellings must produce the SAME release identity — this
     is what makes cross-source dedup work, and it is pinned by the goldens
