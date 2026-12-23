@@ -29,6 +29,21 @@ A major version freezes these contracts, and the suite enforces them:
 Removing or renaming any frozen thing fails the suite. Adding is always allowed
 (additions are non-breaking).
 
+## Title normalisation version
+
+`NORMALISE_TITLE_VERSION` is 2 (specification §6.1). A stored `work_hash`,
+`release_hash` or `signal_hash` is comparable only with a hash of the same
+version. Version 1 and version 2 give different hashes when a `title`,
+`series_title`, `edition`, `source_format` or `Signals.artist`:
+
+- holds "ft", "feat" or "featuring" at the end of a word or at its start;
+- consists only of bracketed text or punctuation;
+- holds combining marks in a script other than Latin, Greek, Cyrillic, Arabic
+  or Hebrew.
+
+`Work.from_signals()` copies `content_form`, which is a `work_hash` input. A
+consumer that stores hashes must compute them again from the source fields.
+
 ## Making a change
 
 - **Additive** (new enum member, new field, new export, new consumer): land it.

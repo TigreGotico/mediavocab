@@ -20,15 +20,21 @@ from typing import List, Tuple
 #: Version pin for normalise_title() behaviour.
 #: Increment when the normalisation pipeline changes in a way that would
 #: alter existing work_hash values.
-NORMALISE_TITLE_VERSION: int = 1
+NORMALISE_TITLE_VERSION: int = 2
 
+# A credit opens with a bracket, or follows other text. A title that starts
+# with the bare word ("Ft. Worth Blues") holds no credit.
 _FEAT_RE = re.compile(
-    r"[\(\[]?\s*(?:feat\.?|ft\.?|featuring)\s+[^\)\]]*[\)\]]?",
+    r"(?:[\(\[]\s*|(?!^)(?<!\w))(?:feat\.?|ft\.?|featuring)\s+[^\)\]]*[\)\]]?",
     flags=re.IGNORECASE,
 )
 _BRACKETED_RE = re.compile(r"[\(\[\{][^\)\]\}]*[\)\]\}]")
 _NON_WORD_RE = re.compile(r"[^\w\s]", flags=re.UNICODE)
 _WS_RE = re.compile(r"\s+")
+
+# Scripts whose combining marks are accents or optional points. In all other
+# scripts a mark is part of the spelling (Hindi vowels, Japanese voicing).
+_OPTIONAL_MARK_SCRIPTS = ("LATIN", "GREEK", "CYRILLIC", "ARABIC", "HEBREW")
 
 # Common articles/stopwords across major European languages.
 _STOPWORDS = frozenset({
@@ -50,16 +56,36 @@ def strip_diacritics(text: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
+def _fold_marks_and_punctuation(text: str) -> str:
+    """Drop optional marks, blank non-word characters, collapse whitespace.
+    `text` is NFKD-decomposed."""
+    out = []
+    keeps_marks = False  # the last base character is a letter that owns its marks
+    for char in text:
+        category = unicodedata.category(char)
+        if category[0] == "M":
+            if keeps_marks and "VARIATION SELECTOR" not in unicodedata.name(char, ""):
+                out.append(char)
+            elif not unicodedata.combining(char):
+                out.append(" ")
+            continue
+        keeps_marks = category[0] == "L" and not unicodedata.name(
+            char, "").startswith(_OPTIONAL_MARK_SCRIPTS)
+        out.append(" " if _NON_WORD_RE.match(char) else char)
+    return _WS_RE.sub(" ", "".join(out)).strip()
+
+
 def normalize(text: str) -> str:
-    """Full normalisation pipeline. Output is suitable for fuzzy comparison."""
+    """Full normalisation pipeline. Output is suitable for fuzzy comparison.
+
+    A text with visible characters never gives an empty output."""
     if not text:
         return ""
-    s = strip_diacritics(text).lower()
-    s = _FEAT_RE.sub(" ", s)
-    s = _BRACKETED_RE.sub(" ", s)
-    s = _NON_WORD_RE.sub(" ", s)
-    s = _WS_RE.sub(" ", s).strip()
-    return s
+    s = unicodedata.normalize("NFKD", text).lower().strip()
+    stripped = _BRACKETED_RE.sub(" ", _FEAT_RE.sub(" ", s))
+    return (_fold_marks_and_punctuation(stripped)
+            or _fold_marks_and_punctuation(s)
+            or _WS_RE.sub(" ", s).strip())
 
 
 def fuzzy_ratio(a: str, b: str) -> float:

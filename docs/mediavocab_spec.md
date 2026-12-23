@@ -1987,12 +1987,18 @@ def strip_diacritics(text: str) -> str:
 
 def normalize(text: str) -> str:
     """Full pipeline:
-       1. strip_diacritics
-       2. lowercase
-       3. remove featured-artist credits: (feat|ft|featuring) ...
+       1. NFKD decomposition
+       2. lowercase, strip surrounding whitespace
+       3. remove featured-artist credits: (feat|ft|featuring) ... as whole
+          words, after an opening bracket or after other text
        4. remove parenthetical and bracketed suffixes
-       5. collapse non-word characters to spaces
-       6. strip and collapse internal whitespace
+       5. drop the combining marks of Latin, Greek, Cyrillic, Arabic and
+          Hebrew; keep the marks that follow a letter of any other script
+       6. collapse other non-word characters to spaces
+       7. strip and collapse internal whitespace
+    If steps 3 to 7 give an empty string, the output is steps 5 to 7 without
+    steps 3 and 4. If that is also empty (a title of punctuation only), the
+    output is the text of step 2 with its whitespace collapsed.
     Suitable for fuzzy comparison."""
 
 def fuzzy_ratio(a: str, b: str) -> float:
@@ -2099,10 +2105,10 @@ def work_hash(w: Work) -> str:
       (S01E01 'Pilot' is a common collision).
 
     Stability: input list and `normalise_title()` behaviour are frozen for
-    the v1.x line. `NORMALISE_TITLE_VERSION` (exported from
-    `mediavocab.text.normalize`) pins the normalisation pipeline; any
-    semantic change to `normalise_title()` increments this constant and
-    constitutes a breaking change requiring a major version bump.
+    a major version line. `NORMALISE_TITLE_VERSION` (exported from
+    `mediavocab.text.normalize`) pins the normalisation pipeline, and its
+    value is 2. Any semantic change to `normalise_title()` increments this
+    constant and constitutes a breaking change requiring a major version bump.
     A major-version change uses a new symbol (`work_hash_v2`)."""
 ```
 
