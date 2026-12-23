@@ -288,6 +288,16 @@ def test_token_sort_ratio_handles_article_reordering():
     assert token_sort_ratio("Completely Different", "Nothing Similar") < 0.5
 
 
+def test_score_breakdown_total_equals_score_with_a_runtime_mismatch():
+    from mediavocab.text import score, score_breakdown
+    a = Work(title="Blade Runner", media_type=MediaType.MOVIE, runtime=100)
+    b = Work(title="Blade Runner", media_type=MediaType.MOVIE, runtime=9000)
+    bd = score_breakdown(a, b)
+    assert score(a, b) == 1.0
+    assert bd.total == 1.0
+    assert bd.runtime == 0.5
+
+
 def test_score_breakdown_total_matches_score():
     from mediavocab.text import score, score_breakdown
     a = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982)
@@ -404,16 +414,6 @@ def test_normalise_title_golden_values():
     assert normalise_title("君の名は。") == "君の名は"               # Japanese full-stop stripped as punctuation
     assert normalise_title("مدينة الألوان") == "مدينة الالوان"     # Arabic hamza-above stripped
     assert normalise_title("Ἰλιάς") == "ιλιας"                    # Ancient Greek — diacritics stripped, lowercased
-
-
-def test_score_breakdown_total_equals_score_with_a_runtime_mismatch():
-    from mediavocab.text import score, score_breakdown
-    a = Work(title="Blade Runner", media_type=MediaType.MOVIE, runtime=100)
-    b = Work(title="Blade Runner", media_type=MediaType.MOVIE, runtime=9000)
-    bd = score_breakdown(a, b)
-    assert score(a, b) == 1.0
-    assert bd.total == 1.0
-    assert bd.runtime == 0.5
 
 
 def test_from_signals_keeps_content_form():
