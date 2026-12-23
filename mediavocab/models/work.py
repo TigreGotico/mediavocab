@@ -317,7 +317,7 @@ class Work(BaseModel):
 
         Maps Signals fields to Work fields. Signals-only routing hints
         (``include_variants``, ``playback_type``, ``role``, ``fanedit_subtype``,
-        ``content_form``, ``accessibility``) are silently dropped. (Accessibility
+        ``accessibility``) are silently dropped. (Accessibility
         is a per-Release asset on Work — a ``List[AccessibilityTrack]`` on
         ``Release`` — not a Work-level kind list, so the Signals hint has no
         Work target.)
@@ -353,6 +353,7 @@ class Work(BaseModel):
             ("season",       "season"),
             ("episode",      "episode"),
             ("variant_kind", "variant_kind"),
+            ("content_form", "content_form"),
             ("edition",      "edition"),
             ("source_format","source_format"),
             ("picture_format","picture_format"),

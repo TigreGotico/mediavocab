@@ -278,7 +278,7 @@ def test_identity_fields_excludes_non_identity():
 
 def test_normalise_title_version_is_int():
     assert isinstance(NORMALISE_TITLE_VERSION, int)
-    assert NORMALISE_TITLE_VERSION >= 1
+    assert NORMALISE_TITLE_VERSION == 2
 
 
 def test_token_sort_ratio_handles_article_reordering():
@@ -382,7 +382,7 @@ def test_work_from_signals():
 
 
 def test_normalise_title_golden_values():
-    """NORMALISE_TITLE_VERSION=1 golden values — changing any output is a breaking change."""
+    """NORMALISE_TITLE_VERSION=2 golden values — changing any output is a breaking change."""
     from mediavocab.text import normalise_title
     # ASCII + punctuation
     assert normalise_title("") == ""
@@ -414,3 +414,13 @@ def test_score_breakdown_total_equals_score_with_a_runtime_mismatch():
     assert score(a, b) == 1.0
     assert bd.total == 1.0
     assert bd.runtime == 0.5
+
+
+def test_from_signals_keeps_content_form():
+    from mediavocab import ContentForm, Signals
+    from mediavocab.text import work_hash
+    w = Work.from_signals(Signals(title="Dune", medium=MediaType.MOVIE,
+                                  content_form=ContentForm.TRAILER))
+    assert w.content_form is ContentForm.TRAILER
+    assert work_hash(w) == work_hash(Work(title="Dune", media_type=MediaType.MOVIE,
+                                          content_form=ContentForm.TRAILER))
