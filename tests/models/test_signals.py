@@ -1,4 +1,6 @@
 """Tests for ``mediavocab.models.Signals`` + companions."""
+import hashlib
+
 import pytest
 
 from mediavocab import (
@@ -166,3 +168,34 @@ def test_signal_hash_distinct_on_fanedit_subtype():
     a = Signals(title="X", fanedit_subtype="fanfix")
     b = Signals(title="X", fanedit_subtype="fanmix")
     assert signal_hash(a) != signal_hash(b)
+
+
+def test_signal_hash_separates_a_trailer_from_its_film():
+    from mediavocab import ContentForm, MediaType, Signals, signal_hash
+    film = Signals(title="Dune", year=2021, medium=MediaType.MOVIE)
+    primary = film.model_copy(update={"content_form": ContentForm.PRIMARY})
+    trailer = film.model_copy(update={"content_form": ContentForm.TRAILER})
+    # sha1 of "dune||2021|||movie|||||||" (14 parts; no content_form part)
+    assert signal_hash(film) == signal_hash(primary) == hashlib.sha1(
+        b"dune||2021|||movie||||||||").hexdigest()
+    assert signal_hash(trailer) == hashlib.sha1(
+        b"dune||2021|||movie|||||||||trailer").hexdigest()
+
+
+@pytest.mark.parametrize("spelling", ["eng", "EN", "English"])
+def test_one_hash_for_one_language(spelling):
+    from mediavocab import MediaType, Release, Signals, Work, signal_hash
+    from mediavocab.text import release_hash, work_hash
+    def hashes(lang):
+        work = Work(title="Dune", media_type=MediaType.MOVIE, language=lang)
+        return (signal_hash(Signals(title="Dune", language=lang)), work_hash(work),
+                release_hash(Release(work=work, audio_language=lang)))
+    assert hashes(spelling) == hashes("en")
+
+
+def test_an_unknown_language_tag_keeps_its_hash():
+    from mediavocab import MediaType, Work
+    from mediavocab.text import work_hash
+    assert work_hash(Work(title="Dune", media_type=MediaType.MOVIE, language="pt-BR")) == \
+        hashlib.sha256("\x1f".join(
+            ["dune", "movie", "primary", "", "", "pt-br"] + [""] * 7).encode()).hexdigest()

@@ -1,3 +1,5 @@
+import unicodedata
+
 import pytest
 
 from mediavocab.text import (
@@ -146,4 +148,54 @@ def test_a_title_never_normalises_to_nothing(title, expected):
     ("ภาษาไทย", "ภาษาไทย"),
 ])
 def test_marks_stay_where_they_are_part_of_the_letter(title, expected):
+    assert normalize(title) == expected
+
+
+@pytest.mark.parametrize("title, expected", [
+    # A decomposed accent before "ft" is part of a Latin word.
+    ("Das Geschäft mit dem Tod", "das geschaft mit dem tod"),
+    ("Geschäft ist Geschäft", "geschaft ist geschaft"),
+    ("Skäft och yxa", "skaft och yxa"),
+    ("Søft Cell", "søft cell"),
+    # A letter of another script before the word does not join it.
+    ("千本桜feat. 初音ミク", "千本桜"),
+    ("Песняfeat. Баста", "песня"),
+    ("노래feat. 가수", unicodedata.normalize("NFKD", "노래")),
+    ("バンドfeat. X", unicodedata.normalize("NFKD", "バンド")),
+    # A place or a noun, not a credit.
+    ("Live at Ft. Worth", "live at ft worth"),
+    ("12 ft Under", "12 ft under"),
+    ("Attack of the 50 Ft. Woman", "attack of the 50 ft woman"),
+    ("6 Ft. Deep", "6 ft deep"),
+    ("From Ft. Lauderdale with Love", "from ft lauderdale with love"),
+    ("Little Feat - Willin'", "little feat willin"),
+    ("A Feat of Strength", "a feat of strength"),
+    ("Levels 2 ft. X", "levels 2 ft x"),
+    ("Levels 2 feat. X", "levels 2"),
+    ("Live at Ft. Worth (feat. Someone)", "live at ft worth"),
+    ("A Feat of Strength ft. Someone", "a feat of strength"),
+])
+def test_credit_boundary(title, expected):
+    assert normalize(title) == expected
+
+
+@pytest.mark.parametrize("title, expected", [
+    ("❤", "❤"),
+    ("❤️", "❤"),
+    ("[REC] 2", "rec 2"),
+    ("[REC]²", "rec 2"),
+    ("1917 (2019)", "1917"),
+    ("300 [Remastered]", "300"),
+])
+def test_signs_and_numbers_next_to_brackets(title, expected):
+    assert normalize(title) == expected
+
+
+@pytest.mark.parametrize("title, expected", [
+    ("שָׁלוֹם", "שלום"),
+    # An enclosing mark on a Latin letter blanks, also in a text that keeps marks.
+    ("a\u20ddb", "a b"),
+    ("का a\u20ddb", "का a b"),
+])
+def test_optional_and_spacing_marks(title, expected):
     assert normalize(title) == expected
