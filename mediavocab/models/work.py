@@ -14,8 +14,9 @@ consumers pass here, wire-format-equivalent.
 from __future__ import annotations
 
 import logging
+import warnings
 from functools import cmp_to_key
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
 
 if TYPE_CHECKING:
     from mediavocab.models.signals import Signals
@@ -148,6 +149,17 @@ class AvailabilityWindow(BaseModel):
             if iso_compare(self.end, self.start) < 0:
                 raise ValueError("AvailabilityWindow.end precedes start")
         return self
+
+
+def _window_fault(windows: List[AvailabilityWindow], key: Callable[[str], Any]) -> str:
+    """The §5.5 rule that the windows break when `key` orders the boundaries, or ""."""
+    wins = sorted(windows, key=lambda w: (w.start is not None, key(w.start) if w.start else 0))
+    for prev, cur in zip(wins, wins[1:]):
+        if prev.end is None or cur.start is None:
+            return "open-ended availability_window must be the last entry"
+        if key(cur.start) < key(prev.end):
+            return "availability_windows overlap"
+    return ""
 
 
 class WorkRelation(BaseModel):
@@ -481,16 +493,14 @@ class Release(BaseModel):
         # §5.5 closure: availability windows ordered, non-overlapping, at most
         # one open-ended (must be last) — the broadcast-slot invariant that lets
         # AvailabilityWindow subsume a Schedule/Programme model (§1.4 closure).
-        by_moment = cmp_to_key(iso_compare)
-        wins = sorted(
-            self.availability_windows,
-            key=lambda w: (w.start is not None, by_moment(w.start) if w.start else 0),
-        )
-        for prev, cur in zip(wins, wins[1:]):
-            if prev.end is None or cur.start is None:
-                raise ValueError("open-ended availability_window must be the last entry")
-            if iso_compare(cur.start, prev.end) < 0:
-                raise ValueError("availability_windows overlap")
+        fault = _window_fault(self.availability_windows, cmp_to_key(iso_compare))
+        if fault:
+            # Sources mix time zones, or leave the zone out: windows that are in
+            # order as written stay, and only the clash in real time is reported.
+            written = _window_fault(self.availability_windows, str)
+            if written:
+                raise ValueError(written)
+            warnings.warn(f"{fault} (in real time, not as written)", stacklevel=2)
 
         # region_locked ↔ regions_available invariant
         if self.region_locked is False and self.regions_available:

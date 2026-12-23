@@ -31,8 +31,9 @@ CC_BY_ND = "CC-BY-ND-4.0"
 CC_BY_NC_ND = "CC-BY-NC-ND-4.0"
 
 _CC_LINK_RE = re.compile(
-    r"CREATIVECOMMONS\.ORG/(?:LICENSES/(BY[A-Z-]*)/(\d\.\d)(?:/([A-Z]{2}|IGO)(?![A-Z]))?"
-    r"|PUBLICDOMAIN/(ZERO|MARK)/)"
+    r"(?:HTTPS?://)?(?:WWW\.)?CREATIVECOMMONS\.ORG/"
+    r"(?:LICENSES/(BY[A-Z-]*)/(\d\.\d)(?:/([A-Z]{2}|IGO)(?![A-Z]))?"
+    r"|PUBLICDOMAIN/(ZERO|MARK)/)[^\s()<>,;]*"
 )
 _CC_WORDS = (
     (r"NON-?COMMERCIAL", "NC"),
@@ -40,15 +41,75 @@ _CC_WORDS = (
     (r"SHARE-?ALIKE", "SA"),
     (r"ATTRIBUTION", "BY"),
 )
-# Version and jurisdiction after the CC-BY terms.
+# Countries with their own Creative Commons texts: code in the link -> names.
+_CC_COUNTRIES = {
+    "AM": "ARMENIA", "AR": "ARGENTINA", "AT": "AUSTRIA", "AU": "AUSTRALIA",
+    "AZ": "AZERBAIJAN", "BE": "BELGIUM", "BG": "BULGARIA", "BR": "BRAZIL",
+    "CA": "CANADA", "CH": "SWITZERLAND", "CL": "CHILE", "CN": "CHINA-MAINLAND|CHINA",
+    "CO": "COLOMBIA", "CR": "COSTA-RICA", "CZ": "CZECH-REPUBLIC|CZECHIA",
+    "DE": "GERMANY", "DK": "DENMARK", "EC": "ECUADOR", "EE": "ESTONIA", "EG": "EGYPT",
+    "ES": "SPAIN", "FI": "FINLAND", "FR": "FRANCE", "GE": "GEORGIA", "GR": "GREECE",
+    "GT": "GUATEMALA", "HK": "HONG-KONG", "HR": "CROATIA", "HU": "HUNGARY",
+    "IE": "IRELAND", "IGO": "INTERGOVERNMENTAL-ORGANI[SZ]ATIONS?", "IL": "ISRAEL",
+    "IN": "INDIA", "IT": "ITALY", "JP": "JAPAN", "KR": "SOUTH-KOREA|KOREA",
+    "LU": "LUXEMBOURG", "MK": "NORTH-MACEDONIA|MACEDONIA", "MT": "MALTA",
+    "MX": "MEXICO", "MY": "MALAYSIA", "NL": "NETHERLANDS", "NO": "NORWAY",
+    "NZ": "NEW-ZEALAND", "PE": "PERU", "PH": "PHILIPPINES", "PL": "POLAND",
+    "PR": "PUERTO-RICO", "PT": "PORTUGAL", "RO": "ROMANIA", "RS": "SERBIA",
+    "SCOTLAND": "UK:-SCOTLAND", "SE": "SWEDEN", "SG": "SINGAPORE", "SI": "SLOVENIA",
+    "TH": "THAILAND", "TW": "TAIWAN", "UG": "UGANDA",
+    "UK": "(?:UK:-)?ENGLAND-(?:AND|&)-WALES|UNITED-KINGDOM", "US": "UNITED-STATES|USA",
+    "VE": "VENEZUELA", "VN": "VIETNAM", "ZA": "SOUTH-AFRICA",
+}
+_CC_COUNTRY = "|".join(f"{names}|{code}" for code, names in _CC_COUNTRIES.items())
 _CC_BY_RE = re.compile(
-    r"CC-?BY(?:-?(?:NC|SA|ND))*(?:-?V?(\d\.\d)(?:-([A-Z]{2}|IGO)(?![A-Z]))?)?"
+    r"CC-?BY(?P<terms>(?:-?(?:NC|SA|ND))*)(?=$|V?\d|[^A-Z])(?:-?V?(?P<version>\d(?:\.\d)?))?"
+)
+# What may follow the terms and the version and says nothing about rights.
+_CC_REST_RE = re.compile(
+    r"(?:,-?\d\.\d)*"
+    r"(?:-(?:INTERNATIONAL|UNPORTED|GENERIC))?"
+    rf"(?:-(?P<country>{_CC_COUNTRY})(?![A-Z]))?"
+    r"(?:-(?:PUBLIC-)?LICEN[CS]E)?(?:-DEED)?(?:-\(REUSE-ALLOWED\))?"
+    r"(?:-?\((?P<repeat>CC-?BY[^()]*)\))?[-.,;]*"
 )
 # "CC" must end its word or lead into a term, so "CCTV" is not a CC licence.
 _CC_RE = re.compile(r"CC(?:$|[^A-Z]|BY|ZERO)")
+
+# SPDX identifiers of the licence families below, by upper-case spelling.
+_SPDX_IDS = {spdx.upper(): spdx for spdx in (
+    *(f"{family}{suffix}"
+      for family in ("GPL-1.0", "GPL-2.0", "GPL-3.0", "LGPL-2.0", "LGPL-2.1", "LGPL-3.0")
+      for suffix in ("", "+", "-only", "-or-later")),
+    "AGPL-1.0", "AGPL-1.0-only", "AGPL-1.0-or-later",
+    "AGPL-3.0", "AGPL-3.0-only", "AGPL-3.0-or-later",
+    "Apache-1.0", "Apache-1.1", "Apache-2.0",
+    "MPL-1.0", "MPL-1.1", "MPL-2.0", "MPL-2.0-no-copyleft-exception",
+    "BSD-1-Clause", "BSD-2-Clause", "BSD-3-Clause", "BSD-4-Clause",
+    "BSD-2-Clause-Patent", "BSD-3-Clause-Clear", "BSD-Source-Code",
+    "MIT", "MIT-0", "MIT-advertising", "MIT-Click", "MIT-CMU", "MIT-enna", "MIT-feh",
+    "MIT-Festival", "MIT-Khronos-old", "MIT-Modern-Variant", "MIT-open-group",
+    "MIT-STK", "MIT-testregex", "MIT-Wu", "MITNFA",
+    "ISC", "ISC-Veillard", "Unlicense",
+)}
+# "Apache" and "BSD" are names too: a dash, a version or "License" must follow.
+_VERSIONED = (
+    r"(?:[AL]?GPL|APACHE|BSD|MPL)"
+    r"(?:$|-| ?(?:V|VERSION )?\d(?!\d)| (?:SOFTWARE )?LICEN[CS]E)"
+)
+# "MIT" and "ISC" start many words, so only whole identifiers count.
+_WHOLE = (
+    r"(?:MIT(?:[/ -]?X11)?|"
+    + "|".join(key for key in _SPDX_IDS if key.startswith(("MIT", "ISC")))
+    + r")(?:[ -]LICEN[CS]E)?(?: \((?:MIT|EXPAT|X11|ISC)\))?"
+)
 _SOFTWARE_RE = re.compile(
-    r"(?:(?:A|L)?GPL(?:$|-|V?\d)|APACHE(?:$|-|\d)|BSD(?:$|-|\d)|MPL(?:$|-|\d)"
-    r"|MIT|ISC|UNLICENSE)"
+    rf"{_VERSIONED}|UNLICENSE(?!D)"
+    rf"|{_WHOLE}(?:$|(?: OR | AND | ?/ ?|, ?)(?:{_VERSIONED}|UNLICENSE(?!D)|{_WHOLE}(?![A-Z])))"
+)
+_SPDX_VERSION_RE = re.compile(
+    r"([AL]?GPL|APACHE|MPL)(?: (?:SOFTWARE )?LICEN[CS]E)?,?[ -]?(?:V|VERSION )?"
+    r"(\d)(\.\d)?(?:(\+|[ -]OR[ -]LATER)|[ -](ONLY))?"
 )
 
 
@@ -60,14 +121,42 @@ def _canonical(spdx: str) -> str:
     if link:
         terms, version, jurisdiction, public = link.groups()
         if public:
-            return "CC0-1.0" if public == "ZERO" else "PDM"
-        return "-".join(filter(None, ("CC", terms, version, jurisdiction)))
+            linked = "CC0-1.0" if public == "ZERO" else "PDM"
+        else:
+            linked = "-".join(filter(None, ("CC", terms.strip("-"), version, jurisdiction)))
+        before = s[:link.start()].rstrip(" (<")
+        after = s[link.end():].lstrip(" )>")
+        s = f"{before} ({linked}) {after}".strip() if before else f"{linked} {after}".strip()
     s = re.sub(r"[\s_-]+", "-", s)
     s = re.sub(r"^CREATIVE-?COMMONS-(?=ATTRIBUTION|BY|ZERO|0)", "CC-", s)
     if _CC_RE.match(s):
         for words, term in _CC_WORDS:
             s = re.sub(words, term, s)
     return s
+
+
+def _cc_terms(terms: str) -> set:
+    return set(re.findall(r"NC|SA|ND", terms))
+
+
+def _software_text(spdx: str) -> str:
+    """Upper-case form that keeps the spaces, so "Apache Records" and
+    "Apache-2.0" stay apart."""
+    return " ".join(spdx.upper().replace("_", "-").split())
+
+
+def _spdx_link(text: str) -> str:
+    """Link to the SPDX page, or "" when the text does not name one licence."""
+    name = re.sub(r"[ -]LICEN[CS]E$", "", text)
+    spdx = _SPDX_IDS.get(name.replace(" ", "-"))
+    version = _SPDX_VERSION_RE.fullmatch(name)
+    if not spdx and version:
+        family, major, minor, later, only = version.groups()
+        # "LGPL 2" is 2.0 or 2.1, and "MPL 1" is 1.0 or 1.1.
+        if minor or major == "3" or (major == "2" and family != "LGPL"):
+            suffix = "-OR-LATER" if later else "-ONLY" if only else ""
+            spdx = _SPDX_IDS.get(f"{family}-{major}{minor or '.0'}{suffix}")
+    return f"https://spdx.org/licenses/{spdx}.html" if spdx else ""
 
 
 class License(BaseModel):
@@ -104,8 +193,8 @@ class License(BaseModel):
         """
         if self.is_public_domain:
             return True
-        canonical = _canonical(self.identifier)
-        return bool(_CC_RE.match(canonical) or _SOFTWARE_RE.match(canonical))
+        return bool(_CC_RE.match(_canonical(self.identifier))
+                    or _SOFTWARE_RE.match(_software_text(self.identifier)))
 
     @classmethod
     def from_spdx(cls, spdx: str) -> "License":
@@ -132,7 +221,7 @@ class License(BaseModel):
                 attribution=False, share_alike=False,
                 commercial=True, derivatives=True, is_public_domain=True,
             )
-        if re.fullmatch(r"CC-?(?:0|ZERO)(?:-?V?1\.0)?(?:-UNIVERSAL)?", upper):
+        if re.fullmatch(r"CC-?(?:0|ZERO)(?:-?V?1\.0)?(?:-UNIVERSAL)?(?:-\(CC0-1\.0\))?", upper):
             return cls(
                 identifier=CC0, name="Creative Commons Zero 1.0 Universal",
                 url="https://creativecommons.org/publicdomain/zero/1.0/",
@@ -141,30 +230,45 @@ class License(BaseModel):
             )
         cc_by = _CC_BY_RE.match(upper)
         if cc_by:
-            nc = "NC" in upper
-            sa = "SA" in upper
-            nd = "ND" in upper
-            version, jurisdiction = cc_by.groups()
-            terms = "by" + "-nc" * nc + "-nd" * nd + "-sa" * sa
-            url = f"https://creativecommons.org/licenses/{terms}/{version or '4.0'}/"
-            if jurisdiction:
-                url += f"{jurisdiction.lower()}/"
+            terms = _cc_terms(cc_by["terms"])
+            rest = _CC_REST_RE.fullmatch(upper, cc_by.end())
+            repeat = _CC_BY_RE.match(rest["repeat"]) if rest and rest["repeat"] else cc_by
+            if not rest or not repeat or _cc_terms(repeat["terms"]) != terms:
+                # The other text can hold a condition, so it permits nothing.
+                return cls(
+                    identifier=s, name=s,
+                    attribution=True, share_alike="SA" in terms,
+                    commercial=False, derivatives=False,
+                )
+            version = cc_by["version"] or repeat["version"] or "4.0"
+            if "." not in version:
+                version += ".0"
+            path = "-".join(["by"] + [term.lower() for term in ("NC", "ND", "SA") if term in terms])
+            url = f"https://creativecommons.org/licenses/{path}/{version}/"
+            country = next((code for code, names in _CC_COUNTRIES.items()
+                            if re.fullmatch(f"{names}|{code}", rest["country"] or "")), "")
+            # Version 4.0 has no texts per country.
+            if country and version < "4":
+                url += f"{country.lower()}/"
+            else:
+                country = ""
             return cls(
                 identifier=s,
                 name="Creative Commons " + " ".join(filter(None, (
-                    terms.upper(), version, jurisdiction))),
-                url=s if _CC_LINK_RE.search(s.upper()) else url,
+                    path.upper(), cc_by["version"], country))),
+                url=s if _CC_LINK_RE.fullmatch(s.upper()) else url,
                 attribution=True,
-                share_alike=sa,
-                commercial=not nc,
-                derivatives=not nd,
+                share_alike="SA" in terms,
+                commercial="NC" not in terms,
+                derivatives="ND" not in terms,
             )
         # Permissive open-source licences (GPL family, MIT, BSD, Apache, MPL).
         # These are "open" per spec §7.2 even though they're not Creative Commons.
-        if _SOFTWARE_RE.match(upper):
+        text = _software_text(s)
+        if _SOFTWARE_RE.match(text):
             return cls(
                 identifier=s, name=upper,
-                url="https://spdx.org/licenses/",
+                url=_spdx_link(text),
                 attribution=True,
                 # GPL / LGPL / AGPL are copyleft → share-alike-like.
                 share_alike=upper.startswith(("GPL", "LGPL", "AGPL")),

@@ -1664,16 +1664,16 @@ class Release(BaseModel):
     @model_validator(mode="after")
     def _check(self) -> "Release":
         # Availability windows: ordered, non-overlapping, at most one open-ended.
-        # Windows compare as moments (iso_compare), not as text.
-        by_moment = cmp_to_key(iso_compare)
-        wins = sorted(self.availability_windows,
-                      key=lambda w: (w.start is not None,
-                                     by_moment(w.start) if w.start else 0))
-        for prev, cur in zip(wins, wins[1:]):
-            if prev.end is None or cur.start is None:
-                raise ValueError("open-ended availability_window must be the last entry")
-            if iso_compare(cur.start, prev.end) < 0:
-                raise ValueError("availability_windows overlap")
+        # Boundaries compare as moments (iso_compare). A clash that shows only
+        # in real time, not in the text, gives a warning and keeps the windows.
+        # _window_fault sorts by start and names the broken rule: "open-ended
+        # availability_window must be the last entry" or "availability_windows overlap".
+        fault = _window_fault(self.availability_windows, cmp_to_key(iso_compare))
+        if fault:
+            written = _window_fault(self.availability_windows, str)
+            if written:
+                raise ValueError(written)
+            warnings.warn(f"{fault} (in real time, not as written)")
         # region_locked ↔ regions_available invariant.
         if self.region_locked is False and self.regions_available:
             raise ValueError("region_locked=False requires regions_available to be empty")

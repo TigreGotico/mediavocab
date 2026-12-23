@@ -179,7 +179,7 @@ def test_a_word_that_only_starts_like_a_licence_is_closed(text):
 
 
 @pytest.mark.parametrize("licence", [
-    "MIT", "mit", "MIT License", "MIT-License", "MIT Licence", "MIT-0", "MIT-CMU",
+    "MIT", "mit", "MIT License", "MIT-License", "MIT Licence", "MIT-0", "MIT-CMU", "MIT License (MIT)",
     "MIT/X11", "MIT OR Apache-2.0", "MIT/Apache-2.0", "ISC", "ISC License",
     "Unlicense", "UNLICENSE", "Apache License 2.0", "Apache License, Version 2.0",
     "BSD 3-Clause", "BSD License", "GPL v2", "GPL-3.0-or-later", "MPL 2.0",
