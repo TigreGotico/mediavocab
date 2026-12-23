@@ -76,7 +76,7 @@ _UPPER_AM_RE = re.compile(r'(?<!\bI )(?<!\d )\bAM\b(?! I\b)')
 # A name, then "am" at the end of the title or before a separator ("Cadena SER am").
 _NAME_AM_RE = re.compile(
     r'(?<![^\W_])(?!(?i:the|who)\b)[^\W\d_]{2,}\d* '
-    r'(?:(?:AM|am)(?=\s*(?:$|[|,:()\[\]–—-])| (?i:ao vivo|en vivo|en directo?)\b)|AM(?= LIVE\b))'
+    r'(?:(?:AM|am)(?=\s*(?:$|[|,:()\[\]–—-])| (?i:ao vivo|en vivo|en direct|(?:en )?directo)\b)|AM(?= LIVE\b))'
 )
 
 
@@ -384,7 +384,8 @@ _MUSIC_GENRE_WORDS = {
               "powermetal"),
     "jazz": ("jazz", "jazzy", "acidjazz", "nujazz"),
     "classical": ("classical",),
-    "hip_hop": ("hip hop", "hip-hop", "hip_hop", "rap", "rapper", "rappers", "rapping"),
+    "hip_hop": ("hip hop", "hip-hop", "hip_hop", "rap", "rapper", "rappers", "rapping",
+                "trap"),
     "rnb": ("r&b",),
     "soul": ("soul", "soulful", "neosoul"),
     "funk": ("funk", "funky", "afrofunk", "electrofunk"),

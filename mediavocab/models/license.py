@@ -97,15 +97,16 @@ _VERSIONED = (
     r"(?:[AL]?GPL|APACHE|BSD|MPL)"
     r"(?:$|-| ?(?:V|VERSION )?\d(?!\d)| (?:SOFTWARE )?LICEN[CS]E)"
 )
-# "MIT" and "ISC" start many words, so only whole identifiers count.
+# "MIT" and "ISC" start many words, so only whole identifiers count. A notice may
+# follow: "MIT, see LICENSE", "MIT © Name".
 _WHOLE = (
     r"(?:MIT(?:[/ -]?X11)?|"
     + "|".join(key for key in _SPDX_IDS if key.startswith(("MIT", "ISC")))
-    + r")(?:[ -]LICEN[CS]E)?(?: \((?:MIT|EXPAT|X11|ISC)\))?"
+    + r")(?:[ -]LICEN[CS]E)?"
 )
 _SOFTWARE_RE = re.compile(
     rf"{_VERSIONED}|UNLICENSE(?!D)"
-    rf"|{_WHOLE}(?:$|(?: OR | AND | ?/ ?|, ?)(?:{_VERSIONED}|UNLICENSE(?!D)|{_WHOLE}(?![A-Z])))"
+    rf"|{_WHOLE}(?:$| ?[,;(\[©]|(?: OR | AND | ?/ ?)(?:{_VERSIONED}|UNLICENSE(?!D)|{_WHOLE}(?![A-Z])))"
 )
 _SPDX_VERSION_RE = re.compile(
     r"([AL]?GPL|APACHE|MPL)(?: (?:SOFTWARE )?LICEN[CS]E)?,?[ -]?(?:V|VERSION )?"
