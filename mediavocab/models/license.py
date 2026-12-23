@@ -14,6 +14,7 @@ a typed value, and :meth:`License.is_open` to filter by openness.
 """
 from __future__ import annotations
 
+import re
 
 from pydantic import BaseModel, ConfigDict
 
@@ -28,6 +29,45 @@ CC_BY_NC = "CC-BY-NC-4.0"
 CC_BY_NC_SA = "CC-BY-NC-SA-4.0"
 CC_BY_ND = "CC-BY-ND-4.0"
 CC_BY_NC_ND = "CC-BY-NC-ND-4.0"
+
+_CC_LINK_RE = re.compile(
+    r"CREATIVECOMMONS\.ORG/(?:LICENSES/(BY[A-Z-]*)/(\d\.\d)(?:/([A-Z]{2}|IGO)(?![A-Z]))?"
+    r"|PUBLICDOMAIN/(ZERO|MARK)/)"
+)
+_CC_WORDS = (
+    (r"NON-?COMMERCIAL", "NC"),
+    (r"NO-?DERIV(?:ATIVE)?S?(?:-?WORKS)?", "ND"),
+    (r"SHARE-?ALIKE", "SA"),
+    (r"ATTRIBUTION", "BY"),
+)
+# Version and jurisdiction after the CC-BY terms.
+_CC_BY_RE = re.compile(
+    r"CC-?BY(?:-?(?:NC|SA|ND))*(?:-?V?(\d\.\d)(?:-([A-Z]{2}|IGO)(?![A-Z]))?)?"
+)
+# "CC" must end its word or lead into a term, so "CCTV" is not a CC licence.
+_CC_RE = re.compile(r"CC(?:$|[^A-Z]|BY|ZERO)")
+_SOFTWARE_RE = re.compile(
+    r"(?:(?:A|L)?GPL(?:$|-|V?\d)|APACHE(?:$|-|\d)|BSD(?:$|-|\d)|MPL(?:$|-|\d)"
+    r"|MIT|ISC|UNLICENSE)"
+)
+
+
+def _canonical(spdx: str) -> str:
+    """Upper-case SPDX-like form of an identifier, a Creative Commons name or a
+    Creative Commons link."""
+    s = spdx.strip().upper()
+    link = _CC_LINK_RE.search(s)
+    if link:
+        terms, version, jurisdiction, public = link.groups()
+        if public:
+            return "CC0-1.0" if public == "ZERO" else "PDM"
+        return "-".join(filter(None, ("CC", terms, version, jurisdiction)))
+    s = re.sub(r"[\s_-]+", "-", s)
+    s = re.sub(r"^CREATIVE-?COMMONS-(?=ATTRIBUTION|BY|ZERO|0)", "CC-", s)
+    if _CC_RE.match(s):
+        for words, term in _CC_WORDS:
+            s = re.sub(words, term, s)
+    return s
 
 
 class License(BaseModel):
@@ -64,7 +104,8 @@ class License(BaseModel):
         """
         if self.is_public_domain:
             return True
-        return self.identifier.startswith("CC")
+        canonical = _canonical(self.identifier)
+        return bool(_CC_RE.match(canonical) or _SOFTWARE_RE.match(canonical))
 
     @classmethod
     def from_spdx(cls, spdx: str) -> "License":
@@ -83,29 +124,36 @@ class License(BaseModel):
                 attribution=True, share_alike=False,
                 commercial=False, derivatives=False,
             )
-        if s.lower() in ("public_domain", "pdm", "publicdomainmark"):
+        upper = _canonical(s)
+        if upper == "PDM" or s.lower() in ("public_domain", "publicdomainmark"):
             return cls(
                 identifier=s or PUBLIC_DOMAIN, name="Public Domain",
                 url="https://creativecommons.org/publicdomain/mark/1.0/",
                 attribution=False, share_alike=False,
                 commercial=True, derivatives=True, is_public_domain=True,
             )
-        if s.upper() in ("CC0-1.0", "CC0"):
+        if re.fullmatch(r"CC-?(?:0|ZERO)(?:-?V?1\.0)?(?:-UNIVERSAL)?", upper):
             return cls(
                 identifier=CC0, name="Creative Commons Zero 1.0 Universal",
                 url="https://creativecommons.org/publicdomain/zero/1.0/",
                 attribution=False, share_alike=False,
                 commercial=True, derivatives=True, is_public_domain=True,
             )
-        upper = s.upper().replace("CC_", "CC-").replace(" ", "")
-        if upper.startswith("CC-BY"):
+        cc_by = _CC_BY_RE.match(upper)
+        if cc_by:
             nc = "NC" in upper
             sa = "SA" in upper
             nd = "ND" in upper
+            version, jurisdiction = cc_by.groups()
+            terms = "by" + "-nc" * nc + "-nd" * nd + "-sa" * sa
+            url = f"https://creativecommons.org/licenses/{terms}/{version or '4.0'}/"
+            if jurisdiction:
+                url += f"{jurisdiction.lower()}/"
             return cls(
                 identifier=s,
-                name="Creative Commons " + upper.replace("CC-", "").replace("-", " "),
-                url=f"https://creativecommons.org/licenses/{upper.replace('CC-', '').replace('-4.0', '').lower()}/4.0/",
+                name="Creative Commons " + " ".join(filter(None, (
+                    terms.upper(), version, jurisdiction))),
+                url=s if _CC_LINK_RE.search(s.upper()) else url,
                 attribution=True,
                 share_alike=sa,
                 commercial=not nc,
@@ -113,17 +161,13 @@ class License(BaseModel):
             )
         # Permissive open-source licences (GPL family, MIT, BSD, Apache, MPL).
         # These are "open" per spec §7.2 even though they're not Creative Commons.
-        upper_alpha = upper.replace("_", "-")
-        if any(upper_alpha.startswith(p) for p in (
-            "GPL-", "LGPL-", "AGPL-", "MIT", "BSD-", "APACHE-", "MPL-",
-            "ISC", "UNLICENSE",
-        )) or upper_alpha in ("MIT", "ISC", "UNLICENSE"):
+        if _SOFTWARE_RE.match(upper):
             return cls(
-                identifier=s, name=upper_alpha,
+                identifier=s, name=upper,
                 url="https://spdx.org/licenses/",
                 attribution=True,
                 # GPL / LGPL / AGPL are copyleft → share-alike-like.
-                share_alike=upper_alpha.startswith(("GPL-", "LGPL-", "AGPL-")),
+                share_alike=upper.startswith(("GPL", "LGPL", "AGPL")),
                 commercial=True, derivatives=True,
             )
 
@@ -143,14 +187,7 @@ def is_open(spdx: str) -> bool:
     """True for SPDX identifiers in the open-licence family (CC0, CC-BY*,
     CC-BY-SA*, GPL family, Apache, MIT, BSD, MPL, ISC, public_domain, PDM).
     """
-    return License.from_spdx(spdx).is_open() or (
-        License.from_spdx(spdx).commercial and License.from_spdx(spdx).derivatives
-        and bool((spdx or "").strip())
-        and (spdx or "").strip().lower() not in ("all_rights_reserved", "arr", "proprietary")
-        and (spdx or "").upper().replace("_", "-").startswith(
-            ("GPL-", "LGPL-", "AGPL-", "MIT", "BSD-", "APACHE-", "MPL-", "ISC", "UNLICENSE")
-        )
-    )
+    return License.from_spdx(spdx).is_open()
 
 
 def is_public_domain(spdx: str) -> bool:

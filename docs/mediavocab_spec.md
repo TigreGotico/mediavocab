@@ -1664,12 +1664,15 @@ class Release(BaseModel):
     @model_validator(mode="after")
     def _check(self) -> "Release":
         # Availability windows: ordered, non-overlapping, at most one open-ended.
+        # Windows compare as moments (iso_compare), not as text.
+        by_moment = cmp_to_key(iso_compare)
         wins = sorted(self.availability_windows,
-                      key=lambda w: (w.start is not None, w.start or ""))
+                      key=lambda w: (w.start is not None,
+                                     by_moment(w.start) if w.start else 0))
         for prev, cur in zip(wins, wins[1:]):
             if prev.end is None or cur.start is None:
                 raise ValueError("open-ended availability_window must be the last entry")
-            if cur.start < prev.end:
+            if iso_compare(cur.start, prev.end) < 0:
                 raise ValueError("availability_windows overlap")
         # region_locked ↔ regions_available invariant.
         if self.region_locked is False and self.regions_available:

@@ -283,7 +283,8 @@ class ScoreBreakdown:
     Each axis is a multiplier applied to the running score; values < 1.0
     indicate a penalty. `bonus` is the cumulative additive bonus from
     matching optional fields (variant_kind, content_genres, programme_format).
-    `total` equals `score(query, candidate)` for the same pair.
+    `total` equals `score(query, candidate)` for the same pair. `runtime` is
+    information only: `score` does not use it, so `total` does not either.
     """
     title: float      # fuzzy-ratio on best title match
     year: float       # 0.5 if mismatch beyond YEAR_WINDOW, else 1.0
@@ -335,7 +336,6 @@ def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
         tol = RUNTIME_TOLERANCE_S.get(mt, 0)
         if tol != QUANTUM_SKIP and abs(float(query.runtime) - float(candidate.runtime)) > tol:
             rt_s = 0.5
-    s *= rt_s
 
     country_s = 1.0
     qc, cc = country_slot(query), country_slot(candidate)
@@ -469,6 +469,10 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
     for w in works[1:]:
         for name in type(w).model_fields:
             if name in LIST_FIELDS:
+                continue
+            # A Work holds one country slot; a filled one closes the others.
+            if name in ("production_country", "publication_country",
+                        "broadcaster_country") and base.country:
                 continue
             cur = getattr(base, name)
             new = getattr(w, name)

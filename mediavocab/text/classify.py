@@ -64,6 +64,20 @@ _TV_EPISODE_RE = re.compile(
 )
 
 
+# "am" is also an English verb. It names an AM station next to a frequency, after
+# call letters (KNX-AM), or in upper case inside mixed-case text ("Itatiaia AM").
+_AM_STATION_RE = re.compile(
+    r'(?i:\b\d{3,4}\s?am\b|\bam\s?\d{3,4}\b)'
+    r'|\b[KW][A-Z]{2,3}[- ]AM\b'
+)
+_UPPER_AM_RE = re.compile(r'(?<!\bI )(?<!\d )\bAM\b')
+
+
+def _is_am_station(text: str) -> bool:
+    return bool(_AM_STATION_RE.search(text)
+                or (not text.isupper() and _UPPER_AM_RE.search(text)))
+
+
 # ---------------------------------------------------------------------------
 # Result type
 # ---------------------------------------------------------------------------
@@ -157,7 +171,7 @@ def classify_video(
             return result
 
         # Check for radio keywords (station name patterns) before sport
-        if re.search(r'\b(fm|am|mhz|radio)\b', combined, re.IGNORECASE):
+        if re.search(r'\b(fm|mhz|radio)\b', combined, re.IGNORECASE) or _is_am_station(combined):
             result.media_type = MediaType.RADIO
             result.confidence = 0.75
             return result
@@ -291,7 +305,6 @@ def classify_video(
     # ------------------------------------------------------------------
     if _match("gaming_keywords", combined, lang) or "gaming" in channel_set or "games" in channel_set:
         result.media_type = MediaType.GAME
-        result.add_genre("gaming" if "gaming" in result.content_genres else "")
         result.confidence = 0.78
         return result
 
@@ -365,7 +378,7 @@ def _detect_music_genres(text: str, result: ClassificationResult,
                           lang: Optional[str]) -> None:
     low = text.lower()
     for keyword, genre in _MUSIC_GENRE_WORDS.items():
-        if keyword in low:
+        if re.search(rf"(?<!\w){re.escape(keyword)}(?!\w)", low):
             result.add_genre(genre)
 
 

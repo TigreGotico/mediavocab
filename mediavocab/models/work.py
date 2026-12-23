@@ -14,6 +14,7 @@ consumers pass here, wire-format-equivalent.
 from __future__ import annotations
 
 import logging
+from functools import cmp_to_key
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 if TYPE_CHECKING:
@@ -480,14 +481,15 @@ class Release(BaseModel):
         # §5.5 closure: availability windows ordered, non-overlapping, at most
         # one open-ended (must be last) — the broadcast-slot invariant that lets
         # AvailabilityWindow subsume a Schedule/Programme model (§1.4 closure).
+        by_moment = cmp_to_key(iso_compare)
         wins = sorted(
             self.availability_windows,
-            key=lambda w: (w.start is not None, w.start or ""),
+            key=lambda w: (w.start is not None, by_moment(w.start) if w.start else 0),
         )
         for prev, cur in zip(wins, wins[1:]):
             if prev.end is None or cur.start is None:
                 raise ValueError("open-ended availability_window must be the last entry")
-            if cur.start < prev.end:
+            if iso_compare(cur.start, prev.end) < 0:
                 raise ValueError("availability_windows overlap")
 
         # region_locked ↔ regions_available invariant

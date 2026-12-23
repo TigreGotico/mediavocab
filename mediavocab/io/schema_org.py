@@ -23,7 +23,7 @@ from mediavocab.taxonomy.media_type import MediaType
 # mediavocab MediaType → schema.org @type
 _TYPE_MAP: Dict[MediaType, str] = {
     MediaType.MOVIE:              "Movie",
-    MediaType.SHORT_FILM:         "ShortStory",  # closest available
+    MediaType.SHORT_FILM:         "Movie",
     MediaType.EPISODIC_SERIES:    "TVSeries",
     MediaType.TV:                 "BroadcastService",
     MediaType.MUSIC:              "MusicRecording",
@@ -106,9 +106,14 @@ def work_to_schema_org(work: "Work", **extra_props) -> Dict[str, Any]:
     same_as = []
     if eids.get("imdb"):
         same_as.append(f"https://www.imdb.com/title/{eids['imdb']}/")
-    if eids.get("tmdb") or eids.get("tmdb_movie"):
-        tid = eids.get("tmdb") or eids.get("tmdb_movie")
-        same_as.append(f"https://www.themoviedb.org/movie/{tid}")
+    # The bare "tmdb" key takes the kind of the Work.
+    series = work.media_type == MediaType.EPISODIC_SERIES
+    tv = eids.get("tmdb_tv") or (eids.get("tmdb") if series else None)
+    movie = eids.get("tmdb_movie") or (None if series else eids.get("tmdb"))
+    if tv and (series or not movie):
+        same_as.append(f"https://www.themoviedb.org/tv/{tv}")
+    elif movie:
+        same_as.append(f"https://www.themoviedb.org/movie/{movie}")
     if eids.get("musicbrainz_recording"):
         same_as.append(
             f"https://musicbrainz.org/recording/{eids['musicbrainz_recording']}"

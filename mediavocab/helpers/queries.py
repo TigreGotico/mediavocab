@@ -180,7 +180,8 @@ def is_available(release: Release, region: str = "", at: Optional[str] = None) -
     1. If `region` given and release is region-locked and `region` not in
        `regions_available` → False.
     2. If `at` given and `availability_windows` non-empty → True only if `at`
-       falls within at least one window (start ≤ at ≤ end). Availability
+       falls within at least one window (start ≤ at ≤ end). An `end` that is a
+       year or a month includes the whole year or month. Availability
        timing lives in this one typed home (A7); there are no parallel
        scalar bounds.
     3. Otherwise → True.
@@ -195,7 +196,9 @@ def is_available(release: Release, region: str = "", at: Optional[str] = None) -
         in_window = False
         for w in release.availability_windows:
             start_ok = w.start is None or iso_compare(at, w.start) >= 0
-            end_ok = w.end is None or iso_compare(at, w.end) <= 0
+            # len < 10: a year (YYYY) or a month (YYYY-MM).
+            end_ok = (w.end is None or iso_compare(at, w.end) <= 0
+                      or (len(w.end) < 10 and at.startswith(w.end)))
             if start_ok and end_ok:
                 in_window = True
                 break
