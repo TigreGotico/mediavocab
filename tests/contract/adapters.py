@@ -137,6 +137,7 @@ def _build_media_archivist():
     from metadatarr.resolve import ProviderMatch
     local = signals_from_entry(MediaEntry(
         id="1", source="youtube_music", url="https://youtu.be/abc123", title="Blade Runner"))
+    assert local.playback_type == "audio"  # a routing hint: merge_signals drops it
     signals, _, log = _consolidate(
         [ProviderMatch(provider="one", confidence=0.9, signals=Signals(year=1982))], local)
     assert (signals.year, [h.provider for h in log]) == (1982, ["one"])
