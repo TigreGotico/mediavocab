@@ -19,6 +19,7 @@ mediavocab is the shared vocabulary and pydantic data model for media works. The
 ```bash
 uv venv && uv pip install --prerelease=allow -e ".[test]"
 pytest -q
+python3 scripts/consumer_contract.py   # tests/contract against the consumers on PyPI
 ```
 
 ## Rules

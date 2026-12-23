@@ -13,26 +13,27 @@ Semantics
 
 CI wiring
 ---------
-To make this gate, install the contract set before running the suite, e.g.::
-
-    pip install -e ../radiosoma ../tunein ../tutubo ../nuvem_de_som ../audiobooker
-    pytest tests/contract -q
-
-Locally (shared editable env) the consumers are already importable, so the
-contract runs in full with no extra steps.
+``python3 scripts/consumer_contract.py`` installs the consumers from PyPI and
+runs this file with ``CONTRACT_STRICT`` set: only the rows with a PyPI name
+are collected, and a skip is a failure.
 
 Register a new consumer by adding a row to ``adapters.CONSUMERS``.
 """
 import importlib
 import importlib.util
+import os
 
 import pytest
 
-from mediavocab import Work, Release, Entity
+from mediavocab import Work, Release, Entity, Signals
 from mediavocab.taxonomy import PIPELINE_SENTINELS
+from mediavocab.models.signals import signal_hash
 from mediavocab.text import work_hash, release_hash
 
 from .adapters import CONSUMERS
+
+if os.environ.get("CONTRACT_STRICT"):
+    CONSUMERS = [c for c in CONSUMERS if c.pypi]
 
 
 def _installed(package: str) -> bool:
@@ -61,12 +62,14 @@ def _assert_valid(obj) -> int:
         assert isinstance(obj.work, Work), "Release.work is not a Work"
         assert obj.work.media_type not in PIPELINE_SENTINELS
         assert len(release_hash(obj)) == 64
+    elif isinstance(obj, Signals):
+        assert signal_hash(obj)
     elif isinstance(obj, Entity):
         assert obj.name, "Entity has no name"
     else:
         raise AssertionError(
             f"consumer produced {type(obj).__name__}, not a mediavocab "
-            f"Work / Release / Entity")
+            f"Work / Release / Entity / Signals")
     return 1
 
 
