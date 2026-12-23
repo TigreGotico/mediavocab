@@ -28,7 +28,9 @@ _CREDIT_REST_RE = re.compile(r"[^\)\]]*[\)\]]?")
 # Outside brackets, the word after one of these names a place or a thing.
 # This holds for "ft", "ft." and "feat" only: "feat." and "featuring" are
 # never a place or a noun.
-_NO_CREDIT_AFTER_RE = re.compile(r"\b(?:at|from|of|near|the|a|little)\Z")
+# Not \b: in decomposed text an accent would end "María" in the word "a".
+_NO_CREDIT_AFTER_RE = re.compile(
+    r"(?<![\w\u0300-\u036f])(?:at|from|of|near|the|a|little)\Z")
 # A bracket that holds only these says nothing about which work it is.
 _QUALITY = (r"(?:2160p|1080[pi]|720p|576p|480p|4k|8k|uhd|fhd|hd|sd|hq|hdtv|"
             r"blu-?ray|bdrip|brrip|dvd(?:rip)?|web-?(?:dl|rip)|remastered|"

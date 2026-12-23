@@ -2110,8 +2110,9 @@ def work_hash(w: Work) -> str:
     - a known language code (two or three letters) or English name is the
       ISO 639-1 code; another value is taken in lower case;
     - a known alpha-2 or alpha-3 code or English name of a current country,
-      "UK", "Great Britain" or "Russia" is the alpha-2 code; another value,
-      such as "USSR", is taken in upper case.
+      or an everyday spelling of it in `COUNTRY_KEYS` ("UK", "Holland",
+      "St. Lucia") is the alpha-2 code; another value, such as "USSR" or
+      "England", is taken in upper case.
 
     Notes:
     - `content_form` is included by A8: a trailer and the primary work share

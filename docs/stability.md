@@ -49,9 +49,10 @@ version. Each item below gives a different hash in version 1 and version 2.
   accents or brackets.
 - A `signal_hash` of Signals whose `content_form` is set and is not `primary`.
 
-The ISO tables in `mediavocab/text/_iso_data.py` feed the hashes. A change of
-the language or country tables needs a new `NORMALISE_TITLE_VERSION`. A test
-pins a digest of each set of tables.
+The ISO tables in `mediavocab/text/_iso_data.py` feed the hashes. In this
+version, each language or country spelling that the tables do not hold keeps
+its own text. A change of the tables needs a new `NORMALISE_TITLE_VERSION`. A
+test pins a digest of each set of tables.
 
 `Work.from_signals()` copies `content_form`, which is a `work_hash` input. A
 consumer that stores hashes must compute them again from the source fields.
