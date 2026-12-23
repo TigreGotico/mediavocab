@@ -41,27 +41,75 @@ _CC_WORDS = (
     (r"SHARE-?ALIKE", "SA"),
     (r"ATTRIBUTION", "BY"),
 )
-# Countries with their own Creative Commons texts: code in the link -> names.
+# Countries with their own Creative Commons texts: code in the link -> names and
+# versions (source: github.com/creativecommons/cc-legal-tools-data, docs/licenses).
 _CC_COUNTRIES = {
-    "AM": "ARMENIA", "AR": "ARGENTINA", "AT": "AUSTRIA", "AU": "AUSTRALIA",
-    "AZ": "AZERBAIJAN", "BE": "BELGIUM", "BG": "BULGARIA", "BR": "BRAZIL",
-    "CA": "CANADA", "CH": "SWITZERLAND", "CL": "CHILE", "CN": "CHINA-MAINLAND|CHINA",
-    "CO": "COLOMBIA", "CR": "COSTA-RICA", "CZ": "CZECH-REPUBLIC|CZECHIA",
-    "DE": "GERMANY", "DK": "DENMARK", "EC": "ECUADOR", "EE": "ESTONIA", "EG": "EGYPT",
-    "ES": "SPAIN", "FI": "FINLAND", "FR": "FRANCE", "GE": "GEORGIA", "GR": "GREECE",
-    "GT": "GUATEMALA", "HK": "HONG-KONG", "HR": "CROATIA", "HU": "HUNGARY",
-    "IE": "IRELAND", "IGO": "INTERGOVERNMENTAL-ORGANI[SZ]ATIONS?", "IL": "ISRAEL",
-    "IN": "INDIA", "IT": "ITALY", "JP": "JAPAN", "KR": "SOUTH-KOREA|KOREA",
-    "LU": "LUXEMBOURG", "MK": "NORTH-MACEDONIA|MACEDONIA", "MT": "MALTA",
-    "MX": "MEXICO", "MY": "MALAYSIA", "NL": "NETHERLANDS", "NO": "NORWAY",
-    "NZ": "NEW-ZEALAND", "PE": "PERU", "PH": "PHILIPPINES", "PL": "POLAND",
-    "PR": "PUERTO-RICO", "PT": "PORTUGAL", "RO": "ROMANIA", "RS": "SERBIA",
-    "SCOTLAND": "UK:-SCOTLAND", "SE": "SWEDEN", "SG": "SINGAPORE", "SI": "SLOVENIA",
-    "TH": "THAILAND", "TW": "TAIWAN", "UG": "UGANDA",
-    "UK": "(?:UK:-)?ENGLAND-(?:AND|&)-WALES|UNITED-KINGDOM", "US": "UNITED-STATES|USA",
-    "VE": "VENEZUELA", "VN": "VIETNAM", "ZA": "SOUTH-AFRICA",
+    "AM": ("ARMENIA", "3.0"),
+    "AR": ("ARGENTINA", "2.5"),
+    "AT": ("AUSTRIA", "2.0 3.0"),
+    "AU": ("AUSTRALIA", "2.0 2.1 2.5 3.0"),
+    "AZ": ("AZERBAIJAN", "3.0"),
+    "BE": ("BELGIUM", "2.0"),
+    "BG": ("BULGARIA", "2.5"),
+    "BR": ("BRAZIL", "2.0 2.5 3.0"),
+    "CA": ("CANADA", "2.0 2.1 2.5 3.0"),
+    "CH": ("SWITZERLAND", "2.5 3.0"),
+    "CL": ("CHILE", "2.0 3.0"),
+    "CN": ("CHINA-MAINLAND|CHINA", "2.5 3.0"),
+    "CO": ("COLOMBIA", "2.5"),
+    "CR": ("COSTA-RICA", "3.0"),
+    "CZ": ("CZECH-REPUBLIC|CZECHIA", "3.0"),
+    "DE": ("GERMANY", "2.0 3.0"),
+    "DK": ("DENMARK", "2.5"),
+    "EC": ("ECUADOR", "3.0"),
+    "EE": ("ESTONIA", "3.0"),
+    "EG": ("EGYPT", "3.0"),
+    "ES": ("SPAIN", "2.0 2.1 2.5 3.0"),
+    "FI": ("FINLAND", "1.0"),
+    "FR": ("FRANCE", "2.0 3.0"),
+    "GE": ("GEORGIA", "3.0"),
+    "GR": ("GREECE", "3.0"),
+    "GT": ("GUATEMALA", "3.0"),
+    "HK": ("HONG-KONG", "3.0"),
+    "HR": ("CROATIA", "2.0 2.5 3.0"),
+    "HU": ("HUNGARY", "2.5"),
+    "IE": ("IRELAND", "3.0"),
+    "IGO": ("INTERGOVERNMENTAL-ORGANI[SZ]ATIONS?", "3.0"),
+    "IL": ("ISRAEL", "1.0 2.5"),
+    "IN": ("INDIA", "2.5"),
+    "IT": ("ITALY", "2.0 2.5 3.0"),
+    "JP": ("JAPAN", "2.0 2.1"),
+    "KR": ("SOUTH-KOREA|KOREA", "2.0"),
+    "LU": ("LUXEMBOURG", "3.0"),
+    "MK": ("NORTH-MACEDONIA|MACEDONIA", "2.5"),
+    "MT": ("MALTA", "2.5"),
+    "MX": ("MEXICO", "2.5"),
+    "MY": ("MALAYSIA", "2.5"),
+    "NL": ("NETHERLANDS", "1.0 2.0 2.5 3.0"),
+    "NO": ("NORWAY", "3.0"),
+    "NZ": ("NEW-ZEALAND", "3.0"),
+    "PE": ("PERU", "2.5"),
+    "PH": ("PHILIPPINES", "3.0"),
+    "PL": ("POLAND", "2.0 2.5 3.0"),
+    "PR": ("PUERTO-RICO", "3.0"),
+    "PT": ("PORTUGAL", "2.5 3.0"),
+    "RO": ("ROMANIA", "3.0"),
+    "RS": ("SERBIA", "3.0"),
+    "SCOTLAND": ("UK:-SCOTLAND", "2.5"),
+    "SE": ("SWEDEN", "2.5"),
+    "SG": ("SINGAPORE", "3.0"),
+    "SI": ("SLOVENIA", "2.5"),
+    "TH": ("THAILAND", "3.0"),
+    "TW": ("TAIWAN", "2.0 2.5 3.0"),
+    "UG": ("UGANDA", "3.0"),
+    "UK": ("(?:UK:-)?ENGLAND-(?:AND|&)-WALES|UNITED-KINGDOM", "2.0"),
+    "US": ("UNITED-STATES|USA", "3.0"),
+    "VE": ("VENEZUELA", "3.0"),
+    "VN": ("VIETNAM", "3.0"),
+    "ZA": ("SOUTH-AFRICA", "2.0 2.5 3.0"),
 }
-_CC_COUNTRY = "|".join(f"{names}|{code}" for code, names in _CC_COUNTRIES.items())
+_CC_VERSIONS = ("1.0", "2.0", "2.5", "3.0", "4.0")
+_CC_COUNTRY = "|".join(f"{names}|{code}" for code, (names, _) in _CC_COUNTRIES.items())
 _CC_BY_RE = re.compile(
     r"CC-?BY(?P<terms>(?:-?(?:NC|SA|ND))*)(?=$|V?\d|[^A-Z])(?:-?V?(?P<version>\d(?:\.\d)?))?"
 )
@@ -102,12 +150,23 @@ _VERSIONED = (
 _WHOLE = (
     r"(?:MIT(?:[/ -]?X11)?|"
     + "|".join(key for key in _SPDX_IDS if key.startswith(("MIT", "ISC")))
-    + r")(?:[ -]LICEN[CS]E)?"
+    + r")(?:[ -]LICEN[CS]ED?)?"
 )
 _SOFTWARE_RE = re.compile(
     rf"{_VERSIONED}|UNLICENSE(?!D)"
-    rf"|{_WHOLE}(?:$| ?[,;(\[©]|(?: OR | AND | ?/ ?)(?:{_VERSIONED}|UNLICENSE(?!D)|{_WHOLE}(?![A-Z])))"
+    rf"|{_WHOLE}(?:$|\.(?:$| )| ?[,;(\[©]| ?/ ?(?:{_VERSIONED}|UNLICENSE(?!D)|{_WHOLE}(?![A-Z])))"
 )
+# "For commercial and non-commercial use" is no restriction.
+_NONCOMMERCIAL_RE = re.compile(
+    r"(?<!COMMERCIAL AND )(?<!COMMERCIAL OR )(?<!COMMERCIAL & )"
+    r"\bNON?[ ‐‑–-]?COMMERCIAL\b(?! (?:AND|OR|&) COMMERCIAL)"
+)
+_NOTICE_RE = re.compile(r"[\s,;]*(?:\bcopyright\s*)?(?:©|\(c\))|[\s,;]+copyright\b", re.IGNORECASE)
+_NAME_PARTICLES = frozenset(
+    "& and und et e y of the de da do dos das del della di du la le les van von der den ter zu".split())
+_CONDITION_WORDS = frozenset(
+    "NO NOT NON NONCOMMERCIAL COMMERCIAL ONLY EXCEPT WITHOUT RIGHTS RESERVED PERMISSION USE "
+    "PERSONAL PRIVATE EDUCATIONAL".split())
 _SPDX_VERSION_RE = re.compile(
     r"([AL]?GPL|APACHE|MPL)(?: (?:SOFTWARE )?LICEN[CS]E)?,?[ -]?(?:V|VERSION )?"
     r"(\d)(\.\d)?(?:(\+|[ -]OR[ -]LATER)|[ -](ONLY))?"
@@ -140,6 +199,34 @@ def _cc_terms(terms: str) -> set:
     return set(re.findall(r"NC|SA|ND", terms))
 
 
+def _without_notice(s: str) -> str:
+    """The text before "© 2020 Jane Doe". Text after "©" that is more than years
+    and names can hold a condition, so it stays."""
+    notice = _NOTICE_RE.search(s)
+    if not notice:
+        return s
+    words = s[notice.end():].split()
+    for i, word in enumerate(words):
+        bare = word.strip(",.")
+        if re.fullmatch(r"\d{4}(?:[-–]\d{2,4})?", bare) or bare in _NAME_PARTICLES:
+            continue
+        ends_sentence = word.endswith(".") and len(bare) > 4 and i < len(words) - 1
+        if (ends_sentence or not bare[:1].isupper() or re.search(r"[:;/]", bare)
+                or _CONDITION_WORDS.intersection(re.split(r"\W", bare.upper()))):
+            return s
+    return s[:notice.start()]
+
+
+def _alternatives(s: str) -> list:
+    """The parts of an SPDX expression: one list per side of OR, split at AND."""
+    return [re.split(r"\s+AND\s+", side, flags=re.IGNORECASE)
+            for side in re.split(r"\s+OR\s+(?!LATER\b)", s, flags=re.IGNORECASE)]
+
+
+def _is_software(text: str) -> bool:
+    return bool(_SOFTWARE_RE.match(text)) and not _NONCOMMERCIAL_RE.search(text)
+
+
 def _software_text(spdx: str) -> str:
     """Upper-case form that keeps the spaces, so "Apache Records" and
     "Apache-2.0" stay apart."""
@@ -148,7 +235,7 @@ def _software_text(spdx: str) -> str:
 
 def _spdx_link(text: str) -> str:
     """Link to the SPDX page, or "" when the text does not name one licence."""
-    name = re.sub(r"[ -]LICEN[CS]E$", "", text)
+    name = re.sub(r"(?:[ -]LICEN[CS]ED?)?\.?$", "", text)
     spdx = _SPDX_IDS.get(name.replace(" ", "-"))
     version = _SPDX_VERSION_RE.fullmatch(name)
     if not spdx and version:
@@ -195,7 +282,18 @@ class License(BaseModel):
         if self.is_public_domain:
             return True
         return bool(_CC_RE.match(_canonical(self.identifier))
-                    or _SOFTWARE_RE.match(_software_text(self.identifier)))
+                    or _is_software(_software_text(self.identifier))
+                    or License._first_alternative(self.identifier))
+
+    @classmethod
+    def _first_alternative(cls, s: str) -> "list[License]":
+        """The licences on the first side of an SPDX expression, or [] when a
+        part of the text is not an open licence."""
+        sides = _alternatives(s)
+        if len(sides) == 1 and len(sides[0]) == 1:
+            return []
+        licences = [[cls.from_spdx(part) for part in side] for side in sides]
+        return licences[0] if all(lic.is_open() for side in licences for lic in side) else []
 
     @classmethod
     def from_spdx(cls, spdx: str) -> "License":
@@ -214,6 +312,17 @@ class License(BaseModel):
                 attribution=True, share_alike=False,
                 commercial=False, derivatives=False,
             )
+        both = cls._first_alternative(s)
+        if both:
+            # "OR" lets the user take the first side; "AND" adds the conditions up.
+            return cls(
+                identifier=s, name=s,
+                attribution=any(lic.attribution for lic in both),
+                share_alike=any(lic.share_alike for lic in both),
+                commercial=all(lic.commercial for lic in both),
+                derivatives=all(lic.derivatives for lic in both),
+                is_public_domain=all(lic.is_public_domain for lic in both),
+            )
         upper = _canonical(s)
         if upper == "PDM" or s.lower() in ("public_domain", "publicdomainmark"):
             return cls(
@@ -231,6 +340,7 @@ class License(BaseModel):
             )
         cc_by = _CC_BY_RE.match(upper)
         if cc_by:
+            upper = _canonical(_without_notice(s))
             terms = _cc_terms(cc_by["terms"])
             rest = _CC_REST_RE.fullmatch(upper, cc_by.end())
             repeat = _CC_BY_RE.match(rest["repeat"]) if rest and rest["repeat"] else cc_by
@@ -245,18 +355,24 @@ class License(BaseModel):
             if "." not in version:
                 version += ".0"
             path = "-".join(["by"] + [term.lower() for term in ("NC", "ND", "SA") if term in terms])
+            if version == "1.0":
+                path = path.replace("nc-nd", "nd-nc")
+            country, versions = next(
+                ((code, texts.split()) for code, (names, texts) in _CC_COUNTRIES.items()
+                 if re.fullmatch(f"{names}|{code}", rest["country"] or "")), ("", _CC_VERSIONS))
+            if version == "4.0":
+                # The one version with no texts per country.
+                country, versions = "", _CC_VERSIONS
+            name = "Creative Commons " + " ".join(filter(None, (
+                path.upper(), cc_by["version"], country)))
             url = f"https://creativecommons.org/licenses/{path}/{version}/"
-            country = next((code for code, names in _CC_COUNTRIES.items()
-                            if re.fullmatch(f"{names}|{code}", rest["country"] or "")), "")
-            # Version 4.0 has no texts per country.
-            if country and version < "4":
+            if country:
                 url += f"{country.lower()}/"
-            else:
-                country = ""
+            if version not in versions or {"ND", "SA"} <= terms:
+                name, url = s, ""  # Creative Commons has no such text.
             return cls(
                 identifier=s,
-                name="Creative Commons " + " ".join(filter(None, (
-                    path.upper(), cc_by["version"], country))),
+                name=name,
                 url=s if _CC_LINK_RE.fullmatch(s.upper()) else url,
                 attribution=True,
                 share_alike="SA" in terms,
@@ -266,20 +382,21 @@ class License(BaseModel):
         # Permissive open-source licences (GPL family, MIT, BSD, Apache, MPL).
         # These are "open" per spec §7.2 even though they're not Creative Commons.
         text = _software_text(s)
-        if _SOFTWARE_RE.match(text):
+        copyleft = text.startswith(("GPL", "LGPL", "AGPL"))
+        if _is_software(text):
             return cls(
                 identifier=s, name=upper,
                 url=_spdx_link(text),
                 attribution=True,
                 # GPL / LGPL / AGPL are copyleft → share-alike-like.
-                share_alike=upper.startswith(("GPL", "LGPL", "AGPL")),
+                share_alike=copyleft,
                 commercial=True, derivatives=True,
             )
 
         # Unknown — preserve the string, default to fully-restricted.
         return cls(
             identifier=s, name=s,
-            attribution=True, share_alike=False,
+            attribution=True, share_alike=copyleft and bool(_SOFTWARE_RE.match(text)),
             commercial=False, derivatives=False,
         )
 
