@@ -169,7 +169,7 @@ def test_cc_terms_and_link(licence, url, commercial, derivatives, share_alike):
 @pytest.mark.parametrize("text", [
     "UNLICENSED", "Mit freundlicher Genehmigung des Verlags", "Mitchell Records 2020",
     "Mitsubishi all rights reserved", "ISCHIA Film", "MIT-ish custom",
-    "MIT freundlicher Genehmigung", "Apache Records", "Apache 207", "BSD Film GmbH",
+    "MIT freundlicher Genehmigung", "MIT-FREUNDLICHER", "MIT Records", "Apache Records", "Apache 207", "BSD Film GmbH",
 ])
 def test_a_word_that_only_starts_like_a_licence_is_closed(text):
     lic = License.from_spdx(text)
@@ -180,6 +180,8 @@ def test_a_word_that_only_starts_like_a_licence_is_closed(text):
 
 @pytest.mark.parametrize("licence", [
     "MIT", "mit", "MIT License", "MIT-License", "MIT Licence", "MIT-0", "MIT-CMU", "MIT License (MIT)",
+    "MIT, see LICENSE", "MIT; see LICENSE", "MIT © Name", "MIT (c) 2020 Name", "MIT [1]",
+    "MIT License © Name", "ISC, see LICENSE", "ISC © Name",
     "MIT/X11", "MIT OR Apache-2.0", "MIT/Apache-2.0", "ISC", "ISC License",
     "Unlicense", "UNLICENSE", "Apache License 2.0", "Apache License, Version 2.0",
     "BSD 3-Clause", "BSD License", "GPL v2", "GPL-3.0-or-later", "MPL 2.0",

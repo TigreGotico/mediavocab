@@ -66,6 +66,23 @@ def test_windows_that_overlap_as_written_are_rejected(pairs, message):
         _windows(*pairs)
 
 
+@pytest.mark.parametrize("pairs", [
+    # Midnight of a day, written with and without the time.
+    [("2024-12-31", "2025-01-01T00:00:00"), ("2025-01-01", "2025-01-02")],
+    # 01:00+02:00 is 23:00 UTC of the day before.
+    [("2024-12-31", "2025-01-01T01:00:00+02:00"), ("2025-01-01", "2025-01-02")],
+    # The first of a month, and of a year, written in full and in short.
+    [("2024-12", "2025-02-01"), ("2025-02", "2025-03")],
+    [("2024", "2025-01-01"), ("2025", "2026")],
+    # The same moment with and without a fraction.
+    [("2025-01-01T10:00:00Z", "2025-01-01T11:00:00Z"),
+     ("2025-01-01T11:00:00.0Z", "2025-01-01T12:00:00Z")],
+])
+def test_windows_that_touch_only_as_written_load_without_a_warning(pairs, recwarn):
+    assert [(w.start, w.end) for w in _windows(*pairs)] == pairs
+    assert not recwarn.list
+
+
 def test_separate_windows_give_no_warning(recwarn):
     _windows(("2025-01-01", "2025-02-01"), ("2025-02-01", None))
     assert not recwarn.list

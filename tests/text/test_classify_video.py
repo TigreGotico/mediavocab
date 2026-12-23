@@ -221,7 +221,8 @@ def test_gaming_adds_no_empty_genre():
 
 @pytest.mark.parametrize("title, genres", [
     ("Therapy session official music video", []),
-    ("Popular trap official music video", []),
+    ("Popular official music video", []),
+    ("Trap official music video", ["hip_hop"]),
     ("Pop rock anthem official music video", ["rock", "pop"]),
     ("Rap and hip-hop official music video", ["hip_hop"]),
     ("Britpop official music video", ["pop"]),
@@ -256,7 +257,7 @@ def test_the_word_am_is_not_a_radio_station(title):
     "Itatiaia AM live", "Jazz FM", "Radio Clube",
     "XEW-AM", "DZMM AM", "ITATIAIA AM", "JOVEM PAN AM", "ITATIAIA AM AO VIVO",
     "WXYZ am", "WXYZ am live", "Cadena SER am", "Itatiaia am", "ITATIAIA AM | FUTEBOL",
-    "jovem pan am ao vivo", "Cadena SER am en directo", "CFRB AM TORONTO", "LRA1 AM",
+    "jovem pan am ao vivo", "Cadena SER am en directo", "CFRB AM TORONTO", "LRA1 AM", "COPE AM DIRECTO",
 ])
 def test_station_names_are_radio(title):
     assert classify_video(title, is_live=True).media_type == MediaType.RADIO
