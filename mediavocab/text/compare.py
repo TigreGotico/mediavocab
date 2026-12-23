@@ -9,6 +9,7 @@ constant (A7 — disagreeing identity is a *different record*, never a merge).
 from __future__ import annotations
 
 import hashlib
+import unicodedata
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
@@ -611,7 +612,8 @@ def _country_key(value: Optional[str]) -> str:
     """The country as a hash input: ISO 3166-1 alpha-2 for a known code or name,
     and the upper-case text for all other values (a former country)."""
     value = value or ""
-    return COUNTRY_KEYS.get(value.strip().lower()) or value.upper()
+    key = unicodedata.normalize("NFC", value.strip().lower())
+    return COUNTRY_KEYS.get(key) or value.upper()
 
 
 # Order is part of the stable hash contract (§6.3).
