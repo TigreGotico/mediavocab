@@ -173,12 +173,15 @@ _NOTICE_RE = re.compile(
 )
 # A software licence name with nothing after it but its version.
 _BARE_RE = re.compile(
-    rf"(?:{_WHOLE}|UNLICENSE|(?:[AL]?GPL|APACHE|BSD|MPL)"
+    rf"(?:{_WHOLE}|UNLICENSE|BSD-SOURCE-CODE|MPL-2\.0-NO-COPYLEFT-EXCEPTION|(?:[AL]?GPL|APACHE|BSD|MPL)"
     r"(?:[ ,-]{0,2}(?:VERSION|V?\d(?:\.\d)*\+?|CLAUSE|LICEN[CS]E|SOFTWARE|ONLY|OR[ -]LATER|PATENT|CLEAR)){0,6}"
     r"(?: WITH [\w.-]{0,40}EXCEPTION[\w.-]{0,9})?)\.?"
 )
 # "GPL-2.0 and later" and "for private and commercial use" name no second licence.
-_AND_RE = re.compile(r" AND (?!(?:ANY )?(?:LATER|NEWER|HIGHER|ABOVE|UP)\b|COMMERCIAL USE\b)", re.IGNORECASE)
+# Text after these words is a condition: "AND commercial use prohibited".
+_AND_RE = re.compile(
+    r" AND (?!(?:(?:ANY )?(?:LATER|NEWER|HIGHER|ABOVE|UP)(?: VERSIONS?)?|COMMERCIAL USE)(?:\.?$| AND | OR ))",
+    re.IGNORECASE)
 _OR_RE = re.compile(r" OR (?!(?:ANY )?LATER\b)", re.IGNORECASE)
 _SPDX_VERSION_RE = re.compile(
     r"([AL]?GPL|APACHE|MPL)(?: (?:SOFTWARE )?LICEN[CS]E)?,?[ -]?(?:V|VERSION )?"
