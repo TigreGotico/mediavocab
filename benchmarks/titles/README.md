@@ -36,9 +36,12 @@ label too. When a reader cannot decide a field, the row is not in the set.
 - The episode title, the release group, the picture size, the codecs, the file
   type and the checksum are not part of the title.
 - A marker of the upload is not part of the title: "Official Video",
-  "Official Trailer", "HD", "Full Movie", "Dublado".
-- A music name "Artist - Song" stays whole, because the result has no field for
-  the artist. A featured artist stays in it.
+  "Official Trailer", "HD", "Full Movie", "Dublado", a genre, "Complete",
+  "New", "Sample".
+- The artist of a music name stays in the title, with or without a dash,
+  because `title` is the text to search with. A featured artist stays too.
+- A second name of the work, in brackets or in another script, is `aka`. A
+  slash inside one script stays in the title.
 - A trailer has the title of its film.
 
 ### Numbers
@@ -49,8 +52,10 @@ label too. When a reader cannot decide a field, the row is not in the set.
 - A bare number that is part of a series name, such as a sequel number, stays
   in the title and is not a season. A number set apart after the name, such as
   `- 07`, is an episode.
-- A part of a serial upload is an episode. `S00` is season 0. One `E` with four
-  digits is one episode.
+- A part of a serial upload is an episode. `S00` is season 0. `E` and digits
+  after a series name is an episode, also with four digits. A row where the
+  world shows otherwise is not in the set.
+- "Part 2" after an episode number belongs to the episode title.
 - A range or two episodes in one name: the row is not in the set.
 - A broadcast date gives `year`, and no `season` or `episode`.
 - A version mark such as "v2" is not a number of the work.
@@ -62,6 +67,7 @@ label too. When a reader cannot decide a field, the row is not in the set.
   `HDTV`, `PDTV`, `TVRip`, `DVB` and `TV` are `HDTV`. `CAM` and `HDCAM` are
   `Cinema`. A channel name is not a source.
 - `4K UHD` is a source only for a disc or a rip of a disc.
+- A source word that is not in this list, such as `DMRip`, gives null.
 - With two source words, take the one that says how the file was obtained:
   `WEBRip` before `LDTV`.
 - The picture size alone, such as "1080p" or "2160p", names no source.
@@ -69,7 +75,8 @@ label too. When a reader cannot decide a field, the row is not in the set.
   language. In a tag list with no marks, such as `Jpn_Chs_Cht`, the first code
   is the audio, and `Chs` and `Cht` are subtitles.
 - A word for dubbed gives `dubbed`, also when the language is named.
-- Two or more audio languages, with no subtitles, give `multi`.
+- Two or more audio languages give `multi`, and so does `DL` after a language
+  (dual language). A name that says both dubbed and subtitled gives `multi`.
 
 ### Edition
 
@@ -110,10 +117,30 @@ stand for no real work, such as "Show Name", are not in the set.
 
 ## Agreement of two readers
 
-A second reader labels rows with the names and the rules only. A first sample
-of 60 rows agreed on 77 % of the filled fields, because the script that built
-the file put some values in the wrong field. The labels and the test of this
-folder hold the repair.
+A second reader labelled 60 rows with the names and the rules only. The sample
+was drawn with the seed 20261223: 48 rows that hold a language, a source,
+another name, an edition or "part", and 12 other rows. The table counts a field
+only when a reader has a value, and compares the labels before any change that
+followed.
+
+| Field | Equal |
+| :--- | ---: |
+| `title` | 60 of 60 |
+| `year` | 17 of 17 |
+| `season` | 10 of 10 |
+| `episode` | 18 of 18 |
+| `variant_kind` | 2 of 2 |
+| `edition` | 2 of 2 |
+| `source_format` | 29 of 29 |
+| `language_hint` | 19 of 20 |
+| `aka` | 3 of 4 |
+| All fields | 160 of 162 (99 %) |
+
+58 of the 60 rows were equal in all fields. The rules above settle the two
+differences and the doubts of the reader.
+
+An earlier sample agreed on 77 % of the filled fields, because the script that
+built the file put some values in the wrong field. A test now finds that error.
 
 ## Limits
 

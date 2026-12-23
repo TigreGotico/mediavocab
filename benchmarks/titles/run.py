@@ -6,7 +6,7 @@ import json
 import unicodedata
 from pathlib import Path
 
-from mediavocab import parse_title
+from mediavocab.text import parse_title
 from mediavocab.version import __version__
 
 HERE = Path(__file__).parent

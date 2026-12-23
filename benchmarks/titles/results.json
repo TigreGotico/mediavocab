@@ -1,1 +1,829 @@
-{}
+{
+ "mediavocab": "2.0.1a3",
+ "headline": {
+  "rows": 570,
+  "exact": 0.4456,
+  "labelled": 1015,
+  "right": 504,
+  "wrong": 382,
+  "missed": 235,
+  "precision": 0.5688,
+  "recall": 0.4966,
+  "f1": 0.5302
+ },
+ "by_field": {
+  "title": {
+   "labelled": 570,
+   "right": 302,
+   "wrong": 268,
+   "missed": 0,
+   "precision": 0.5298,
+   "recall": 0.5298,
+   "f1": 0.5298
+  },
+  "year": {
+   "labelled": 95,
+   "right": 60,
+   "wrong": 12,
+   "missed": 35,
+   "precision": 0.8333,
+   "recall": 0.6316,
+   "f1": 0.7186
+  },
+  "season": {
+   "labelled": 51,
+   "right": 32,
+   "wrong": 1,
+   "missed": 18,
+   "precision": 0.9697,
+   "recall": 0.6275,
+   "f1": 0.7619
+  },
+  "episode": {
+   "labelled": 125,
+   "right": 59,
+   "wrong": 9,
+   "missed": 65,
+   "precision": 0.8676,
+   "recall": 0.472,
+   "f1": 0.6114
+  },
+  "variant_kind": {
+   "labelled": 2,
+   "right": 1,
+   "wrong": 1,
+   "missed": 1,
+   "precision": 0.5,
+   "recall": 0.5,
+   "f1": 0.5
+  },
+  "packaging": {
+   "labelled": 1,
+   "right": 0,
+   "wrong": 0,
+   "missed": 1,
+   "precision": null,
+   "recall": 0.0,
+   "f1": 0.0
+  },
+  "edition": {
+   "labelled": 5,
+   "right": 2,
+   "wrong": 0,
+   "missed": 3,
+   "precision": 1.0,
+   "recall": 0.4,
+   "f1": 0.5714
+  },
+  "source_format": {
+   "labelled": 94,
+   "right": 41,
+   "wrong": 3,
+   "missed": 51,
+   "precision": 0.9318,
+   "recall": 0.4362,
+   "f1": 0.5942
+  },
+  "language_hint": {
+   "labelled": 59,
+   "right": 1,
+   "wrong": 12,
+   "missed": 58,
+   "precision": 0.0769,
+   "recall": 0.0169,
+   "f1": 0.0278
+  },
+  "aka": {
+   "labelled": 13,
+   "right": 6,
+   "wrong": 76,
+   "missed": 3,
+   "precision": 0.0732,
+   "recall": 0.4615,
+   "f1": 0.1263
+  }
+ },
+ "by_kind": {
+  "anime": {
+   "rows": 72,
+   "exact": 0.0,
+   "labelled": 186,
+   "right": 33,
+   "wrong": 97,
+   "missed": 80,
+   "precision": 0.2538,
+   "recall": 0.1774,
+   "f1": 0.2089,
+   "by_field": {
+    "title": {
+     "labelled": 72,
+     "right": 1,
+     "wrong": 71,
+     "missed": 0,
+     "precision": 0.0139,
+     "recall": 0.0139,
+     "f1": 0.0139
+    },
+    "year": {
+     "labelled": 7,
+     "right": 7,
+     "wrong": 0,
+     "missed": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "season": {
+     "labelled": 10,
+     "right": 2,
+     "wrong": 1,
+     "missed": 7,
+     "precision": 0.6667,
+     "recall": 0.2,
+     "f1": 0.3077
+    },
+    "episode": {
+     "labelled": 62,
+     "right": 3,
+     "wrong": 2,
+     "missed": 58,
+     "precision": 0.6,
+     "recall": 0.0484,
+     "f1": 0.0896
+    },
+    "variant_kind": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 1,
+     "missed": 0,
+     "precision": 0.0,
+     "recall": null,
+     "f1": 0.0
+    },
+    "packaging": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "edition": {
+     "labelled": 1,
+     "right": 1,
+     "wrong": 0,
+     "missed": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "source_format": {
+     "labelled": 27,
+     "right": 19,
+     "wrong": 0,
+     "missed": 8,
+     "precision": 1.0,
+     "recall": 0.7037,
+     "f1": 0.8261
+    },
+    "language_hint": {
+     "labelled": 7,
+     "right": 0,
+     "wrong": 10,
+     "missed": 7,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "aka": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 12,
+     "missed": 0,
+     "precision": 0.0,
+     "recall": null,
+     "f1": 0.0
+    }
+   }
+  },
+  "japanese": {
+   "rows": 79,
+   "exact": 0.9114,
+   "labelled": 98,
+   "right": 86,
+   "wrong": 8,
+   "missed": 4,
+   "precision": 0.9149,
+   "recall": 0.8776,
+   "f1": 0.8958,
+   "by_field": {
+    "title": {
+     "labelled": 79,
+     "right": 73,
+     "wrong": 6,
+     "missed": 0,
+     "precision": 0.9241,
+     "recall": 0.9241,
+     "f1": 0.9241
+    },
+    "year": {
+     "labelled": 10,
+     "right": 10,
+     "wrong": 0,
+     "missed": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "season": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "episode": {
+     "labelled": 1,
+     "right": 0,
+     "wrong": 0,
+     "missed": 1,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "variant_kind": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "packaging": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "edition": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "source_format": {
+     "labelled": 1,
+     "right": 0,
+     "wrong": 0,
+     "missed": 1,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "language_hint": {
+     "labelled": 1,
+     "right": 1,
+     "wrong": 0,
+     "missed": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "aka": {
+     "labelled": 6,
+     "right": 2,
+     "wrong": 2,
+     "missed": 2,
+     "precision": 0.5,
+     "recall": 0.3333,
+     "f1": 0.4
+    }
+   }
+  },
+  "plain": {
+   "rows": 104,
+   "exact": 0.8269,
+   "labelled": 105,
+   "right": 91,
+   "wrong": 30,
+   "missed": 1,
+   "precision": 0.7521,
+   "recall": 0.8667,
+   "f1": 0.8053,
+   "by_field": {
+    "title": {
+     "labelled": 104,
+     "right": 91,
+     "wrong": 13,
+     "missed": 0,
+     "precision": 0.875,
+     "recall": 0.875,
+     "f1": 0.875
+    },
+    "year": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 11,
+     "missed": 0,
+     "precision": 0.0,
+     "recall": null,
+     "f1": 0.0
+    },
+    "season": {
+     "labelled": 1,
+     "right": 0,
+     "wrong": 0,
+     "missed": 1,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "episode": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 6,
+     "missed": 0,
+     "precision": 0.0,
+     "recall": null,
+     "f1": 0.0
+    },
+    "variant_kind": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "packaging": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "edition": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "source_format": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "language_hint": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "aka": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    }
+   }
+  },
+  "podcast_radio": {
+   "rows": 74,
+   "exact": 0.4865,
+   "labelled": 101,
+   "right": 76,
+   "wrong": 39,
+   "missed": 0,
+   "precision": 0.6609,
+   "recall": 0.7525,
+   "f1": 0.7037,
+   "by_field": {
+    "title": {
+     "labelled": 74,
+     "right": 49,
+     "wrong": 25,
+     "missed": 0,
+     "precision": 0.6622,
+     "recall": 0.6622,
+     "f1": 0.6622
+    },
+    "year": {
+     "labelled": 1,
+     "right": 1,
+     "wrong": 0,
+     "missed": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "season": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "episode": {
+     "labelled": 26,
+     "right": 26,
+     "wrong": 0,
+     "missed": 0,
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0
+    },
+    "variant_kind": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "packaging": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "edition": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "source_format": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "language_hint": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "aka": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 14,
+     "missed": 0,
+     "precision": 0.0,
+     "recall": null,
+     "f1": 0.0
+    }
+   }
+  },
+  "portuguese": {
+   "rows": 100,
+   "exact": 0.54,
+   "labelled": 182,
+   "right": 85,
+   "wrong": 53,
+   "missed": 51,
+   "precision": 0.6159,
+   "recall": 0.467,
+   "f1": 0.5312,
+   "by_field": {
+    "title": {
+     "labelled": 100,
+     "right": 56,
+     "wrong": 44,
+     "missed": 0,
+     "precision": 0.56,
+     "recall": 0.56,
+     "f1": 0.56
+    },
+    "year": {
+     "labelled": 26,
+     "right": 21,
+     "wrong": 0,
+     "missed": 5,
+     "precision": 1.0,
+     "recall": 0.8077,
+     "f1": 0.8936
+    },
+    "season": {
+     "labelled": 7,
+     "right": 0,
+     "wrong": 0,
+     "missed": 7,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "episode": {
+     "labelled": 2,
+     "right": 0,
+     "wrong": 0,
+     "missed": 2,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "variant_kind": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "packaging": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "edition": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "source_format": {
+     "labelled": 7,
+     "right": 4,
+     "wrong": 1,
+     "missed": 2,
+     "precision": 0.8,
+     "recall": 0.5714,
+     "f1": 0.6667
+    },
+    "language_hint": {
+     "labelled": 35,
+     "right": 0,
+     "wrong": 2,
+     "missed": 35,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "aka": {
+     "labelled": 5,
+     "right": 4,
+     "wrong": 6,
+     "missed": 0,
+     "precision": 0.4,
+     "recall": 0.8,
+     "f1": 0.5333
+    }
+   }
+  },
+  "scene": {
+   "rows": 70,
+   "exact": 0.0,
+   "labelled": 250,
+   "right": 83,
+   "wrong": 74,
+   "missed": 96,
+   "precision": 0.5287,
+   "recall": 0.332,
+   "f1": 0.4079,
+   "by_field": {
+    "title": {
+     "labelled": 70,
+     "right": 0,
+     "wrong": 70,
+     "missed": 0,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "year": {
+     "labelled": 32,
+     "right": 3,
+     "wrong": 0,
+     "missed": 29,
+     "precision": 1.0,
+     "recall": 0.0938,
+     "f1": 0.1714
+    },
+    "season": {
+     "labelled": 33,
+     "right": 30,
+     "wrong": 0,
+     "missed": 3,
+     "precision": 1.0,
+     "recall": 0.9091,
+     "f1": 0.9524
+    },
+    "episode": {
+     "labelled": 34,
+     "right": 30,
+     "wrong": 0,
+     "missed": 4,
+     "precision": 1.0,
+     "recall": 0.8824,
+     "f1": 0.9375
+    },
+    "variant_kind": {
+     "labelled": 2,
+     "right": 1,
+     "wrong": 0,
+     "missed": 1,
+     "precision": 1.0,
+     "recall": 0.5,
+     "f1": 0.6667
+    },
+    "packaging": {
+     "labelled": 1,
+     "right": 0,
+     "wrong": 0,
+     "missed": 1,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "edition": {
+     "labelled": 4,
+     "right": 1,
+     "wrong": 0,
+     "missed": 3,
+     "precision": 1.0,
+     "recall": 0.25,
+     "f1": 0.4
+    },
+    "source_format": {
+     "labelled": 59,
+     "right": 18,
+     "wrong": 1,
+     "missed": 40,
+     "precision": 0.9474,
+     "recall": 0.3051,
+     "f1": 0.4615
+    },
+    "language_hint": {
+     "labelled": 15,
+     "right": 0,
+     "wrong": 0,
+     "missed": 15,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "aka": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 3,
+     "missed": 0,
+     "precision": 0.0,
+     "recall": null,
+     "f1": 0.0
+    }
+   }
+  },
+  "video": {
+   "rows": 71,
+   "exact": 0.0845,
+   "labelled": 93,
+   "right": 50,
+   "wrong": 81,
+   "missed": 3,
+   "precision": 0.3817,
+   "recall": 0.5376,
+   "f1": 0.4464,
+   "by_field": {
+    "title": {
+     "labelled": 71,
+     "right": 32,
+     "wrong": 39,
+     "missed": 0,
+     "precision": 0.4507,
+     "recall": 0.4507,
+     "f1": 0.4507
+    },
+    "year": {
+     "labelled": 19,
+     "right": 18,
+     "wrong": 1,
+     "missed": 1,
+     "precision": 0.9474,
+     "recall": 0.9474,
+     "f1": 0.9474
+    },
+    "season": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "episode": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 1,
+     "missed": 0,
+     "precision": 0.0,
+     "recall": null,
+     "f1": 0.0
+    },
+    "variant_kind": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "packaging": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "edition": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 0,
+     "missed": 0,
+     "precision": null,
+     "recall": null,
+     "f1": null
+    },
+    "source_format": {
+     "labelled": 0,
+     "right": 0,
+     "wrong": 1,
+     "missed": 0,
+     "precision": 0.0,
+     "recall": null,
+     "f1": 0.0
+    },
+    "language_hint": {
+     "labelled": 1,
+     "right": 0,
+     "wrong": 0,
+     "missed": 1,
+     "precision": null,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    "aka": {
+     "labelled": 2,
+     "right": 0,
+     "wrong": 39,
+     "missed": 1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    }
+   }
+  }
+ }
+}
