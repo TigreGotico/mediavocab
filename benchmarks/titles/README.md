@@ -29,7 +29,8 @@ label too. When a reader cannot decide a field, the row is not in the set.
 
 ### Title
 
-- Dots and underscores that stand for spaces are spaces.
+- Dots and underscores that stand for spaces are spaces. Dots of a name, as in
+  "S.W.A.T.", stay.
 - A number, a year or a word such as "Part", "Live" or "Trailer" that belongs
   to the name stays. "Blade Runner 2049" and "Kill Bill: Volume 1" are titles.
 - A film part ("Part 2") is part of the title, not an episode.
@@ -40,8 +41,12 @@ label too. When a reader cannot decide a field, the row is not in the set.
   "New", "Sample".
 - The artist of a music name stays in the title, with or without a dash,
   because `title` is the text to search with. A featured artist stays too.
-- A second name of the work, in brackets or in another script, is `aka`. A
-  slash inside one script stays in the title.
+- A second name of the work, such as the original title next to the translated
+  one, is `aka`: in brackets, in another script or after a dash. A slash inside
+  one script stays in the title.
+- A subtitle is part of the name, after a colon or a dash.
+- "(TV)" after the name of an anime marks the series. It is not part of the
+  title and it names no source.
 - A trailer has the title of its film.
 
 ### Numbers
@@ -71,6 +76,10 @@ label too. When a reader cannot decide a field, the row is not in the set.
 - With two source words, take the one that says how the file was obtained:
   `WEBRip` before `LDTV`.
 - The picture size alone, such as "1080p" or "2160p", names no source.
+- A source word that names no source in its place, such as "(TV)" or a
+  checksum that starts with "BD", is on a list of exceptions in
+  `tests/test_title_set.py`.
+- A language code alone, such as "PT-PT", names the language of the audio.
 - A name that marks subtitles gives `subbed`, also when it names the audio
   language. In a tag list with no marks, such as `Jpn_Chs_Cht`, the first code
   is the audio, and `Chs` and `Cht` are subtitles.
@@ -82,7 +91,7 @@ label too. When a reader cannot decide a field, the row is not in the set.
 
 The words "Edition" and "Version" do not count in a comparison. `Box`,
 `Coffret` and `Trilogy` give the packaging `box_set` and are not words of an
-edition.
+edition. "Uncensored", "IMAX" and "Open-Matte" are words of an edition.
 
 ## A row
 
@@ -90,7 +99,7 @@ edition.
 | :--- | :--- |
 | `raw` | the name |
 | `kind` | `scene`, `anime`, `portuguese`, `japanese`, `video`, `podcast_radio` or `plain` |
-| `source`, `licence` | where the name comes from |
+| `source`, `licence` | where the name comes from: an address, or the identifier of an item of the Internet Archive |
 | `title` to `aka` | the labels, one for each field of the result of `parse_title` |
 
 A null label says that the name does not hold the field.
@@ -100,14 +109,19 @@ A null label says that the name does not hold the field.
 For each field, a value of the parser is right or wrong, and a label with no
 value of the parser is missed. A value where the label is null is wrong.
 `precision` is right over all values of the parser. `recall` is right over all
-labels. `exact` is the share of rows with no wrong and no missed field.
+labels. `exact` is the share of rows with no wrong and no missed field. `aka` counts
+as one value: the whole list is right or wrong.
+
+A change to the parser or to the rows changes `results.json`. Before you merge
+such a change, merge `dev` into the branch and run `run.py` again. Two changes
+that pass alone can fail together.
 
 ## Sources
 
 | Source | Licence | Rows |
 | :--- | :--- | :--- |
-| Test data of [guessit](https://github.com/guessit-io/guessit) | LGPL-3.0 | scene names |
-| Test data of [anitopy](https://github.com/igorcmoura/anitopy) | MPL-2.0 | anime names |
+| Test data of [guessit](https://github.com/guessit-io/guessit) | [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.html) | scene names |
+| Test data of [anitopy](https://github.com/igorcmoura/anitopy) | [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) | anime names |
 | Wikipedia article titles (en, pt, ja) | CC BY-SA 4.0 | names of works and programmes |
 | Item names of the Internet Archive | as each row says | names of uploads |
 

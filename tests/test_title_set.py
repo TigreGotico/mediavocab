@@ -5,7 +5,11 @@ import re
 from collections import Counter
 from pathlib import Path
 
+import pytest
+
 FOLDER = Path(__file__).parent.parent / "benchmarks" / "titles"
+if not FOLDER.is_dir():
+    pytest.skip("the sdist holds this test without benchmarks/", allow_module_level=True)
 
 _spec = importlib.util.spec_from_file_location("title_run", FOLDER / "run.py")
 run = importlib.util.module_from_spec(_spec)
@@ -22,6 +26,15 @@ SOURCES = {
     "LaserDisc": r"(?<![a-z])ld(?![a-z])|laser", "Cinema": r"(?<![a-z])cam(?![a-z])|hdcam",
     "CD": r"(?<![a-z])cd", "Vinyl": r"vinyl", "Cassette": r"cassette",
 }
+
+# A source word that names no source where it stands.
+NO_SOURCE = {
+    "[AnimeRG] Ushio to Tora (TV) - 02 [720p] [Xcelent].mkv",
+    "Ookiku Furikabutte S2 - 09 (Central Anime) [BD841253].mkv",
+    "OPPENHEIMER (2023) Official Trailer | 4K UHD",
+}
+# Season and episode written as one number.
+COMPACT = {"the.100.109.hdtv-lol.mp4"}
 
 
 def occurs(value, raw: str) -> bool:
@@ -42,6 +55,21 @@ def test_each_label_is_in_its_name():
              for value in (r[field] if field == "aka" else [r[field]])
              if value is not None and not occurs(value, r["raw"])]
     assert wrong == []
+
+
+def test_numbers_are_whole_numbers_of_the_name():
+    wrong = [(r["raw"], field, r[field])
+             for r in run.load() if r["raw"] not in COMPACT
+             for field in ("year", "season", "episode")
+             if r[field] is not None and not re.search(rf"(?<!\d)0*{r[field]}(?!\d)", r["raw"])]
+    assert wrong == []
+
+
+def test_a_source_word_has_a_source():
+    words = "|".join(SOURCES.values())
+    unlabelled = {r["raw"] for r in run.load()
+                  if r["source_format"] is None and re.search(words, r["raw"], re.I)}
+    assert unlabelled == NO_SOURCE
 
 
 def test_closed_fields_hold_known_values():
