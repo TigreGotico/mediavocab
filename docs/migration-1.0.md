@@ -3,7 +3,7 @@
 covers: the removals and renames of 1.0
 source: mediavocab/__init__.py
 generated: no
-verify: python -m pytest -q tests/test_public_api.py
+verify: python -c 'import re, sys, mediavocab as m, mediavocab.text, mediavocab.models.work, mediavocab.taxonomy.genre; t=open("docs/migration-1.0.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; M=[v for k, v in sys.modules.items() if k.split(".")[0] == "mediavocab"]; has=lambda n: any(hasattr(o, n) for o in M) or n in m.Work.model_fields; sec=lambda h: re.findall(r"^\| (`.*?) \| (.*) \|$", t.split("## " + h)[1].split("\n## ")[0], re.M); names=lambda s: re.findall(r"`(?:\w+\.)*(\w+)(?:\(\))?`", s); bad=[n for a, b in sec("Removed") + sec("Never existed") for n in names(a) if n != "work" and has(n)]; bad+=[n for h in ("Removed", "Changed") for a, b in sec(h) for n in names(b) if not has(n) and n not in ("extra", "country")]; bad+=[n for n in names(sec("Never existed")[0][1]) if n not in ("programme_format", "Work") and n not in m.ProgrammeFormat.__members__]; assert len(sec("Removed")) == 6 and not bad, bad' && python -m pytest -q tests/test_public_api.py
 see: patterns/adult-media.md
 -->
 

@@ -30,7 +30,7 @@ reference pages below mirror the spec section-by-section.
 - [Taxonomy reference](./taxonomy.md): every enum value
 - [Models reference](./models.md): every field, decision guides
 - [Text utilities](./text-utilities.md): normalize / compare / iso
-- [Stability policy](./stability.md): what's frozen for 1.x and how it's enforced
+- [Stability policy](./stability.md): what is frozen within a major version and how the tests enforce it
 - [Migrating to 1.0](./migration-1.0.md): removals / renames consumers must handle
 
 ### Pattern guides

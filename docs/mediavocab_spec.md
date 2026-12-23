@@ -3,7 +3,7 @@
 covers: the axioms, theorems and operations that the code implements
 source: mediavocab/
 generated: no
-verify: python -m pytest -q tests/test_spec_axioms.py tests/test_spec_citations.py
+verify: python -c 'import enum, re, sys, mediavocab as m, mediavocab.text, mediavocab.models.work as w, mediavocab.taxonomy as x; t=open("docs/mediavocab_spec.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; c=sys.modules["mediavocab.text.compare"]; bad=[]; blocks=re.findall(r"^class (\w+)\(str, Enum\):\n((?:[ \n].*\n|\n)*)", t, re.M); bad+=[n for n, b in blocks if dict(re.findall(r"^    ([A-Z_0-9]+) *= \"(.*?)\"", b, re.M)) != {k: v.value for k, v in vars(m).get(n, vars(x).get(n)).__members__.items()}]; q=dict(re.findall(r"^    MediaType\.(\w+): +(\w+),", t, re.M)); bad+=[k.name for k, v in c.RUNTIME_HASH_QUANTUM_S.items() if q.get(k.name) != ("QUANTUM_SKIP" if v == -1 else str(v))]; bad+=[k for k, v in re.findall(r"^(GENRE_\w+) *= \"(.*?)\"", t, re.M) if getattr(x.genre, k, None) != v]; s=re.findall(r"^\| ([A-Z_, ]+) +\| `(\w+_country)`", t, re.M); bad+=[(k, f) for a, f in s for k in a.split(", ") if m.COUNTRY_SLOT_FOR[m.MediaType[k.strip()]] != f]; bad+=[(k, v) for f in (x.MEDIA_TYPE_TO_PLAYBACK_TYPE, x.MEDIA_TYPE_TO_STRUCTURE) for k, v in f.items() if k not in x.PIPELINE_SENTINELS and not re.search(r"^\| `%s` +\| .*`%s`" % (v.name, k.name), t, re.M)]; assert len(blocks) > 14 and len(s) == 3 and "**Version:** %s " % m.SPEC_VERSION in t and not bad, (len(blocks), bad)' && python -m pytest -q tests/test_spec_axioms.py tests/test_spec_citations.py
 see: quickstart.md
 -->
 
@@ -387,9 +387,9 @@ becomes on-demand when archived without the underlying Work changing.
 
 `Release.license: str` is an SPDX-style identifier (`"CC-BY-SA-4.0"`,
 `"all_rights_reserved"`, `""` for unknown). Helper predicates
-(`license.is_open()`, `license.is_public_domain()`,
-`license.requires_attribution()`) operate on the string. No parallel typed
-view (A7).
+(`is_open(spdx)`, `is_public_domain(spdx)`, `requires_attribution(spdx)`)
+operate on the string. `Release.license_model` is a read-only typed view of
+the string, and the view is never stored (A7, §7.2).
 
 ### 3.11 `PictureFormat`: presentation/picture-attribute axis
 

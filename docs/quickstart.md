@@ -3,12 +3,12 @@
 covers: a walk-through of Work, Release, Entity and the text helpers
 source: mediavocab/models/, mediavocab/text/
 generated: no
-verify: python scripts/check_doc_examples.py docs/quickstart.md
+verify: python -c 't=open("docs/quickstart.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import contextlib, io, re; b="".join(re.findall(r"^```python\n(.*?)^```$", t, re.S | re.M)); w=re.findall(r"^print\(.*?\) +# (.*)$", b, re.M); o=io.StringIO(); c=contextlib.redirect_stdout(o); c.__enter__(); exec(b, {}); c.__exit__(None, None, None); g=o.getvalue().splitlines(); assert len(w) == b.count("\nprint(") and w == g, (w, g)'
 see: taxonomy.md
 -->
 
 ```bash
-pip install mediavocab
+uv pip install --prerelease=allow mediavocab
 ```
 
 ## Build a Work
@@ -68,19 +68,23 @@ w.credits.append(Credit(
 from mediavocab.text import score, compare, work_hash
 
 other = Work(title="Master of Puppets", media_type=MediaType.MUSIC, year=1986)
-print(score(w, other))            # ~1.0
-print(compare(w, other))          # []  (no conflicts)
-print(work_hash(w))               # stable SHA-256 (64 hex chars)
+print(score(w, other))            # 1.0
+print(compare(w, other))          # []
+print(work_hash(w)[:16])          # 3a1e51599831199e
 ```
+
+`compare` returns the list of conflicts, so `[]` means no conflict. `work_hash`
+returns a stable SHA-256 hash of 64 hexadecimal characters.
 
 ## Parse raw titles
 
 ```python
 from mediavocab.text import parse_title
 
-r = parse_title("Blade Runner (1982) [Director's Cut] [4K UHD].mkv")
-# r.title="Blade Runner"  r.year=1982  r.variant_kind=VariantKind.DIRECTORS
-# r.source_format="4K UHD"
+r = parse_title("Blade Runner (1982) [Director's Cut] [4K UHD]")
+print(r.title, r.year)            # Blade Runner 1982
+print(r.variant_kind.name)        # DIRECTORS
+print(r.source_format)            # 4K UHD
 ```
 
 Locale-aware via the optional `lang=` parameter (`"pt-pt"`, `"es"`,
@@ -109,17 +113,17 @@ local = Signals(
 )
 
 # When the caller has no verb hint, infer from the media type:
-# infer_playback_type(MediaType.PODCAST) → PlaybackType.AUDIO
+print(infer_playback_type(MediaType.PODCAST).name)  # AUDIO
 local_audio = Signals(
     title="Hardcore History", medium=MediaType.PODCAST,
     playback_type=infer_playback_type(MediaType.PODCAST),
 )
 
 ids = ExternalIds(isbn_10="0-261-10328-8")     # ISBN-13 auto-paired
-print(ids.streams)                              # → typed list of playable URLs
+print(ids.isbn_13)                              # 9780261103283
 
 # Per-edition dedup across mirrors / availability changes
-print(release_hash(remaster))
+print(release_hash(remaster)[:16])              # 3cf483bcd569a045
 ```
 
 ## Filter to available releases
@@ -157,6 +161,7 @@ directors  = Release(work=directors_work, container="UHD Blu-ray",
 
 accessible = [r for r in (theatrical, directors)
               if is_available(r, region="US")]
+print(len(accessible))                          # 2
 ```
 
 See `docs/text-utilities.md` for the full text / parsing / classifier

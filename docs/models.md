@@ -3,7 +3,7 @@
 covers: every model field and the decision guides
 source: mediavocab/models/
 generated: no
-verify: python -m pytest -q tests/models
+verify: python -c 't=open("docs/models.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import re, mediavocab as m, mediavocab.models.work as w; S={s.split("`")[1]: s for s in re.split(r"^## ", t, flags=re.M)[1:] if s.startswith("`")}; C={n: getattr(m, n, None) or getattr(w, n) for n in ("Work", "Release", "Chapter", "AccessibilityTrack", "AvailabilityWindow", "Appearance", "Entity", "EntityRef", "Membership", "Signals")}; bad=[(n, f) for n, c in C.items() for f in c.model_fields if not re.search("`%s[`:]" % f, S[n])]; ty=lambda a: a.__name__ if isinstance(a, type) else re.sub(r"[a-z_.]+\.(?=[A-Z])", "", str(a)); bad+=[(n, f, a) for n in ("Work", "Entity", "Membership", "Appearance") for f, a in re.findall(r"^\| (`[^|]*`) \| `([^`]*)`", S[n], re.M) for f in re.findall(r"`(\w+)`", f) if a[0].isupper() or a in ("str", "int", "float", "bool") if a != ty(C[n].model_fields[f].annotation) and "Annotated" not in ty(C[n].model_fields[f].annotation)]; bad+=[k for k in m.ReleaseRelationKind.__members__ if "| `%s` |" % k not in S["ReleaseRelation"]]; assert not bad, bad; ns={}; [exec(b, ns) for b in re.findall(r"^```python\n(from .*?)^```$", t, re.S | re.M)]; assert all(str(eval(e, ns)) == v for e, v in re.findall(r"^(r\.license_model\S+) +# (\w+)$", t, re.M))' && python -m pytest -q tests/models
 see: text-utilities.md
 -->
 
@@ -33,6 +33,7 @@ flexibility at consumer boundaries.
 | `source_format` | `str` | Original capture: `"35mm"`, `"DAB"`, `"Analogue tape"` |
 | `content_genres` | `List[str]` | Free. Use `GENRE_*` constants when known |
 | `programme_format` | `Optional[ProgrammeFormat]` | Structural format (documentary, concert, stand-up …) |
+| `picture_format` | `Optional[PictureFormat]` | Black and white, silent, 3D … Excluded from `work_hash` (A6) |
 | `release_status` | `ReleaseStatus` | Defaults to `RELEASED` |
 | `aka` | `List[str]` | Alternative spellings. Not part of identity hash |
 | `localized_titles` | `List[LocalizedTitle]` | Language-tagged titles |
@@ -40,11 +41,11 @@ flexibility at consumer boundaries.
 | `tracklist` | `List[Appearance]` | Canonical track / chapter order |
 | `relations` | `List[WorkRelation]` | Work→Work lineage (COVERS, DERIVED_FROM, …) |
 | `external_ids` | `Dict[str, str]` | `{"imdb": "tt..."}` |
-| `extra` | `Dict[str, str]` | Escape hatch: strings only |
+| `extra` | `Dict[str, Any]` | Escape hatch for JSON-serialisable values |
 
 The model validator rejects pipeline sentinels and enforces at most one
-country slot non-empty. The `country()` method returns whichever slot is
-populated, or `""`.
+country slot non-empty. The `country` property returns the slot that is
+set, or `""`.
 
 ## `Release`: a specific manifestation
 
@@ -53,12 +54,12 @@ populated, or `""`.
 | Reference | `work: Work` |
 | Packaging | `packaging: Optional[ReleasePackaging]`, `edition: str`, `region: str` |
 | Format identity (T6) | `container`, `codec`, `bitrate`, `platform`, `resolution` |
-| Quality (description) | `hdr`, `audio_channels`, `sample_rate`, `frame_rate`, `aspect_ratio`, `color`, `audio_present` |
+| Quality (description) | `hdr`, `audio_channels`, `sample_rate`, `frame_rate`, `aspect_ratio`, `color`, `audio_present`, `picture_format` |
 | Delivery | `stream_mode: StreamMode` |
 | Localisation | `audio_language` (identity), `subtitle_languages` (description) |
 | Lifecycle | `release_status`, `release_date` |
 | Rights | `license: str`, `region_locked: Optional[bool]`, `regions_available: List[str]` |
-| Availability | `available_from`, `available_until`, `availability_windows: List[AvailabilityWindow]` |
+| Availability | `availability_windows: List[AvailabilityWindow]` |
 | Playback | `uri`, `image` |
 | Navigation / a11y | `chapters: List[Chapter]`, `accessibility: List[AccessibilityTrack]` |
 | Composite | `contents: List[Appearance]` |
@@ -80,8 +81,8 @@ shipped together in a box set / anthology / multi-cut disc).
 
 ## `Chapter`: mid-Release marker
 
-`offset` (seconds), `title`, optional `image`, optional `end`,
-optional `work_ref`. Chapters are markers, not Works.
+`offset` (seconds), `title`, `image`, optional `end`. Chapters are markers, not
+Works.
 
 ## `AccessibilityTrack`: per-Release a11y asset
 
@@ -113,17 +114,19 @@ Ordered, non-overlapping. The trailing window may have `end=None`
 |---|---|
 | `name` | Canonical / search spelling |
 | `kind` | `EntityKind` |
-| `org_kind` | `Optional[OrganisationKind]`: required iff `kind=ORGANISATION` |
+| `org_kind` | `Optional[OrganisationKind]`: ORGANISATION-only |
+| `aliases` | `List[str]`: other names |
 | `birth_year`, `death_year` | `Optional[int]`: PERSON-only |
 | `memberships` | `List[Membership]`: for GROUP / SERIES |
 | `part_of` | `Optional[EntityRef]`: imprint, sub-label, franchise membership |
 | `formed`, `disbanded` | `Optional[str]` |
 | `years_active` | `List[str]` |
 | `external_ids` | `Dict[str, str]` |
-| `extra` | `Dict[str, str]` |
+| `extra` | `Dict[str, Any]` |
 
 The model validator enforces:
-- `kind=ORGANISATION ↔ org_kind` set;
+- `org_kind` only on `kind=ORGANISATION`. An organisation with no `org_kind` is
+  valid and logs a warning;
 - `birth_year` / `death_year` only on `kind=PERSON`;
 - `death_year >= birth_year` when both set.
 
@@ -190,8 +193,7 @@ release_variants(release) -> List[ReleaseRelation]  # all SUPERSEDES relations
 ```
 
 These are non-normative convenience wrappers: every consumer could write
-them in two lines. They are stable for v1.x: signatures will not change
-in minor releases. "Non-normative" means they add no new semantics beyond
+them in two lines. Their signatures do not change in a minor release. "Non-normative" means they add no new semantics beyond
 what the models already express. They do not introduce new constraints or
 side effects. Use them for convenience. Don't depend on them for correctness
 assertions in your own spec.
@@ -240,6 +242,8 @@ class ReleaseRelation(BaseModel):
 | `SUPERSEDES` | Newer release replaces an earlier one |
 | `PORT_OF` | Platform port of the same base game / IF |
 | `MIRROR_OF` | Alternate stream of the same broadcast |
+| `REMASTER_OF` | Remastered edition of an earlier release, which stays valid |
+| `REISSUE_OF` | New issue of an earlier edition, which stays valid |
 | `DERIVED_FROM` | Generic catch-all |
 
 Use sparingly: most distinctions are encoded by format / packaging
@@ -247,18 +251,19 @@ plus `release_hash`.
 
 ## `License`: typed rights
 
-`Release.license` accepts either a plain SPDX-style string or a `License`
-object. Strings are coerced to `License.from_spdx()` on intake:
+`Release.license` is an SPDX-style string, and `""` means unknown.
+`Release.license_model` is a read-only `License` view of the string, or `None`
+when the string is empty:
 
 ```python
 from mediavocab import Release, Work, MediaType
 
 r = Release(work=Work(title="x", media_type=MediaType.MOVIE),
             license="CC-BY-SA-4.0")
-r.license.attribution   # True
-r.license.share_alike   # True
-r.license.commercial    # True
-r.license.is_open()     # True
+r.license_model.attribution   # True
+r.license_model.share_alike   # True
+r.license_model.commercial    # True
+r.license_model.is_open()     # True
 ```
 
 Well-known constants in `mediavocab.models.license`:
@@ -319,7 +324,8 @@ persisted record. Persisted records are `Work`s. Use lifecycle constructors
 to make the role explicit:
 
 ```python
-from mediavocab import Signals, SignalsRole
+from mediavocab import MediaType, Signals, SignalsRole
+from mediavocab.models.signals import merge_signals
 
 query = Signals.as_query(title="Inception", year=2010, medium=MediaType.MOVIE)
 obs   = Signals.as_observation(title="Inception", year=2010, runtime=8880.0)
@@ -333,7 +339,8 @@ assert result.role == SignalsRole.RESULT
 Fields: `title`, `artist`, `year`, `country`, `runtime`, `medium`,
 `language`, `season`, `episode`, `content_genres`, `variant_kind`,
 `edition`, `region`, `source_format`, `fanedit_subtype`,
-`include_variants`, `playback_type`, `role`.
+`include_variants`, `content_form`, `playback_type`, `picture_format`,
+`programme_format`, `accessibility`, `role`.
 
 `Signals.country` is a single field (resolver-side hint), distinct from the
 three country slots on `Work`.

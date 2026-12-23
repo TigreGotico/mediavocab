@@ -20,7 +20,7 @@ playback, UI) lives outside this package.
 ## Install
 
 ```bash
-pip install mediavocab
+uv pip install --prerelease=allow mediavocab
 ```
 
 ## Quickstart
