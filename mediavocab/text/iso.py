@@ -1,6 +1,8 @@
 """ISO 639 / ISO 3166 helpers (spec: §6.7). Stdlib only."""
 from __future__ import annotations
 
+import unicodedata
+
 from mediavocab.text._iso_data import (
     LANGUAGES_639_1,
     LANG_3_TO_1,
@@ -38,7 +40,8 @@ def normalize_language(v: str) -> str:
     """Accept full language name, 2-letter, or 3-letter code; return 639-1."""
     if not v:
         raise ValueError("empty language input")
-    s = v.strip().lower()
+    # NFC: the table keys hold composed accents ("Bokmål").
+    s = unicodedata.normalize("NFC", v.strip().lower())
     if s in LANGUAGES_639_1:
         return s
     if s in LANG_3_TO_1:

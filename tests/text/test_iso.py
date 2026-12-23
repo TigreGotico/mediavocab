@@ -1,3 +1,7 @@
+import hashlib
+import json
+import unicodedata
+
 import pytest
 
 from mediavocab.text.iso import (
@@ -104,3 +108,59 @@ def test_normalize_country_rejects_3_letter():
     """ISO 3166-1 alpha-3 is not supported — only alpha-2."""
     with pytest.raises(ValueError):
         normalize_country("USA")     # alpha-3 form not recognised by name lookup
+
+
+@pytest.mark.parametrize("name, code", [
+    ("Greek", "el"), ("Malay", "ms"), ("Swahili", "sw"), ("Punjabi", "pa"),
+    ("Nepali", "ne"), ("Pashto", "ps"), ("Castilian", "es"), ("Flemish", "nl"),
+    ("Scottish Gaelic", "gd"), ("Kyrgyz", "ky"),
+])
+def test_iso_639_2_english_names(name, code):
+    assert normalize_language(name) == code
+
+
+def test_the_tables_that_feed_the_hashes_are_frozen():
+    """A change here moves stored IDs: increment NORMALISE_TITLE_VERSION."""
+    from mediavocab.text import _iso_data as d
+
+    def digest(*tables):
+        return hashlib.sha256(json.dumps([sorted(t.items()) for t in tables]).encode()).hexdigest()
+
+    assert digest(d.LANGUAGES_639_1, d.LANG_3_TO_1, d.LANGUAGE_NAME_TO_CODE) == (
+        "31bbf0ed64af0f7bf45e40459f82790ba6d285138ab6ab6534b3f28ce8b6d9e4")
+    assert digest(d.COUNTRIES_3166_1, d.COUNTRY_KEYS) == (
+        "53ff9d6d87c0fb2b8ee0b2fe1b9b5ac7e44964a327b6ba99599da7ae96bf7f38")
+
+
+@pytest.mark.parametrize("name, code", [
+    ("Farsi", "fa"), ("Filipino", "tl"), ("fil", "tl"), ("Slovene", "sl"), ("Bokmål", "nb"),
+    ("Odia", "or"), ("Myanmar", "my"), ("iw", "he"), ("in", "id"), ("mo", "ro"),
+    ("scc", "sr"), ("scr", "hr"),
+])
+def test_everyday_language_names_and_old_codes(name, code):
+    assert normalize_language(name) == code
+
+
+@pytest.mark.parametrize("name", ["Mandarin", "cmn"])
+def test_mandarin_stays_apart(name):
+    with pytest.raises(ValueError):
+        normalize_language(name)
+
+
+def test_a_table_key_reads_the_same_composed_and_decomposed():
+    from mediavocab.text import _iso_data as d
+    from mediavocab.text.compare import _country_key
+
+    for lookup, table in ((normalize_language, d.LANGUAGE_NAME_TO_CODE),
+                          (_country_key, d.COUNTRY_KEYS)):
+        wrong = [key for key, code in table.items()
+                 for form in ("NFC", "NFD")
+                 if _or_none(lookup, unicodedata.normalize(form, key)) != code]
+        assert wrong == []
+
+
+def _or_none(lookup, value):
+    try:
+        return lookup(value)
+    except ValueError:
+        return None

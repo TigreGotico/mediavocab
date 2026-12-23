@@ -56,6 +56,8 @@ from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.compare import (
     TITLE_MIN as _TITLE_MIN,
     ARTIST_MIN as _ARTIST_MIN,
+    _country_key,
+    _language_key,
     YEAR_WINDOW as _YEAR_WINDOW,
     RUNTIME_TOLERANCE_S as _RUNTIME_TOLERANCE_BY_TYPE,
 )
@@ -232,7 +234,7 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
         conflicts.append(SignalConflict(signal="year", ours=ours.year,
                                         theirs=theirs.year))
 
-    if ours.country and theirs.country and ours.country.upper() != theirs.country.upper():
+    if ours.country and theirs.country and _country_key(ours.country) != _country_key(theirs.country):
         conflicts.append(SignalConflict(signal="country", ours=ours.country,
                                         theirs=theirs.country))
 
@@ -256,7 +258,7 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
                                         ours=ours.medium.value,
                                         theirs=theirs.medium.value))
 
-    if ours.language and theirs.language and ours.language.lower() != theirs.language.lower():
+    if ours.language and theirs.language and _language_key(ours.language) != _language_key(theirs.language):
         conflicts.append(SignalConflict(signal="language", ours=ours.language,
                                         theirs=theirs.language))
 
@@ -265,7 +267,7 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
                                         ours=ours.variant_kind.value,
                                         theirs=theirs.variant_kind.value))
 
-    if ours.region and theirs.region and ours.region.upper() != theirs.region.upper():
+    if ours.region and theirs.region and _country_key(ours.region) != _country_key(theirs.region):
         conflicts.append(SignalConflict(signal="region", ours=ours.region,
                                         theirs=theirs.region))
 
@@ -295,7 +297,7 @@ def merge_signals(*bags: Signals) -> Signals:
     fields = ("title", "artist", "year", "country", "runtime", "medium",
               "language", "season", "episode",
               "variant_kind", "edition", "region", "source_format",
-              "fanedit_subtype")
+              "fanedit_subtype", "content_form")
     out: Dict[str, Any] = {}
     for f in fields:
         for b in bags:
@@ -341,16 +343,19 @@ def signal_hash(s: Signals) -> str:
         _normalize_text(s.title or ""),
         _normalize_text(s.artist or ""),
         str(s.year) if s.year is not None else "",
-        (s.country or "").upper(),
+        _country_key(s.country),
         f"{round(s.runtime):d}" if s.runtime is not None else "",
         s.medium.value if s.medium else "",
-        (s.language or "").lower(),
+        _language_key(s.language),
         f"S{s.season}" if s.season is not None else "",
         f"E{s.episode}" if s.episode is not None else "",
         s.variant_kind.value if s.variant_kind else "",
-        (s.edition or "").lower(),
-        (s.region or "").upper(),
-        (s.source_format or "").lower(),
+        _normalize_text(s.edition or ""),
+        _country_key(s.region),
+        _normalize_text(s.source_format or ""),
         (s.fanedit_subtype or "").lower(),
     ]
+    # Added only when set, so a primary work has one hash with or without it.
+    if s.content_form and s.content_form != ContentForm.PRIMARY:
+        parts.append(s.content_form.value)
     return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()

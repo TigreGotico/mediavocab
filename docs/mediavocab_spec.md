@@ -1987,12 +1987,30 @@ def strip_diacritics(text: str) -> str:
 
 def normalize(text: str) -> str:
     """Full pipeline:
-       1. strip_diacritics
-       2. lowercase
-       3. remove featured-artist credits: (feat|ft|featuring) ...
+       1. NFKD decomposition
+       2. lowercase, strip surrounding whitespace
+       3. remove featured-artist credits: (feat|ft|featuring) ..., to the next
+          closing bracket or to the end. After an opening bracket the word is
+          always a credit. In other places it is a credit only if all of these
+          are true:
+            - other text comes before the word
+            - the character before it, without its combining marks, is not a
+              Latin letter or a digit
+            - for "ft", "ft." and "feat" without a dot: the word before it is
+              not at, from, of, near, the, a or little
+            - for "ft" and "ft.": no number comes before it
        4. remove parenthetical and bracketed suffixes
-       5. collapse non-word characters to spaces
-       6. strip and collapse internal whitespace
+       5. drop the combining marks of Latin, Greek, Cyrillic, Arabic and
+          Hebrew; keep the marks that follow a letter of any other script
+       6. collapse other non-word characters to spaces
+       7. strip and collapse internal whitespace
+    If steps 3 to 7 give an empty string, the output is steps 5 to 7 without
+    step 4, and then also without step 3. If they give only numbers for a text
+    that starts with a bracket, brackets that hold only quality tags (1080p,
+    HD, BluRay and the like) are removed; if the text still starts with a
+    bracket, the output is steps 5 to 7 without step 4.
+    If the output is still empty (a title of signs only), the output is the text of
+    step 2 without variation selectors, with its whitespace collapsed.
     Suitable for fuzzy comparison."""
 
 def fuzzy_ratio(a: str, b: str) -> float:
@@ -2088,6 +2106,14 @@ def work_hash(w: Work) -> str:
         localized_titles, original_languages, episode_orderings, tracklist,
         relations, external_ids, extra, release_status.
 
+    Language and country are read the same way by every hash and by `compare`:
+    - a known language code (two or three letters) or English name is the
+      ISO 639-1 code; another value is taken in lower case;
+    - a known alpha-2 or alpha-3 code or English name of a current country,
+      or an everyday spelling of it in `COUNTRY_KEYS` ("UK", "Holland",
+      "St. Lucia") is the alpha-2 code; another value, such as "USSR" or
+      "England", is taken in upper case.
+
     Notes:
     - `content_form` is included by A8: a trailer and the primary work share
       (title, year, media_type) and would otherwise collide.
@@ -2099,11 +2125,12 @@ def work_hash(w: Work) -> str:
       (S01E01 'Pilot' is a common collision).
 
     Stability: input list and `normalise_title()` behaviour are frozen for
-    the v1.x line. `NORMALISE_TITLE_VERSION` (exported from
-    `mediavocab.text.normalize`) pins the normalisation pipeline; any
-    semantic change to `normalise_title()` increments this constant and
-    constitutes a breaking change requiring a major version bump.
-    A major-version change uses a new symbol (`work_hash_v2`)."""
+    a major version line. `NORMALISE_TITLE_VERSION` (exported from
+    `mediavocab.text.normalize`) pins the normalisation pipeline, and its
+    value is 2. Any semantic change to `normalise_title()` increments this
+    constant and constitutes a breaking change requiring a major version bump.
+    The function keeps its name across major versions, and
+    `NORMALISE_TITLE_VERSION` gives the version of its output."""
 ```
 
 ### 6.4 `release_hash`
