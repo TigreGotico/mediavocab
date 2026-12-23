@@ -1,3 +1,5 @@
+import pytest
+
 from mediavocab.text import (
     strip_diacritics, normalize, fuzzy_ratio, best_match, title_words,
 )
@@ -95,3 +97,53 @@ def test_normalize_strips_feat_at_end():
     """feat. credits stripped wherever they appear."""
     assert "feat" not in normalize("Song feat. Drake")
     assert "ft" not in normalize("Song ft. Drake")
+
+
+@pytest.mark.parametrize("title, expected", [
+    ("Left Behind", "left behind"),
+    ("Left 4 Dead", "left 4 dead"),
+    ("Grand Theft Auto V", "grand theft auto v"),
+    ("Grand Theft Auto: Vice City", "grand theft auto vice city"),
+    ("Soft Cell", "soft cell"),
+    ("Minecraft Story", "minecraft story"),
+    ("Defeat the Enemy", "defeat the enemy"),
+    ("Song (feat. Someone)", "song"),
+    ("Song (ft Someone)", "song"),
+    ("Song ft. Someone", "song"),
+    ("Song feat Someone", "song"),
+    ("Song [featuring Someone]", "song"),
+    ("(feat. Someone) Song", "song"),
+    ("Ft. Worth Blues", "ft worth blues"),
+    ("  Featuring Norah Jones", "featuring norah jones"),
+])
+def test_featured_artist_words_are_whole_words(title, expected):
+    assert normalize(title) == expected
+
+
+@pytest.mark.parametrize("title, expected", [
+    ("[REC]", "rec"),
+    ("(Untitled)", "untitled"),
+    ("(feat. Someone)", "feat someone"),
+    ("!!!", "!!!"),
+    ("???", "???"),
+    ("   ", ""),
+])
+def test_a_title_never_normalises_to_nothing(title, expected):
+    assert normalize(title) == expected
+
+
+@pytest.mark.parametrize("title, expected", [
+    ("Café", "cafe"),
+    ("Ἰλιάς", "ιλιας"),
+    ("Йод", "иод"),
+    ("مُحَمَّد", "محمد"),
+    ("❤️ Song", "song"),
+    ("हिन्दी फिल्म", "हिन्दी फिल्म"),
+    ("किताब", "किताब"),
+    # NFKD form: the voiced mark is U+3099 after the plain kana.
+    ("ガンダム", "カ\u3099ンタ\u3099ム"),
+    ("カンタム", "カンタム"),
+    ("ภาษาไทย", "ภาษาไทย"),
+])
+def test_marks_stay_where_they_are_part_of_the_letter(title, expected):
+    assert normalize(title) == expected
