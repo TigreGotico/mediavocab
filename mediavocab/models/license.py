@@ -115,11 +115,11 @@ _CC_BY_RE = re.compile(
 )
 # What may follow the terms and the version and says nothing about rights.
 _CC_REST_RE = re.compile(
-    r"(?:,-?\d\.\d)*"
+    r"(?:,-?\d\.\d){0,9}"
     r"(?:-(?:INTERNATIONAL|UNPORTED|GENERIC))?"
     rf"(?:-(?P<country>{_CC_COUNTRY})(?![A-Z]))?"
     r"(?:-(?:PUBLIC-)?LICEN[CS]E)?(?:-DEED)?(?:-\(REUSE-ALLOWED\))?"
-    r"(?:-?\((?P<repeat>CC-?BY[^()]*)\))?[-.,;]*"
+    r"(?:-?\((?P<repeat>CC-?BY[^()]*)\))?[-.,;]{0,3}"
 )
 # "CC" must end its word or lead into a term, so "CCTV" is not a CC licence.
 _CC_RE = re.compile(r"CC(?:$|[^A-Z]|BY|ZERO)")
@@ -155,7 +155,7 @@ _WHOLE = (
 )
 _SOFTWARE_RE = re.compile(
     rf"{_VERSIONED}|UNLICENSE(?!D)"
-    rf"|{_WHOLE}(?:$|\.(?:$| )| ?[,;(\[©]| OR | COPYRIGHT\b| ?\+ ?FILE LICEN[CS]E| ?/ ?(?:{_VERSIONED}|UNLICENSE(?!D)|{_WHOLE}(?![A-Z])))"
+    rf"|{_WHOLE}(?:\.?$| ?[,;(\[©]| OR | COPYRIGHT (?:©|\(C\)|\d{{4}})| ?\+ ?FILE LICEN[CS]E| ?/ ?(?:{_VERSIONED}|UNLICENSE(?!D)|{_WHOLE}(?![A-Z])))"
 )
 # "For commercial and non-commercial use" is no restriction.
 _NONCOMMERCIAL_RE = re.compile(
@@ -163,12 +163,20 @@ _NONCOMMERCIAL_RE = re.compile(
     r"\bNON?[ ‐‑–-]?COMMERCIAL\b(?! (?:AND|OR|&) COMMERCIAL)"
     r"|\bNOT FOR COMMERCIAL\b"
 )
-_NOTICE_RE = re.compile(r"[\s,;]*(?:\bcopyright\s*)?(?:©|\(c\))|[\s,;]+copyright\b", re.IGNORECASE)
-_NAME_PARTICLES = frozenset(
-    "& and und et e y of the de da do dos das del della di du la le les van von der den ter zu".split())
-_CONDITION_WORDS = frozenset(
-    "NO NOT NON NONCOMMERCIAL COMMERCIAL ONLY EXCEPT WITHOUT RIGHTS RESERVED PERMISSION USE "
-    "PERSONAL PRIVATE EDUCATIONAL".split())
+# A copyright notice at the end of the text: "©", years, then one name.
+_YEAR = r"\d{4}(?!\d)"
+_NAME_WORD = r"[^\W\d_](?:[^\W_]|['’-])*"
+_NOTICE_RE = re.compile(
+    r"[ ,;]{0,3}(?:\bcopyright(?: ?©| ?\(c\))?|©|\(c\))"
+    rf"(?: ?{_YEAR}(?:(?:, ?| ?[-–] ?){_YEAR}){{0,4}}"
+    rf"(?:,? (?P<name>{_NAME_WORD}(?: {_NAME_WORD}){{0,2}})(?:,? (?:Inc|Ltd|LLC|Corp|Co|GmbH|AG|Lda))?)?)?\.?$",
+    re.IGNORECASE,
+)
+# With one of these words, the text after the year can be a condition and not a name.
+_NO_NAME_RE = re.compile(
+    r"\b(?:(?:NC|ND|SA|BY|CC){1,4}|NO|NOT|NON|NODERIV\w*|NONCOMMERCIAL|COMMERCIAL|ONLY|EXCEPT|EXCLUDED|WITHOUT|RIGHTS"
+    r"|RESERVED|RESTRICTED|PERMISSION|USE|PERSONAL|PRIVATE|EDUCATIONAL|RESEARCH|PURPOSES|NUR|KEINE?|PRIVAT"
+    r"|RECHTE|VORBEHALTEN)\b", re.IGNORECASE)
 _SPDX_VERSION_RE = re.compile(
     r"([AL]?GPL|APACHE|MPL)(?: (?:SOFTWARE )?LICEN[CS]E)?,?[ -]?(?:V|VERSION )?"
     r"(\d)(\.\d)?(?:(\+|[ -]OR[ -]LATER)|[ -](ONLY))?"
@@ -178,7 +186,7 @@ _SPDX_VERSION_RE = re.compile(
 def _canonical(spdx: str) -> str:
     """Upper-case SPDX-like form of an identifier, a Creative Commons name or a
     Creative Commons link."""
-    s = spdx.strip().upper()
+    s = " ".join(spdx.split()).upper()
     link = _CC_LINK_RE.search(s)
     if link:
         terms, version, jurisdiction, public = link.groups()
@@ -202,27 +210,22 @@ def _cc_terms(terms: str) -> set:
 
 
 def _without_notice(s: str) -> str:
-    """The text before "© 2020 Jane Doe". Text after "©" that is more than years
-    and names can hold a condition, so it stays."""
+    """The text before "© 2020 Jane Doe". A name counts only after a year, because
+    "© Nur Privat" has the shape of a name. All other text can hold a condition."""
+    s = " ".join(s.split())
     notice = _NOTICE_RE.search(s)
     if not notice:
         return s
-    words = s[notice.end():].split()
-    for i, word in enumerate(words):
-        bare = word.strip(",.")
-        if re.fullmatch(r"\d{4}(?:[-–]\d{2,4})?", bare) or bare in _NAME_PARTICLES:
-            continue
-        ends_sentence = word.endswith(".") and len(bare) > 4 and i < len(words) - 1
-        if (ends_sentence or not bare[:1].isupper() or re.search(r"[:;/]", bare)
-                or _CONDITION_WORDS.intersection(re.split(r"\W", bare.upper()))):
-            return s
+    name = notice["name"] or ""
+    if _NO_NAME_RE.search(name) or not all(word[0].isupper() for word in name.split()):
+        return s
     return s[:notice.start()]
 
 
 def _alternatives(s: str) -> list:
     """The parts of an SPDX expression: one list per side of OR, split at AND."""
-    return [re.split(r"\s+AND\s+", side, flags=re.IGNORECASE)
-            for side in re.split(r"\s+OR\s+(?!LATER\b)", s, flags=re.IGNORECASE)]
+    return [re.split(r" AND ", side, flags=re.IGNORECASE)
+            for side in re.split(r" OR (?!LATER\b)", " ".join(s.split()), flags=re.IGNORECASE)]
 
 
 def _is_software(text: str) -> bool:
