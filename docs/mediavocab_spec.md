@@ -1996,16 +1996,20 @@ def normalize(text: str) -> str:
             - other text comes before the word
             - the character before it, without its combining marks, is not a
               Latin letter or a digit
-            - the word before it is not at, from, of, near, the, a or little
-            - for "ft": no number comes before it
+            - for "ft", "ft." and "feat" without a dot: the word before it is
+              not at, from, of, near, the, a or little
+            - for "ft" and "ft.": no number comes before it
        4. remove parenthetical and bracketed suffixes
        5. drop the combining marks of Latin, Greek, Cyrillic, Arabic and
           Hebrew; keep the marks that follow a letter of any other script
        6. collapse other non-word characters to spaces
        7. strip and collapse internal whitespace
-    If steps 3 to 7 give an empty string, or give only numbers for a text that
-    starts with a bracket, the output is steps 5 to 7 without steps 3 and 4.
-    If that is also empty (a title of signs only), the output is the text of
+    If steps 3 to 7 give an empty string, the output is steps 5 to 7 without
+    step 4, and then also without step 3. If they give only numbers for a text
+    that starts with a bracket, brackets that hold only quality tags (1080p,
+    HD, BluRay and the like) are removed; if the text still starts with a
+    bracket, the output is steps 5 to 7 without step 4.
+    If the output is still empty (a title of signs only), the output is the text of
     step 2 without variation selectors, with its whitespace collapsed.
     Suitable for fuzzy comparison."""
 
@@ -2101,6 +2105,13 @@ def work_hash(w: Work) -> str:
         content_genres, programme_format, picture_format, credits, aka,
         localized_titles, original_languages, episode_orderings, tracklist,
         relations, external_ids, extra, release_status.
+
+    Language and country are read the same way by every hash and by `compare`:
+    - a known language code (two or three letters) or English name is the
+      ISO 639-1 code; another value is taken in lower case;
+    - a known alpha-2 or alpha-3 code or English name of a current country,
+      "UK", "Great Britain" or "Russia" is the alpha-2 code; another value,
+      such as "USSR", is taken in upper case.
 
     Notes:
     - `content_form` is included by A8: a trailer and the primary work share

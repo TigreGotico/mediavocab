@@ -33,17 +33,25 @@ Removing or renaming any frozen thing fails the suite. Adding is always allowed
 
 `NORMALISE_TITLE_VERSION` is 2 (specification §6.1). A stored `work_hash`,
 `release_hash` or `signal_hash` is comparable only with a hash of the same
-version. Version 1 and version 2 give different hashes when:
+version. Each item below gives a different hash in version 1 and version 2.
 
-- a `title`, `series_title`, `edition`, `source_format` or `Signals.artist`
-  holds "ft", "feat" or "featuring" that version 2 reads as part of the title;
-- one of these texts consists only of bracketed text or signs, or starts with
-  a bracket and keeps only a number without it;
-- one of these texts holds combining marks in a script other than Latin,
-  Greek, Cyrillic, Arabic or Hebrew;
-- a `language` or `audio_language` is a known three-letter code or English
-  name ("eng", "English"), which hashes as the two-letter code;
-- `Signals.content_form` is set and is not `primary`.
+- Title texts (`title`, `series_title`, `edition`, `source_format`,
+  `Signals.artist`) that hold "ft", "feat" or "featuring" as part of the title.
+- Title texts that are only bracketed text or signs, or that start with a
+  bracket and keep only a number without it.
+- Title texts with combining marks in a script other than Latin, Greek,
+  Cyrillic, Arabic or Hebrew.
+- A language stored as a known three-letter code or English name. It hashes
+  as the two-letter code.
+- A country or region stored as a known three-letter code or English name,
+  or as "UK". It hashes as the two-letter code.
+- A `signal_hash` whose `edition` or `source_format` holds punctuation,
+  accents or brackets.
+- A `signal_hash` of Signals whose `content_form` is set and is not `primary`.
+
+The ISO tables in `mediavocab/text/_iso_data.py` feed the hashes. A change of
+the language or country tables needs a new `NORMALISE_TITLE_VERSION`. A test
+pins a digest of each set of tables.
 
 `Work.from_signals()` copies `content_form`, which is a `work_hash` input. A
 consumer that stores hashes must compute them again from the source fields.

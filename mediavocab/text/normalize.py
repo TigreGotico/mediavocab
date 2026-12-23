@@ -26,9 +26,17 @@ NORMALISE_TITLE_VERSION: int = 2
 _CREDIT_WORD_RE = re.compile(r"(?:feat\.?|ft\.?|featuring)\s+")
 _CREDIT_REST_RE = re.compile(r"[^\)\]]*[\)\]]?")
 # Outside brackets, the word after one of these names a place or a thing.
-_NO_CREDIT_AFTER_RE = re.compile(r"\b(?:at|from|of|near|the|a|little)\s+\Z")
+# This holds for "ft", "ft." and "feat" only: "feat." and "featuring" are
+# never a place or a noun.
+_NO_CREDIT_AFTER_RE = re.compile(r"\b(?:at|from|of|near|the|a|little)\Z")
+# A bracket that holds only these says nothing about which work it is.
+_QUALITY = (r"(?:2160p|1080[pi]|720p|576p|480p|4k|8k|uhd|fhd|hd|sd|hq|hdtv|"
+            r"blu-?ray|bdrip|brrip|dvd(?:rip)?|web-?(?:dl|rip)|remastered|"
+            r"[xh]\.?26[45]|hevc)")
+_QUALITY_TAG_RE = re.compile(
+    rf"[\(\[\{{]\s*{_QUALITY}(?:[\s,_-]+{_QUALITY})*\s*[\)\]\}}]")
 _BRACKETED_RE = re.compile(r"[\(\[\{][^\)\]\}]*[\)\]\}]")
-_NON_WORD_RE = re.compile(r"[^\w\s]", flags=re.UNICODE)
+_NON_WORD_RE = re.compile(r"[^\w\s]+", flags=re.UNICODE)
 _WS_RE = re.compile(r"\s+")
 _VARIATION_SELECTORS = dict.fromkeys([*range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)])
 
@@ -68,10 +76,16 @@ def _is_credit(text: str, word: re.Match) -> bool:
     if char.isdigit() or (char.isalpha()
                           and unicodedata.name(char, "").startswith("LATIN")):
         return False  # the end of a Latin word: "Left", "Gesch\u00e4ft"
-    if _NO_CREDIT_AFTER_RE.search(text, 0, start):
+    # Walk back over the spaces only, so that many words cost linear time.
+    last = start - 1
+    while last >= 0 and text[last].isspace():
+        last -= 1
+    name = word[0].rstrip()
+    if name in ("ft", "ft.", "feat") and _NO_CREDIT_AFTER_RE.search(
+            text[max(0, last - 7):last + 1]):
         return False
     # "12 ft" is a length.
-    return not (word[0].startswith("ft") and text[:start].rstrip()[-1:].isdigit())
+    return not (name.startswith("ft") and last >= 0 and text[last].isdigit())
 
 
 def _drop_credits(text: str) -> str:
@@ -83,9 +97,11 @@ def _drop_credits(text: str) -> str:
         start = word.start()
         if start < end:
             continue
-        head = text[:start].rstrip()
-        if head.endswith(("(", "[")):
-            start = len(head) - 1
+        bracket = start - 1
+        while bracket >= 0 and text[bracket].isspace():
+            bracket -= 1
+        if bracket >= 0 and text[bracket] in "([":
+            start = bracket
         elif not _is_credit(text, word):
             continue
         kept.append(text[end:start])
@@ -112,15 +128,19 @@ def _mark_kind(char: str) -> Tuple[bool, str, str]:
 
 
 def _fold_non_word(match: re.Match) -> str:
-    """The replacement for one character that is not a letter, digit or space."""
-    char = match[0]
-    mark, kept, dropped = _mark_kind(char)
-    if not mark:
-        return " "
-    text, base = match.string, match.start() - 1
-    while base >= 0 and _mark_kind(text[base])[0]:
-        base -= 1
-    return kept if base >= 0 and _owns_marks(text[base]) else dropped
+    """The replacement for a run of characters that are not letters, digits or
+    spaces. A run is read once, so the time grows with its length only."""
+    text, start = match.string, match.start()
+    owned = start > 0 and _owns_marks(text[start - 1])
+    out = []
+    for char in match[0]:
+        mark, kept, dropped = _mark_kind(char)
+        if not mark:
+            owned = False
+            out.append(" ")
+        else:
+            out.append(kept if owned else dropped)
+    return "".join(out)
 
 
 def _fold_marks_and_punctuation(text: str) -> str:
@@ -139,15 +159,21 @@ def normalize(text: str) -> str:
         return ""
     s = text if text.isascii() else unicodedata.normalize("NFKD", text)
     s = s.lower().strip()
-    stripped = _drop_credits(s)
+    credited = _drop_credits(s)
+    stripped = credited
     if "(" in stripped or "[" in stripped or "{" in stripped:
         stripped = _BRACKETED_RE.sub(" ", stripped)
     result = _fold_marks_and_punctuation(stripped)
-    # "[REC] 2" must not become "2", the same as "[REC]" must not become "".
-    if not result or (s.startswith(("(", "[", "{"))
-                      and result.replace(" ", "").isdigit()):
-        result = (_fold_marks_and_punctuation(s)
-                  or " ".join(s.translate(_VARIATION_SELECTORS).split()))
+    if not result:
+        return (_fold_marks_and_punctuation(credited)
+                or _fold_marks_and_punctuation(s)
+                or " ".join(s.translate(_VARIATION_SELECTORS).split()))
+    # "[REC] 2" must not become "2", but "[1080p] 1917" is "1917".
+    brackets = ("(", "[", "{")
+    if s.startswith(brackets) and result.replace(" ", "").isdigit():
+        tagless = _QUALITY_TAG_RE.sub(" ", credited).strip()
+        if tagless.startswith(brackets):
+            return _fold_marks_and_punctuation(tagless)
     return result
 
 

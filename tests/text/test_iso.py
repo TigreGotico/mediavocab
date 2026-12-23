@@ -127,5 +127,5 @@ def test_the_tables_that_feed_the_hashes_are_frozen():
 
     assert digest(d.LANGUAGES_639_1, d.LANG_3_TO_1, d.LANGUAGE_NAME_TO_CODE) == (
         "c808d658f30fbca4192baa80f7f9fd33c4c929ac4ae33dd2e6fba86c86a8b3b4")
-    assert digest(d.COUNTRIES_3166_1, d.COUNTRY_3_TO_2, d.COUNTRY_NAME_TO_CODE) == (
-        "2088a60d89902f97f803fb6c3cff5fa343c03e6d32cfd73606804017ac124288")
+    assert digest(d.COUNTRIES_3166_1, d.COUNTRY_KEYS) == (
+        "1c127f13c04cd8a2bc18502aa375567769c0132377455b4b8e498f9bfea2bb8a")

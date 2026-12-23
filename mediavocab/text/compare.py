@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from mediavocab.taxonomy import MediaType, PIPELINE_SENTINELS, ReleaseStatus
 from mediavocab.models.work import Work, Release
 from mediavocab.models.conflict import Conflict
+from mediavocab.text._iso_data import COUNTRY_KEYS
 from mediavocab.text.normalize import (
     fuzzy_ratio, normalise_language, normalize, token_sort_ratio,
 )
@@ -196,7 +197,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     # Country: comparable only on the same slot (per A1, MediaType-specific).
     for slot in ("production_country", "publication_country", "broadcaster_country"):
         av, bv = getattr(a, slot), getattr(b, slot)
-        if _both_set(av, bv) and av != bv:
+        if _both_set(av, bv) and _country_key(av) != _country_key(bv):
             conflicts.append(Conflict(field=slot, ours=av, theirs=bv))
             break  # at most one slot per Work, so one conflict suffices
 
@@ -205,7 +206,8 @@ def compare(a: Work, b: Work) -> List[Conflict]:
         "variant_kind", "edition", "source_format", "content_form",
     ):
         av, bv = getattr(a, f), getattr(b, f)
-        if _both_set(av, bv) and av != bv:
+        key = _language_key if f == "language" else (lambda value: value)
+        if _both_set(av, bv) and key(av) != key(bv):
             conflicts.append(Conflict(field=f, ours=av, theirs=bv))
 
     return conflicts
@@ -605,6 +607,13 @@ def _language_key(value: Optional[str]) -> str:
         return value.lower()
 
 
+def _country_key(value: Optional[str]) -> str:
+    """The country as a hash input: ISO 3166-1 alpha-2 for a known code or name,
+    and the upper-case text for all other values (a former country)."""
+    value = value or ""
+    return COUNTRY_KEYS.get(value.strip().lower()) or value.upper()
+
+
 # Order is part of the stable hash contract (§6.3).
 _WORK_HASH_FIELDS = (
     "title",           # normalise_title
@@ -642,7 +651,7 @@ def work_hash(w: Work) -> str:
         elif f == "content_form":
             v = w.content_form.value
         elif f == "country_slot":
-            v = country_slot(w).upper()
+            v = _country_key(country_slot(w))
         elif f == "language":
             v = _language_key(w.language)
         elif f == "runtime":
@@ -690,7 +699,7 @@ def release_hash(r: Release) -> str:
     for f in _RELEASE_HASH_FIELDS:
         v = getattr(r, f, "")
         if f == "region":
-            v = (v or "").upper()
+            v = _country_key(v)
         elif f == "audio_language":
             v = _language_key(v)
         elif f == "codec":
