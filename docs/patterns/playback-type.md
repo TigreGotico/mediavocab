@@ -3,7 +3,7 @@
 covers: the derived playback type and resolver routing
 source: mediavocab/taxonomy/modality.py
 generated: no
-verify: python -m pytest -q tests/taxonomy/test_modality.py
+verify: python -c 'import enum, re, mediavocab as m, mediavocab.text, mediavocab.taxonomy as x; t=open("docs/patterns/playback-type.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; E={k: v for k, v in {**vars(x), **vars(m)}.items() if isinstance(v, type) and issubclass(v, enum.Enum)}; known={n for e in E.values() for n in e.__members__} | set(vars(m)) | set(vars(x.genre)) | set(vars(m.text)) | set(vars(m.models.external_ids)) | {"WARNING"}; bad=[(a, b) for a, b in re.findall(r"\b(\w+)\.([A-Z][A-Z_]+)\b", t) if a in E and b not in E[a].__members__]; bad+=[n for n in re.findall(r"\bGENRE_\w+|(?<=`)[A-Z][A-Z_]{2,}(?=`)", t) if n not in known]; assert not bad, bad' && python -m pytest -q tests/taxonomy/test_modality.py
 see: writing-a-provider.md
 -->
 
@@ -27,7 +27,7 @@ Two upstream populations matter:
 1. **Consumer verb → playback_type** (voice agent, search bar, command-line
    tool): the request shape carries the user's intent. *"play X"* ⇒
    `AUDIO`, *"watch X"* / *"show me X"* ⇒ `VIDEO`, *"open X"* / *"read
-   X"* ⇒ `TEXT`, *"launch X"* / *"start X"* ⇒ `INTERACTIVE`.
+   X"* ⇒ `PAGED`, *"launch X"* / *"start X"* ⇒ `INTERACTIVE`.
 2. **Indexed-data → playback_type** (cataloguer / archivist): when a row is
    already typed (Bandcamp ⇒ `MUSIC`, IPTV ⇒ `TV`), derive the playback_type
    from the medium via `infer_playback_type()`. The `media-archivist`

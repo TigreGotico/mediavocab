@@ -3,7 +3,7 @@
 covers: what stays stable within a major version and the tests that enforce it
 source: mediavocab/__init__.py
 generated: no
-verify: python -m pytest -q tests/test_public_api.py tests/test_hash_stability_pins.py
+verify: python -c 'import glob, os, re, sys; sys.path.insert(0, "."); from tests.test_public_api import FROZEN_MODEL_FIELDS as F; t=open("docs/stability.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; bad=[p for p in re.findall(r"tests/[\w/]+(?:\.py)?", t) if not os.path.exists(p)] + [n for n in re.findall(r"\btest_\w+", t) if not os.path.exists("tests/%s.py" % n)]; r=re.search(r"Model field names \((.*?)\)", t)[1]; bad+=set(re.findall(r"`(\w+)`", r)) ^ set(F); assert not bad, bad' && python -m pytest -q tests/test_public_api.py tests/test_hash_stability_pins.py
 see: migration-1.0.md
 -->
 

@@ -3,7 +3,7 @@
 covers: how to classify scraped content
 source: mediavocab/text/classify.py, mediavocab/helpers/classify.py
 generated: no
-verify: python scripts/check_doc_examples.py docs/patterns/classifying-scraped-content.md
+verify: python -c 'import re; from mediavocab import *; t=open("docs/patterns/classifying-scraped-content.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; ns={}; [exec(b, ns) for b in re.findall(r"^```python\n(.*?)^```$", t, re.S | re.M)[:2]]; L=re.findall(r"^# (\w+\.\w+) +→ (.+)$", t, re.M); bad=[(e, str(eval(e, ns))) for e, v in L if eval(e, ns) != eval(v)]; assert len(L) == 8 and not bad, bad' && python scripts/check_doc_examples.py docs/patterns/classifying-scraped-content.md
 see: reader-paced-content.md
 -->
 
@@ -22,10 +22,12 @@ guarantee:
 from mediavocab.text import classify_video
 
 r = classify_video("Inception (2010) Official Trailer", is_official_artist=False)
-# r.media_type    → MediaType.MOVIE
+# r.media_type    → None
 # r.content_form  → ContentForm.TRAILER
-# r.confidence    → ~0.6
+# r.confidence    → 0.88
 ```
+
+`media_type` is `None` because the title does not say what the trailer is for.
 
 For finer signal extraction, parse the title and build a `Signals` bag.
 
@@ -36,7 +38,7 @@ For finer signal extraction, parse the title and build a `Signals` bag.
 ```python
 from mediavocab.text import parse_title
 
-result = parse_title("Blade Runner: The Director's Cut [1992] [Blu-ray]")
+result = parse_title("Blade Runner (1992) [Director's Cut] [Blu-ray]")
 # result.title         → "Blade Runner"
 # result.year          → 1992
 # result.variant_kind  → VariantKind.DIRECTORS
