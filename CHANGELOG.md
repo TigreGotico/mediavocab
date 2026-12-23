@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.1a3](https://github.com/TigreGotico/mediavocab/tree/2.0.1a3) (2026-12-23)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/2.0.1a2...2.0.1a3)
+
+**Merged pull requests:**
+
+- docs: README, docs index, navigation and agent hints [\#32](https://github.com/TigreGotico/mediavocab/pull/32) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [2.0.1a2](https://github.com/TigreGotico/mediavocab/tree/2.0.1a2) (2026-11-28)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/2.0.1a1...2.0.1a2)
@@ -96,6 +104,35 @@
 **Merged pull requests:**
 
 - feat: add PictureFormat & Structure taxonomy axes + AccessibilityKind.dubbed [\#7](https://github.com/TigreGotico/mediavocab/pull/7) ([JarbasAl](https://github.com/JarbasAl))
+
+## [1.1.0](https://github.com/TigreGotico/mediavocab/tree/1.1.0) (2026-06-23)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.1.0a1...1.1.0)
+
+## [1.1.0a1](https://github.com/TigreGotico/mediavocab/tree/1.1.0a1) (2026-06-22)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.0.1a1...1.1.0a1)
+
+**Merged pull requests:**
+
+- feat: resolve 2026-05 taxonomy audit \(relations, genres, external-id reconciliation\) [\#5](https://github.com/TigreGotico/mediavocab/pull/5) ([JarbasAl](https://github.com/JarbasAl))
+
+## [1.0.1a1](https://github.com/TigreGotico/mediavocab/tree/1.0.1a1) (2026-05-11)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/0.1.1...1.0.1a1)
+
+**Merged pull requests:**
+
+- Release 1.0.1a1 [\#4](https://github.com/TigreGotico/mediavocab/pull/4) ([github-actions[bot]](https://github.com/apps/github-actions))
+- Ground-up spec rewrite — 1.0.0 first release [\#3](https://github.com/TigreGotico/mediavocab/pull/3) ([JarbasAl](https://github.com/JarbasAl))
+
+## [0.1.1](https://github.com/TigreGotico/mediavocab/tree/0.1.1) (2026-05-07)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/0.1.1a1...0.1.1)
+
+## [0.1.1a1](https://github.com/TigreGotico/mediavocab/tree/0.1.1a1) (2026-05-07)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/329b878ad12e01ff2413f17e9ba32e14c50816f4...0.1.1a1)
 
 
 
