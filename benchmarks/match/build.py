@@ -35,6 +35,16 @@ TVMAZE_LANGUAGES = {
     "Norwegian": "no", "Danish": "da", "Turkish": "tr", "Arabic": "ar",
     "Hindi": "hi", "Thai": "th", "Polish": "pl",
 }
+# Negative pairs read by hand and found to be one work.
+ONE_WORK = [{("tvmaze", "8191"), ("wikidata", "Q10294428")}]  # "Helena", Brazil, 1987
+# The classes that a Wikidata item must have, or have a subclass of.
+CLASSES = {
+    "film": ["Q11424"],
+    "series": ["Q5398426", "Q526877", "Q220898"],
+    "episode": ["Q21191270"],
+    "music": ["Q2188189", "Q482994", "Q134556", "Q169930", "Q7366", "Q7302866"],
+    "book": ["Q7725634", "Q47461344", "Q571"],
+}
 ARTICLES = {"the", "a", "an", "o", "os", "as", "um", "uma", "el", "la", "los",
             "las", "le", "les", "der", "die", "das", "il", "lo"}
 
@@ -45,6 +55,18 @@ def fold(title: str) -> str:
     text = unicodedata.normalize("NFKD", title).casefold()
     text = "".join(c for c in text if not "\u0300" <= c <= "\u036f")
     return " ".join(re.sub(r"[^\w\u3099\u309a]|_", " ", text).split())
+
+
+def markless(text: str) -> str:
+    """Case-folded text without any combining mark."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text).casefold()
+                   if unicodedata.category(c)[0] != "M")
+
+
+def cut(title: str) -> str:
+    """The title up to a word end that reads as a featured-artist mark."""
+    found = re.search(r"(?i)(ft|feat)\.?\s", title)
+    return fold(title[:found.end()]) if found else ""
 
 
 def near(title: str) -> str:
@@ -101,12 +123,19 @@ def positive_kind(a, b):
     return "same_title"
 
 
+def works(a, b) -> tuple:
+    """The two works that a pair compares, whichever side stands first."""
+    return tuple(sorted(json.dumps(r["outside_ids"], sort_keys=True) for r in (a, b)))
+
+
 class Pairs:
     def __init__(self):
         self.rows = {}
 
     def add(self, medium, a, b, same, kind=None):
-        key = tuple(sorted([(a["source"], a["id"]), (b["source"], b["id"])]))
+        key = works(a, b)
+        if {(a["source"], a["id"]), (b["source"], b["id"])} in ONE_WORK:
+            return
         if key not in self.rows:
             self.rows[key] = {"medium": medium, "same": same,
                               "kind": kind or positive_kind(a, b), "a": a, "b": b}
@@ -120,7 +149,11 @@ class Pairs:
                      if a["id"] != b["id"] and differs(a, b)]
             pairs.sort(key=lambda p: (p[0]["source"] == p[1]["source"],
                                       order((p[0]["id"], p[1]["id"]))))
-            found += [(name, a, b) for a, b in pairs[:2]]
+            distinct = {}
+            for a, b in pairs:
+                if works(a, b) not in self.rows:
+                    distinct.setdefault(works(a, b), (a, b))
+            found += [(name, a, b) for a, b in list(distinct.values())[:2]]
         for _, a, b in take(found, count, lambda t: (t[0], t[1]["id"], t[2]["id"])):
             self.add(medium, a, b, False, kind)
 
@@ -231,6 +264,12 @@ def films(f, pairs):
                 if field in row:
                     data[field].add(row[field])
 
+    for start in range(0, len(uris), 75):
+        block = " ".join(f"<{u}>" for u in uris[start:start + 75])
+        for row in dbpedia(f, f"SELECT ?f ?date WHERE {{ VALUES ?f {{ {block} }} ?f dbp:released ?date }}"):
+            if year(row["date"]) and year(row["date"]) > 1880:
+                details[row["f"]]["released"].add(row["date"])
+
     def bare(text):
         # A trailing bracket is Wikipedia's page disambiguator, not the name.
         return re.sub(r"\s*[(（][^()（）]*[)）]$", "", text) if text else text
@@ -242,7 +281,7 @@ def films(f, pairs):
         return record(
             "dbpedia", uri.rsplit("/", 1)[1] + "@" + language, {"imdb": imdb},
             title=bare(min(data["label:" + language])), medium="movie",
-            year=min(filter(None, map(year, data["date"])), default=None),
+            year=min(filter(None, map(year, data["date"] or data["released"])), default=None),
             runtime=float(seconds) if seconds else None, artist=bare(one(data["who"])))
 
     both = [i for i in chosen if i in wd and details[holders[i][0]]["label:en"]]
@@ -336,6 +375,16 @@ def series(f, pairs, data):
         pairs.negatives("film", by_title, "film_and_series", 25 if medium == "series" else 15,
                         lambda a, b: a["signals"]["medium"] != b["signals"]["medium"]
                         and a["outside_ids"] != b["outside_ids"])
+    marked = [r for r in other if cut(r["name"])] + [r for r in shows if r["type"] != "Scripted" and r["type"] != "Animation" and cut(r["name"])]
+    wd = wikidata(f, "P345", sorted(r["imdb_id"] for r in take(marked, 450, lambda r: r["imdb_id"])), "imdb")
+    for row in take([r for r in marked if r["imdb_id"] in wd], 16, lambda r: r["imdb_id"]):
+        pairs.add("series", with_medium(wd[row["imdb_id"]], "episodic_series"), tvmaze_show(row), True)
+    groups = defaultdict(list)
+    for row in marked:
+        groups[cut(row["name"])].append(tvmaze_show(row))
+    pairs.negatives("series", groups, "cut_title", 12,
+                    lambda a, b: a["outside_ids"] != b["outside_ids"]
+                    and fold(a["signals"]["title"]) != fold(b["signals"]["title"]))
     episodes(f, pairs, {int(r["tvmaze_id"]): r for r in shows})
 
 
@@ -354,7 +403,7 @@ def episodes(f, pairs, shows):
         count[key[0]] += 1
     chosen = take((s for s, n in count.items() if n >= 8 and s in shows), 25, str)
 
-    records, theirs = [], []
+    records, theirs, both = [], [], []
     for show in chosen:
         listing = f.get(f"https://api.tvmaze.com/shows/{show}/episodes", {})
         matched = []
@@ -377,9 +426,25 @@ def episodes(f, pairs, shows):
             wd = record("wikidata", qid, outside, title=label, medium="episodic_series",
                         season=key[1], episode=key[2], year=year(date))
             matched.append((wd, tv))
-        for wd, tv in take(matched, 4, lambda p: p[0]["id"]):
-            pairs.add("episode", wd, tv, True)
-            records.append(wd)
+        both += take(matched, 4, lambda p: p[0]["id"])
+
+    block = " ".join(sorted(f"wd:{wd['id']}" for wd, _ in both))
+    facts = defaultdict(lambda: defaultdict(set))
+    for row in f.sparql(f"""SELECT ?item ?seconds ?cc ?lang WHERE {{ VALUES ?item {{ {block} }}
+ OPTIONAL {{ ?item p:P2047/psn:P2047/wikibase:quantityAmount ?seconds }}
+ OPTIONAL {{ ?item wdt:P495/wdt:P297 ?cc }}
+ OPTIONAL {{ ?item wdt:P364/wdt:P218 ?lang }} }}"""):
+        for field in ("seconds", "cc", "lang"):
+            if field in row:
+                facts[row["item"].rsplit("/", 1)[1]][field].add(row[field])
+    for wd, tv in both:
+        data = facts[wd["id"]]
+        seconds = one(data["seconds"])
+        extra = {"runtime": float(seconds) if seconds else None,
+                 "country": one(data["cc"]), "language": one(data["lang"])}
+        wd["signals"].update({k: v for k, v in extra.items() if v})
+        pairs.add("episode", wd, tv, True)
+        records.append(wd)
 
     def other(a, b):
         return a["outside_ids"] != b["outside_ids"]
@@ -435,7 +500,8 @@ def music(f, pairs):
             found += mb_search(f, entity, f"{field}:({' OR '.join(ids[start:start + 80])})")
         matched = 0
         for item in take(found, len(found), lambda i: i["id"]):
-            if item["id"] in wd and matched < count:
+            remix = "Remix" in item.get("release-group", item).get("secondary-types", [])
+            if item["id"] in wd and matched < count and not remix:
                 matched += 1
                 other = make(item)
                 other.pop("type", None)
@@ -480,7 +546,7 @@ def books(f, pairs, data):
         rows = f.sparql(f"SELECT ?v WHERE {{ ?i wdt:P648 ?v {where} FILTER(STRENDS(?v, 'W')) }} LIMIT {limit}")
         ids += take({r["v"] for r in rows}, count, str)
     wanted = set(ids)
-    found, titles, shared = {}, {}, {}
+    found, titles, shared, prefixed = {}, {}, {}, {}
     columns = ["olid", "title", "authors", "first_publish_year"]
     for path in sorted(data.glob("openlibrary-books-*.parquet")):
         for batch in pq.ParquetFile(path).iter_batches(columns=columns):
@@ -490,6 +556,8 @@ def books(f, pairs, data):
                 if row["olid"] in wanted:
                     found[row["olid"]] = row
                 key = " ".join(row["title"].casefold().split())
+                if cut(row["title"]):
+                    prefixed.setdefault(cut(row["title"]), {})[row["olid"]] = row
                 first = titles.setdefault(key, row)
                 if first["olid"] != row["olid"]:
                     others = shared.setdefault(key, {first["olid"]: first})
@@ -507,15 +575,60 @@ def books(f, pairs, data):
     for olid in matched:
         pairs.add("book", with_medium(wd[olid], "book"), book(found[olid])[0], True)
 
-    groups, writers = {}, {}
-    for key in take(shared, 400, str):
-        made = [book(r) for r in shared[key].values()]
-        groups[key] = [r for r, _ in made]
-        writers.update({r["id"]: {w for n in a for w in n.split() if len(w) > 2} for r, a in made})
-    # Open Library holds double works, so the authors must share no name.
-    pairs.negatives("book", groups, "same_title_other_author", 130,
-                    lambda a, b: not writers[a["id"]] & writers[b["id"]])
+    writers = {}
+
+    def made(rows):
+        out = []
+        for row in rows:
+            item, _ = book(row)
+            names = {w for n in row["authors"] for w in re.sub(r"[^\w\s]", " ", markless(n)).split()}
+            writers[item["id"]] = (len(row["authors"]), {w for w in names if len(w) > 2})
+            out.append(item)
+        return out
+
+    def two_books(a, b):
+        # Open Library holds double works, so ask for much before they are two.
+        (n, x), (m, y) = writers[a["id"]], writers[b["id"]]
+        first, second = a["signals"].get("year"), b["signals"].get("year")
+        return (n == m == 1 and not x & y and first and second and first != second
+                and a["id"].endswith("W") and b["id"].endswith("W"))
+
+    groups = {k: made(shared[k].values()) for k in take(shared, 900, str)}
+    pairs.negatives("book", groups, "same_title_other_author", 130, two_books)
+    groups = {k: made(take(v.values(), 6, lambda r: r["olid"])) for k, v in
+              take(prefixed.items(), 300, lambda i: i[0]) if len(v) > 1}
+    pairs.negatives("book", groups, "cut_title", 14,
+                    lambda a, b: two_books(a, b) and fold(a["signals"]["title"]) != fold(b["signals"]["title"]))
     pairs.easy("book", [book(found[i])[0] for i in matched], 15)
+
+
+def medium_of(item):
+    signals = item["signals"]
+    if signals["medium"] == "episodic_series":
+        return "episode" if "episode" in signals else "series"
+    return {"movie": "film"}.get(signals["medium"], signals["medium"])
+
+
+def fitting(f, rows):
+    """The pairs whose Wikidata items have a class that fits their medium."""
+    items = defaultdict(set)
+    for row in rows:
+        for side in (row["a"], row["b"]):
+            if side["source"] == "wikidata":
+                items[medium_of(side)].add(side["id"])
+    fit = set()
+    for medium, ids in sorted(items.items()):
+        ids = sorted(ids)
+        roots = " ".join(f"wd:{c}" for c in CLASSES[medium])
+        for start in range(0, len(ids), 200):
+            block = " ".join(f"wd:{i}" for i in ids[start:start + 200])
+            found = f.sparql(f"""SELECT DISTINCT ?item WHERE {{ VALUES ?item {{ {block} }}
+ VALUES ?root {{ {roots} }} ?item wdt:P31/wdt:P279* ?root }}""")
+            fit |= {(medium, r["item"].rsplit("/", 1)[1]) for r in found}
+    unfit = {(m, i) for m, ids in items.items() for i in ids} - fit
+    print("wikidata items with another class:", sorted(unfit))
+    return [r for r in rows if not any(
+        s["source"] == "wikidata" and (medium_of(s), s["id"]) in unfit for s in (r["a"], r["b"]))]
 
 
 def main(cache: Path, data: Path):
@@ -523,7 +636,8 @@ def main(cache: Path, data: Path):
     for step in (films, lambda f, p: series(f, p, data), lambda f, p: books(f, p, data), music):
         step(f, pairs)
         print("pairs", len(pairs.rows), "requests sent", f.sent, flush=True)
-    rows = sorted(pairs.rows.values(), key=lambda r: (r["medium"], not r["same"], r["kind"], r["a"]["id"], r["b"]["id"]))
+    rows = sorted(fitting(f, list(pairs.rows.values())), key=lambda r: (r["medium"], not r["same"], r["kind"], r["a"]["id"], r["b"]["id"]))
+    print("pairs", len(rows), "requests sent", f.sent)
     (HERE / "pairs.jsonl").write_text(
         "".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in rows), encoding="utf-8")
 

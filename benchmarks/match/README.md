@@ -5,8 +5,18 @@ records are the same work, or they are not. `results.json` holds the scores of
 `compare_signals` on these pairs.
 
 ```bash
-python benchmarks/match/run.py
+PYTHONPATH=. python benchmarks/match/run.py
 ```
+
+The script measures the mediavocab that Python imports, and prints its path.
+
+| Line in `results.json` | Precision | Recall | F1 |
+| :--- | ---: | ---: | ---: |
+| `headline` | 0.973 | 0.791 | 0.873 |
+| `headline_without_one_side_lacks` | 0.923 | 0.567 | 0.703 |
+
+Work on the lower line. A `one_side_lacks` pair is easy, because a field that is
+absent on one side cannot disagree.
 
 ## A row
 
@@ -18,6 +28,16 @@ python benchmarks/match/run.py
 | `a`, `b` | one record each: `source`, `id`, `licence`, `outside_ids`, `signals` |
 
 `signals` are the fields of `Signals`. A record holds only what its source gives.
+
+| Source | Fields that a record cannot have, or that the builder does not ask for |
+| :--- | :--- |
+| Wikidata | artist of a series or an episode: the builder does not ask for it |
+| TVmaze | artist; an episode also has no country and no language |
+| MusicBrainz | country and language; a release group has no runtime |
+| Open Library | runtime, country and language |
+| DBpedia | country and language |
+
+A field is absent too when the source has no value, or more than one value.
 
 ## Which id decides
 
@@ -39,8 +59,14 @@ An ISBN names an edition, so the set does not use it.
 
 - A value that two Wikidata items hold, or an item that holds two values.
 - An IMDb id that two TVmaze shows or two DBpedia films hold.
-- Two books with different work ids and an author name in common. Open Library
-  holds some works twice.
+- A Wikidata item whose class (P31) does not fit the medium of the record.
+- A second comparison of the same two works, whichever side stands first.
+- Two books, unless each has one author, the authors share no name, both have a
+  year and the years differ, and both ids are work ids. Open Library holds many
+  works twice.
+- A MusicBrainz remix group in a positive pair.
+- A negative pair that a person read and found to be one work. `ONE_WORK` in
+  `build.py` lists it.
 - Two release groups of one artist and one title with the same type and year.
   They can be a double entry.
 - Two recordings of one title by one artist. They can be the same song.
@@ -75,7 +101,10 @@ for example `(1984 film)`. The bracket is a page name of Wikipedia.
 
 `other_title` pairs are easy: the titles differ. `other_season` pairs are two
 episodes of one series with the same number in different seasons, and their
-titles also differ. All other kinds have the same or nearly the same title.
+titles also differ. `cut_title` pairs are two works whose titles differ only
+after a word that ends in `ft` or `feat`, such as `Left` or `Soft`: a pattern
+for featured artists must not cut there. All other kinds have the same or nearly
+the same title.
 
 ## How far to trust the film pairs
 

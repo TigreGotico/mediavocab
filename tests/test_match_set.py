@@ -32,7 +32,23 @@ def test_size_and_balance():
     negatives = [r for r in rows if not r["same"]]
     assert len(rows) >= 1000
     assert all(per_medium[m] >= 100 for m in ("film", "series", "episode", "music", "book", "anime"))
-    assert sum(r["kind"] != "other_title" for r in negatives) * 2 >= len(negatives)
+    assert per_medium["film"] >= 300
+    easy = ("other_title", "other_season", "cut_title")
+    assert sum(r["kind"] not in easy for r in negatives) * 2 >= len(negatives)
+
+
+def test_one_comparison_of_two_works_counts_once():
+    seen = Counter(tuple(sorted(json.dumps(r[s]["outside_ids"], sort_keys=True) for s in "ab"))
+                   for r in run.load())
+    assert [key for key, count in seen.items() if count > 1] == []
+
+
+def test_the_readme_shows_both_headline_lines():
+    results = json.loads((FOLDER / "results.json").read_text(encoding="utf-8"))
+    readme = (FOLDER / "README.md").read_text(encoding="utf-8")
+    for line in ("headline", "headline_without_one_side_lacks"):
+        figures = " | ".join(f"{results[line][k]:.3f}" for k in ("precision", "recall", "f1"))
+        assert f"| `{line}` | {figures} |" in readme
 
 
 def test_committed_scores_equal_a_fresh_run():

@@ -1,11 +1,14 @@
 """Score ``compare_signals`` on pairs.jsonl and write results.json.
 
-python benchmarks/match/run.py
+PYTHONPATH=. python benchmarks/match/run.py
+
+It measures the mediavocab that Python imports, and prints its path.
 """
 import json
 from collections import defaultdict
 from pathlib import Path
 
+import mediavocab
 from mediavocab import Signals, compare_signals, signal_hash
 from mediavocab.text.normalize import normalize
 from mediavocab.version import __version__
@@ -13,6 +16,8 @@ from mediavocab.version import __version__
 HERE = Path(__file__).parent
 # A title comparison cannot find these, so the headline figures leave them out.
 OUTSIDE_HEADLINE = "different_title"
+# Easy positive pairs. The figures without them are the ones to improve.
+EASY = "one_side_lacks"
 
 
 def load() -> list:
@@ -68,15 +73,20 @@ def by_kind(rows: list) -> dict:
 def run() -> dict:
     rows = [measure(row) for row in load()]
     headline = [r for r in rows if r["kind"] != OUTSIDE_HEADLINE]
+    hard = [r for r in headline if r["kind"] != EASY]
     media = sorted({r["medium"] for r in rows})
     return {
         "mediavocab": __version__,
         "headline": scores(headline),
+        "headline_without_one_side_lacks": scores(hard),
         "all_pairs": scores(rows),
         "by_medium": {m: scores([r for r in headline if r["medium"] == m]) for m in media},
+        "by_medium_without_one_side_lacks": {
+            m: scores([r for r in hard if r["medium"] == m]) for m in media},
         "by_kind": by_kind(rows),
     }
 
 
 if __name__ == "__main__":
+    print("measuring", Path(mediavocab.__file__).parent)
     (HERE / "results.json").write_text(json.dumps(run(), indent=1) + "\n", encoding="utf-8")
