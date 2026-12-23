@@ -1,0 +1,82 @@
+"""Score ``compare_signals`` on pairs.jsonl and write results.json.
+
+python benchmarks/match/run.py
+"""
+import json
+from collections import defaultdict
+from pathlib import Path
+
+from mediavocab import Signals, compare_signals, signal_hash
+from mediavocab.text.normalize import normalize
+from mediavocab.version import __version__
+
+HERE = Path(__file__).parent
+# A title comparison cannot find these, so the headline figures leave them out.
+OUTSIDE_HEADLINE = "different_title"
+
+
+def load() -> list:
+    with (HERE / "pairs.jsonl").open(encoding="utf-8") as lines:
+        return [json.loads(line) for line in lines]
+
+
+def share(part: int, whole: int):
+    return round(part / whole, 4) if whole else None
+
+
+def measure(row: dict) -> dict:
+    a, b = Signals(**row["a"]["signals"]), Signals(**row["b"]["signals"])
+    return {
+        "medium": row["medium"], "kind": row["kind"], "same": row["same"],
+        "match": not compare_signals(a, b),
+        "hash": signal_hash(a) == signal_hash(b),
+        "key": (normalize(a.title), a.medium) == (normalize(b.title), b.medium),
+    }
+
+
+def scores(rows: list) -> dict:
+    same = [r for r in rows if r["same"]]
+    matched = sum(r["match"] for r in rows)
+    hits = sum(r["match"] for r in same)
+    precision, recall = share(hits, matched), share(hits, len(same))
+    f1 = share(2 * hits, matched + len(same))
+    return {
+        "positive": len(same), "negative": len(rows) - len(same),
+        "precision": precision, "recall": recall, "f1": f1,
+        "signal_hash_equal": share(sum(r["hash"] for r in same), len(same)),
+        "match_key_equal": share(sum(r["key"] for r in same), len(same)),
+        "match_key_collision": share(sum(r["key"] for r in rows if not r["same"]), len(rows) - len(same)),
+    }
+
+
+def by_kind(rows: list) -> dict:
+    groups = defaultdict(list)
+    for row in rows:
+        groups["positive" if row["same"] else "negative", row["kind"]].append(row)
+    return {
+        f"{side}/{kind}": {
+            "pairs": len(group),
+            "share_of_side": share(len(group), sum(r["same"] == group[0]["same"] for r in rows)),
+            "compare_signals_match": share(sum(r["match"] for r in group), len(group)),
+            "signal_hash_equal": share(sum(r["hash"] for r in group), len(group)),
+            "match_key_equal": share(sum(r["key"] for r in group), len(group)),
+        }
+        for (side, kind), group in sorted(groups.items())
+    }
+
+
+def run() -> dict:
+    rows = [measure(row) for row in load()]
+    headline = [r for r in rows if r["kind"] != OUTSIDE_HEADLINE]
+    media = sorted({r["medium"] for r in rows})
+    return {
+        "mediavocab": __version__,
+        "headline": scores(headline),
+        "all_pairs": scores(rows),
+        "by_medium": {m: scores([r for r in headline if r["medium"] == m]) for m in media},
+        "by_kind": by_kind(rows),
+    }
+
+
+if __name__ == "__main__":
+    (HERE / "results.json").write_text(json.dumps(run(), indent=1) + "\n", encoding="utf-8")
