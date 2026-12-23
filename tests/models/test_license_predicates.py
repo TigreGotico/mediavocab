@@ -168,7 +168,8 @@ def test_cc_terms_and_link(licence, url, commercial, derivatives, share_alike):
 
 @pytest.mark.parametrize("text", [
     "UNLICENSED", "Mit freundlicher Genehmigung des Verlags", "Mitchell Records 2020",
-    "Mitsubishi all rights reserved", "ISCHIA Film", "MIT-ish custom",
+    "Mitsubishi all rights reserved", "ISCHIA Film", "MIT-ish custom", "MIT-style", "MIT with exceptions",
+   
     "MIT freundlicher Genehmigung", "MIT-FREUNDLICHER", "MIT Records", "Apache Records", "Apache 207", "BSD Film GmbH",
 ])
 def test_a_word_that_only_starts_like_a_licence_is_closed(text):
@@ -182,7 +183,9 @@ def test_a_word_that_only_starts_like_a_licence_is_closed(text):
     "MIT", "mit", "MIT License", "MIT-License", "MIT Licence", "MIT-0", "MIT-CMU", "MIT License (MIT)",
     "MIT, see LICENSE", "MIT; see LICENSE", "MIT © Name", "MIT (c) 2020 Name", "MIT [1]",
     "MIT License © Name", "MIT License.", "MIT.", "MIT-licensed", "ISC-licensed",
-    "MIT AND CC-BY-4.0", "MIT OR CC-BY-NC-4.0", "Apache 2.0, for commercial and non-commercial use", "ISC, see LICENSE", "ISC © Name",
+    "MIT AND CC-BY-4.0", "MIT OR CC-BY-NC-4.0", "MIT OR Commercial",
+    "MIT Copyright (c) 2020 X", "MIT + file LICENSE", "BSD_3_clause + file LICENSE",
+    "Apache 2.0, for commercial and non-commercial use", "ISC, see LICENSE", "ISC © Name",
     "MIT/X11", "MIT OR Apache-2.0", "MIT/Apache-2.0", "ISC", "ISC License",
     "Unlicense", "UNLICENSE", "Apache License 2.0", "Apache License, Version 2.0",
     "BSD 3-Clause", "BSD License", "GPL v2", "GPL-3.0-or-later", "MPL 2.0",
@@ -261,6 +264,8 @@ def test_a_condition_in_the_notice_permits_nothing(licence):
     ("MIT, no commercial use", False), ("Apache 2.0, non-commercial use only", False),
     ("Apache-2.0 noncommercial", False), ("GPLv3 non-commercial", True),
     ("MIT and non commercial", False),
+    ("MIT, not for commercial use", False), ("MIT or no commercial use", False),
+    ("MIT Copyright (c) 2020 X, non-commercial", False),
 ])
 def test_a_software_licence_for_non_commercial_use_is_closed(licence, share_alike):
     lic = License.from_spdx(licence)
