@@ -199,3 +199,75 @@ def test_an_unknown_language_tag_keeps_its_hash():
     assert work_hash(Work(title="Dune", media_type=MediaType.MOVIE, language="pt-BR")) == \
         hashlib.sha256("\x1f".join(
             ["dune", "movie", "primary", "", "", "pt-br"] + [""] * 7).encode()).hexdigest()
+
+
+def test_merge_signals_keeps_content_form():
+    from mediavocab import ContentForm, MediaType, Signals, merge_signals, signal_hash
+    film = Signals(title="Dune", medium=MediaType.MOVIE)
+    trailer = Signals(title="Dune", content_form=ContentForm.TRAILER)
+    merged = merge_signals(film, trailer)
+    assert merged.content_form == ContentForm.TRAILER
+    assert signal_hash(merged) != signal_hash(film)
+
+
+def test_signal_hash_reads_edition_and_source_format_as_work_hash_does():
+    from mediavocab import Signals, signal_hash
+    a = Signals(title="Dune", edition="Final-Cut", source_format="Blu-ray")
+    b = Signals(title="Dune", edition="Final Cut", source_format="Blu ray")
+    assert signal_hash(a) == signal_hash(b)
+
+
+@pytest.mark.parametrize("ours, theirs", [
+    ({"language": "eng"}, {"language": "en"}),
+    ({"country": "US"}, {"country": "USA"}),
+    ({"region": "GB"}, {"region": "UK"}),
+])
+def test_compare_signals_agrees_with_the_hash(ours, theirs):
+    from mediavocab import Signals, compare_signals, signal_hash
+    a, b = Signals(title="Dune", **ours), Signals(title="Dune", **theirs)
+    assert compare_signals(a, b) == []
+    assert signal_hash(a) == signal_hash(b)
+
+
+@pytest.mark.parametrize("ours, theirs", [
+    ({"language": "eng"}, {"language": "en"}),
+    ({"production_country": "US"}, {"production_country": "USA"}),
+])
+def test_compare_works_agrees_with_the_hash(ours, theirs):
+    from mediavocab import MediaType, Work
+    from mediavocab.text import compare, work_hash
+    a, b = (Work(title="Dune", media_type=MediaType.MOVIE, **kw) for kw in (ours, theirs))
+    assert compare(a, b) == []
+    assert work_hash(a) == work_hash(b)
+
+
+def test_compare_keeps_two_countries_apart():
+    from mediavocab import Signals, compare_signals
+    conflicts = compare_signals(Signals(country="USA"), Signals(country="GBR"))
+    assert [(c.signal, c.ours, c.theirs) for c in conflicts] == [("country", "USA", "GBR")]
+
+
+@pytest.mark.parametrize("spelling, code", [
+    ("US", "US"), ("usa", "US"), ("United States", "US"), ("UK", "GB"),
+    ("GBR", "GB"), ("Great Britain", "GB"), ("South Korea", "KR"), ("Russia", "RU"),
+    ("DEU", "DE"),
+])
+def test_one_hash_for_one_country(spelling, code):
+    from mediavocab import MediaType, Release, Signals, Work, signal_hash
+    from mediavocab.text import release_hash, work_hash
+    def hashes(country):
+        work = Work(title="Dune", media_type=MediaType.MOVIE, production_country=country)
+        return (work_hash(work), release_hash(Release(work=work, region=country)),
+                signal_hash(Signals(title="Dune", country=country, region=country)))
+    assert hashes(spelling) == hashes(code)
+
+
+@pytest.mark.parametrize("country", [
+    "USSR", "Yugoslavia", "Czechoslovakia", "East Germany",
+])
+def test_a_former_country_keeps_its_hash(country):
+    from mediavocab import MediaType, Work
+    from mediavocab.text import work_hash
+    work = Work(title="Dune", media_type=MediaType.MOVIE, production_country=country)
+    assert work_hash(work) == hashlib.sha256("\x1f".join(
+        ["dune", "movie", "primary", "", country.upper()] + [""] * 8).encode()).hexdigest()

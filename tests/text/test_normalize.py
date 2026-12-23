@@ -1,3 +1,4 @@
+import time
 import unicodedata
 
 import pytest
@@ -200,3 +201,41 @@ def test_signs_and_numbers_next_to_brackets(title, expected):
 ])
 def test_optional_and_spacing_marks(title, expected):
     assert normalize(title) == expected
+
+
+@pytest.mark.parametrize("title, expected", [
+    # With a dot, or written out, the word is a credit after any word.
+    ("Vitamin A feat. X", "vitamin a"),
+    ("What I'm Made Of feat. X", "what i m made of"),
+    ("Letter from featuring X", "letter from"),
+    # Credits go before the bracket fallback.
+    ("(feat. X) 99", "99"),
+    ("[1080p] 1917", "1917"),
+    ("[HD] 300", "300"),
+    ("[1080p BluRay] 1917", "1917"),
+    ("[HD] [REC] 2", "rec 2"),
+    # A digit directly before the word.
+    ("24feat. X", "24feat x"),
+    ("24ft. x", "24ft x"),
+    ("Song of Ft. Knox", "song of ft knox"),
+    ("Camp near Ft. Knox", "camp near ft knox"),
+    ("Escape the Ft. Knox Vault", "escape the ft knox vault"),
+    # A variation selector after a letter that keeps its marks.
+    ("葛\U000E0100", "葛"),
+    ("Song {Live}", "song"),
+    ("{REC} 2", "rec 2"),
+])
+def test_credit_words_tags_and_brackets(title, expected):
+    assert normalize(title) == expected
+
+
+@pytest.mark.parametrize("title", [
+    "a" + "\u0301" * 20000,
+    "क" + "\u093e" * 20000,
+    "!" + "\u0301" * 20000,
+    "12 ft " * 5000,
+], ids=["latin marks", "owned marks", "marks after a sign", "refused credit words"])
+def test_normalize_time_grows_with_the_length_only(title):
+    start = time.perf_counter()
+    normalize(title)
+    assert time.perf_counter() - start < 0.8

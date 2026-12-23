@@ -1,3 +1,6 @@
+import hashlib
+import json
+
 import pytest
 
 from mediavocab.text.iso import (
@@ -104,3 +107,25 @@ def test_normalize_country_rejects_3_letter():
     """ISO 3166-1 alpha-3 is not supported — only alpha-2."""
     with pytest.raises(ValueError):
         normalize_country("USA")     # alpha-3 form not recognised by name lookup
+
+
+@pytest.mark.parametrize("name, code", [
+    ("Greek", "el"), ("Malay", "ms"), ("Swahili", "sw"), ("Punjabi", "pa"),
+    ("Nepali", "ne"), ("Pashto", "ps"), ("Castilian", "es"), ("Flemish", "nl"),
+    ("Scottish Gaelic", "gd"), ("Kyrgyz", "ky"),
+])
+def test_iso_639_2_english_names(name, code):
+    assert normalize_language(name) == code
+
+
+def test_the_tables_that_feed_the_hashes_are_frozen():
+    """A change here moves stored IDs: increment NORMALISE_TITLE_VERSION."""
+    from mediavocab.text import _iso_data as d
+
+    def digest(*tables):
+        return hashlib.sha256(json.dumps([sorted(t.items()) for t in tables]).encode()).hexdigest()
+
+    assert digest(d.LANGUAGES_639_1, d.LANG_3_TO_1, d.LANGUAGE_NAME_TO_CODE) == (
+        "c808d658f30fbca4192baa80f7f9fd33c4c929ac4ae33dd2e6fba86c86a8b3b4")
+    assert digest(d.COUNTRIES_3166_1, d.COUNTRY_3_TO_2, d.COUNTRY_NAME_TO_CODE) == (
+        "2088a60d89902f97f803fb6c3cff5fa343c03e6d32cfd73606804017ac124288")
