@@ -323,7 +323,8 @@ def test_a_text_that_only_starts_with_an_official_name_is_closed(licence):
 
 
 SOFTWARE = ["GPL-3.0", "LGPL-2.1", "AGPL-3.0-only", "GPLv3", "GPL v2", "GPL-2.0 or later", "Apache-2.0",
-            "Apache License, Version 2.0", "BSD", "BSD-3-Clause", "BSD 3-Clause License", "MPL-2.0", "Unlicense",
+            "Apache License, Version 2.0", "BSD", "BSD-3-Clause", "BSD 3-Clause License", "BSD-2-Clause-Patent", "MPL-2.0", "Unlicense",
+            "Apache-2.0 WITH LLVM-exception", "GPL-2.0-only WITH Classpath-exception-2.0",
             "MIT", "MIT License", "ISC"]
 
 
@@ -344,7 +345,7 @@ def test_and_in_capitals_is_the_operator_also_after_a_notice():
 
 
 @pytest.mark.parametrize("licence", [
-    "GPL-2.0 and later", "GPL v2 and any later version", "GPL-2.0 or any later version", "LGPL-2.1 AND LATER",
+    "GPL-2.0 and later", "GPL v2 and any later version", "GPL-2.0 or any later version", "LGPL-2.1 AND LATER", "GPL-2.0 and newer",
     "Apache 2.0, for commercial and non-commercial use", "Apache-2.0 for commercial and non-commercial use",
     "GPL-3.0 for private and commercial use", "Apache-2.0 © Smith and Jones", "Apache-2.0, see LICENSE and NOTICE",
     "MIT © Smith and Jones", "Apache-2.0 AND MIT", "GPL-3.0 AND Apache-2.0 AND BSD-3-Clause",
