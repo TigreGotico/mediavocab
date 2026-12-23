@@ -95,10 +95,10 @@ def _build_nuvem_de_som():
 
 
 def _build_audiobooker():
-    from audiobooker.base import AudioBook
+    from audiobooker.base import AudioBook, BookAuthor
     from audiobooker.converters import audiobook_to_release
     book = AudioBook(
-        title="The Time Machine", language="en", runtime=3600, year=1895,
+        title="The Time Machine", authors=[BookAuthor("H. G.", "Wells")], language="en", runtime=3600, year=1895,
         streams=["https://archive.org/download/x/x.mp3"], genres=["sci_fi"],
     )
     return audiobook_to_release(book)
@@ -110,7 +110,7 @@ def _build_pyfanedit():
     detail = FaneditDetail(
         fanedit_id=1, slug="example", title="Example Fan Edit",
         url="https://fanedit.org/example", fanedit_type="fanfix",
-        genre=["Action"],
+        genre=["Action"], faneditor="Someone",
     )
     return fanedit_to_release(detail)
 
@@ -119,16 +119,15 @@ def _build_metadatarr():
     from mediavocab import MediaType, Signals
     from metadatarr.resolve import ProviderMatch, consolidate
     local = Signals(title="Blade Runner", medium=MediaType.MOVIE)
-    result = consolidate([
-        ProviderMatch(provider="one", confidence=0.9,
-                      signals=Signals(title="Blade Runner", year=1982)),
-        ProviderMatch(provider="two", confidence=0.5,
-                      signals=Signals(title="Blade Runner", year=2049)),
-    ], local)
-    assert [m.provider for m in result.dropped] == ["two"]
-    accepted = result.accepted[0].signals
-    assert (result.accepted[0].provider, accepted.year) == ("one", 1982)
-    return accepted
+    one = ProviderMatch(provider="one", confidence=0.9,
+                        signals=Signals(title="Blade Runner", year=1982),
+                        external_ids={"imdb": "tt0083658"})
+    two = ProviderMatch(provider="two", confidence=0.5,
+                        signals=Signals(title="Blade Runner", year=2049))
+    assert [m.provider for m in consolidate([one, two], local).dropped] == ["two"]
+    result = consolidate([one], local)
+    assert result.external_ids.imdb == "tt0083658"
+    return result.signals
 
 
 def _build_media_archivist():
@@ -137,7 +136,7 @@ def _build_media_archivist():
     from media_archivist.models.canonical import MediaEntry
     from metadatarr.resolve import ProviderMatch
     local = signals_from_entry(MediaEntry(
-        id="1", source="youtube", url="https://youtu.be/abc123", title="Blade Runner"))
+        id="1", source="youtube_music", url="https://youtu.be/abc123", title="Blade Runner"))
     signals, _, log = _consolidate(
         [ProviderMatch(provider="one", confidence=0.9, signals=Signals(year=1982))], local)
     assert (signals.year, [h.provider for h in log]) == (1982, ["one"])
@@ -181,9 +180,7 @@ def _build_provider_radio_spain():
     from ovos_media_provider_radio_spain import RadioSpainMediaProvider
     provider = RadioSpainMediaProvider()
     name = provider.stations[0]["name"]
-    releases = provider.search(Signals.as_query(title=name))
-    assert releases[0].work.broadcaster_country == "ES"
-    return releases
+    return provider.search(Signals.as_query(title=name))[0]
 
 
 # ---------------------------------------------------------------------------

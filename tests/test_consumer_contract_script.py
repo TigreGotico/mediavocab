@@ -1,11 +1,31 @@
-"""``scripts/consumer_contract.py`` names each consumer pin that shuts this checkout out."""
+"""``scripts/consumer_contract.py``: the pin table, and proof that its tests can fail.
+
+The proof needs the venv that the script makes, and runs the contract tests
+once for each change::
+
+    CONTRACT_VENV=build/consumer-venv pytest tests/test_consumer_contract_script.py -s
+"""
+import os
+import re
 import runpy
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "consumer_contract.py"
-pin_status = runpy.run_path(str(SCRIPT))["pin_status"]
+ROOT = Path(__file__).resolve().parents[1]
+pin_status = runpy.run_path(str(ROOT / "scripts" / "consumer_contract.py"))["pin_status"]
+
+# change: (files under mediavocab/, pattern, replacement)
+CHANGES = {
+    "none": ("*.py", "$^", ""),
+    "renamed field Release.stream_mode": ("**/*.py", r"\bstream_mode\b", "stream_mode_2"),
+    "renamed field Work.external_ids": ("models/work.py", r"\bexternal_ids:", "external_ids_2:"),
+    "removed name compare_signals": ("**/*.py", r"\bcompare_signals\b", "compare_signals_2"),
+    "changed enum value MediaType.MOVIE": ("taxonomy/media_type.py", 'MOVIE = "movie"', 'MOVIE = "film"'),
+    "changed default Release.stream_mode": ("models/work.py", r"= StreamMode\.ON_DEMAND", "= StreamMode.LIVE"),
+}
 
 
 @pytest.mark.parametrize("requirement,expected", [
@@ -19,3 +39,25 @@ pin_status = runpy.run_path(str(SCRIPT))["pin_status"]
 ])
 def test_pin_status(requirement, expected):
     assert pin_status(requirement, "2.0.1a3") == expected
+
+
+@pytest.mark.skipif("CONTRACT_VENV" not in os.environ, reason="needs the consumer venv")
+@pytest.mark.parametrize("change", CHANGES)
+def test_contract_turns_red(change, tmp_path):
+    shutil.copytree(ROOT / "mediavocab", tmp_path / "mediavocab")
+    shutil.copytree(ROOT / "tests" / "contract", tmp_path / "contract")
+    files, pattern, replacement = CHANGES[change]
+    hits = 0
+    for file in (tmp_path / "mediavocab").glob(files):
+        text, count = re.subn(pattern, replacement, file.read_text(encoding="utf-8"))
+        file.write_text(text, encoding="utf-8")
+        hits += count
+    assert hits or change == "none"
+    python = Path(os.environ["CONTRACT_VENV"]).resolve() / "bin" / "python"
+    env = {**os.environ, "HOME": str(tmp_path), "CONTRACT_STRICT": "1"}
+    env.update({f"XDG_{d}_HOME": str(tmp_path / d.lower())
+                for d in ("CONFIG", "DATA", "CACHE", "STATE")})
+    run = subprocess.run([str(python), "-m", "pytest", "contract", "-q", "-p", "no:cacheprovider"],
+                         cwd=tmp_path, env=env, capture_output=True, text=True, timeout=200)
+    print(f"| {change} | {run.stdout.strip().splitlines()[-1]} |")
+    assert run.returncode == (0 if change == "none" else 1), run.stdout[-3000:]
