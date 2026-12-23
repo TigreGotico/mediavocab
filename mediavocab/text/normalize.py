@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from difflib import SequenceMatcher
+from functools import lru_cache
 from typing import List, Tuple
 
 
@@ -22,15 +23,14 @@ from typing import List, Tuple
 #: alter existing work_hash values.
 NORMALISE_TITLE_VERSION: int = 2
 
-# A credit opens with a bracket, or follows other text. A title that starts
-# with the bare word ("Ft. Worth Blues") holds no credit.
-_FEAT_RE = re.compile(
-    r"(?:[\(\[]\s*|(?!^)(?<!\w))(?:feat\.?|ft\.?|featuring)\s+[^\)\]]*[\)\]]?",
-    flags=re.IGNORECASE,
-)
+_CREDIT_WORD_RE = re.compile(r"(?:feat\.?|ft\.?|featuring)\s+")
+_CREDIT_REST_RE = re.compile(r"[^\)\]]*[\)\]]?")
+# Outside brackets, the word after one of these names a place or a thing.
+_NO_CREDIT_AFTER_RE = re.compile(r"\b(?:at|from|of|near|the|a|little)\s+\Z")
 _BRACKETED_RE = re.compile(r"[\(\[\{][^\)\]\}]*[\)\]\}]")
 _NON_WORD_RE = re.compile(r"[^\w\s]", flags=re.UNICODE)
 _WS_RE = re.compile(r"\s+")
+_VARIATION_SELECTORS = dict.fromkeys([*range(0xFE00, 0xFE10), *range(0xE0100, 0xE01F0)])
 
 # Scripts whose combining marks are accents or optional points. In all other
 # scripts a mark is part of the spelling (Hindi vowels, Japanese voicing).
@@ -56,23 +56,79 @@ def strip_diacritics(text: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
+def _is_credit(text: str, word: re.Match) -> bool:
+    """True if a credit word with no bracket before it opens a credit."""
+    start = word.start()
+    before = start - 1
+    while before >= 0 and unicodedata.category(text[before])[0] == "M":
+        before -= 1
+    if before < 0:  # the title starts with the word: "Ft. Worth Blues"
+        return False
+    char = text[before]
+    if char.isdigit() or (char.isalpha()
+                          and unicodedata.name(char, "").startswith("LATIN")):
+        return False  # the end of a Latin word: "Left", "Gesch\u00e4ft"
+    if _NO_CREDIT_AFTER_RE.search(text, 0, start):
+        return False
+    # "12 ft" is a length.
+    return not (word[0].startswith("ft") and text[:start].rstrip()[-1:].isdigit())
+
+
+def _drop_credits(text: str) -> str:
+    """Remove each featured-artist credit from lower-case `text`."""
+    if "ft" not in text and "feat" not in text:
+        return text
+    kept, end = [], 0
+    for word in _CREDIT_WORD_RE.finditer(text):
+        start = word.start()
+        if start < end:
+            continue
+        head = text[:start].rstrip()
+        if head.endswith(("(", "[")):
+            start = len(head) - 1
+        elif not _is_credit(text, word):
+            continue
+        kept.append(text[end:start])
+        end = _CREDIT_REST_RE.match(text, word.end()).end()
+    kept.append(text[end:])
+    return " ".join(kept)
+
+
+@lru_cache(maxsize=4096)
+def _owns_marks(char: str) -> bool:
+    """True for a letter whose combining marks are part of the spelling."""
+    return (unicodedata.category(char)[0] == "L"
+            and not unicodedata.name(char, "").startswith(_OPTIONAL_MARK_SCRIPTS))
+
+
+@lru_cache(maxsize=4096)
+def _mark_kind(char: str) -> Tuple[bool, str, str]:
+    """(is a combining mark, its replacement after a letter that owns marks,
+    its replacement in other places)."""
+    dropped = "" if unicodedata.combining(char) else " "
+    selector = ord(char) in _VARIATION_SELECTORS
+    return (unicodedata.category(char)[0] == "M",
+            dropped if selector else char, dropped)
+
+
+def _fold_non_word(match: re.Match) -> str:
+    """The replacement for one character that is not a letter, digit or space."""
+    char = match[0]
+    mark, kept, dropped = _mark_kind(char)
+    if not mark:
+        return " "
+    text, base = match.string, match.start() - 1
+    while base >= 0 and _mark_kind(text[base])[0]:
+        base -= 1
+    return kept if base >= 0 and _owns_marks(text[base]) else dropped
+
+
 def _fold_marks_and_punctuation(text: str) -> str:
     """Drop optional marks, blank non-word characters, collapse whitespace.
     `text` is NFKD-decomposed."""
-    out = []
-    keeps_marks = False  # the last base character is a letter that owns its marks
-    for char in text:
-        category = unicodedata.category(char)
-        if category[0] == "M":
-            if keeps_marks and "VARIATION SELECTOR" not in unicodedata.name(char, ""):
-                out.append(char)
-            elif not unicodedata.combining(char):
-                out.append(" ")
-            continue
-        keeps_marks = category[0] == "L" and not unicodedata.name(
-            char, "").startswith(_OPTIONAL_MARK_SCRIPTS)
-        out.append(" " if _NON_WORD_RE.match(char) else char)
-    return _WS_RE.sub(" ", "".join(out)).strip()
+    # ASCII holds no marks, and a plain replacement is faster.
+    replacement = " " if text.isascii() else _fold_non_word
+    return " ".join(_NON_WORD_RE.sub(replacement, text).split())
 
 
 def normalize(text: str) -> str:
@@ -81,11 +137,18 @@ def normalize(text: str) -> str:
     A text with visible characters never gives an empty output."""
     if not text:
         return ""
-    s = unicodedata.normalize("NFKD", text).lower().strip()
-    stripped = _BRACKETED_RE.sub(" ", _FEAT_RE.sub(" ", s))
-    return (_fold_marks_and_punctuation(stripped)
-            or _fold_marks_and_punctuation(s)
-            or _WS_RE.sub(" ", s).strip())
+    s = text if text.isascii() else unicodedata.normalize("NFKD", text)
+    s = s.lower().strip()
+    stripped = _drop_credits(s)
+    if "(" in stripped or "[" in stripped or "{" in stripped:
+        stripped = _BRACKETED_RE.sub(" ", stripped)
+    result = _fold_marks_and_punctuation(stripped)
+    # "[REC] 2" must not become "2", the same as "[REC]" must not become "".
+    if not result or (s.startswith(("(", "[", "{"))
+                      and result.replace(" ", "").isdigit()):
+        result = (_fold_marks_and_punctuation(s)
+                  or " ".join(s.translate(_VARIATION_SELECTORS).split()))
+    return result
 
 
 def fuzzy_ratio(a: str, b: str) -> float:

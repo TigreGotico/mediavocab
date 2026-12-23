@@ -56,6 +56,7 @@ from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.compare import (
     TITLE_MIN as _TITLE_MIN,
     ARTIST_MIN as _ARTIST_MIN,
+    _language_key,
     YEAR_WINDOW as _YEAR_WINDOW,
     RUNTIME_TOLERANCE_S as _RUNTIME_TOLERANCE_BY_TYPE,
 )
@@ -344,7 +345,7 @@ def signal_hash(s: Signals) -> str:
         (s.country or "").upper(),
         f"{round(s.runtime):d}" if s.runtime is not None else "",
         s.medium.value if s.medium else "",
-        (s.language or "").lower(),
+        _language_key(s.language),
         f"S{s.season}" if s.season is not None else "",
         f"E{s.episode}" if s.episode is not None else "",
         s.variant_kind.value if s.variant_kind else "",
@@ -353,4 +354,7 @@ def signal_hash(s: Signals) -> str:
         (s.source_format or "").lower(),
         (s.fanedit_subtype or "").lower(),
     ]
+    # Added only when set, so a primary work has one hash with or without it.
+    if s.content_form and s.content_form != ContentForm.PRIMARY:
+        parts.append(s.content_form.value)
     return hashlib.sha1("|".join(parts).encode("utf-8")).hexdigest()

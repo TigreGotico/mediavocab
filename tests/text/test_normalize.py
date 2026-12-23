@@ -116,6 +116,7 @@ def test_normalize_strips_feat_at_end():
     ("Song [featuring Someone]", "song"),
     ("(feat. Someone) Song", "song"),
     ("Ft. Worth Blues", "ft worth blues"),
+    ("Ft. Worth [Live] Sessions!", "ft worth sessions"),
     ("  Featuring Norah Jones", "featuring norah jones"),
 ])
 def test_featured_artist_words_are_whole_words(title, expected):

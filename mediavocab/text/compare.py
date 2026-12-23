@@ -17,7 +17,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from mediavocab.taxonomy import MediaType, PIPELINE_SENTINELS, ReleaseStatus
 from mediavocab.models.work import Work, Release
 from mediavocab.models.conflict import Conflict
-from mediavocab.text.normalize import normalize, fuzzy_ratio, token_sort_ratio
+from mediavocab.text.normalize import (
+    fuzzy_ratio, normalise_language, normalize, token_sort_ratio,
+)
 
 
 class IdentityConflict(ValueError):
@@ -594,6 +596,15 @@ def merge_releases(*releases: Release,
     return base
 
 
+def _language_key(value: Optional[str]) -> str:
+    """The language as a hash input: ISO 639-1 for a known code or name, and
+    the lower-case text for all other values (a regional tag such as "pt-BR")."""
+    try:
+        return normalise_language(value)
+    except ValueError:
+        return value.lower()
+
+
 # Order is part of the stable hash contract (§6.3).
 _WORK_HASH_FIELDS = (
     "title",           # normalise_title
@@ -633,7 +644,7 @@ def work_hash(w: Work) -> str:
         elif f == "country_slot":
             v = country_slot(w).upper()
         elif f == "language":
-            v = (w.language or "").lower()
+            v = _language_key(w.language)
         elif f == "runtime":
             v = _round_runtime(w.runtime, w.media_type)
         elif f == "series_title":
@@ -681,7 +692,7 @@ def release_hash(r: Release) -> str:
         if f == "region":
             v = (v or "").upper()
         elif f == "audio_language":
-            v = (v or "").lower()
+            v = _language_key(v)
         elif f == "codec":
             v = _codec(v)
         elif f == "container":

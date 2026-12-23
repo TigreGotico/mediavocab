@@ -1989,16 +1989,24 @@ def normalize(text: str) -> str:
     """Full pipeline:
        1. NFKD decomposition
        2. lowercase, strip surrounding whitespace
-       3. remove featured-artist credits: (feat|ft|featuring) ... as whole
-          words, after an opening bracket or after other text
+       3. remove featured-artist credits: (feat|ft|featuring) ..., to the next
+          closing bracket or to the end. After an opening bracket the word is
+          always a credit. In other places it is a credit only if all of these
+          are true:
+            - other text comes before the word
+            - the character before it, without its combining marks, is not a
+              Latin letter or a digit
+            - the word before it is not at, from, of, near, the, a or little
+            - for "ft": no number comes before it
        4. remove parenthetical and bracketed suffixes
        5. drop the combining marks of Latin, Greek, Cyrillic, Arabic and
           Hebrew; keep the marks that follow a letter of any other script
        6. collapse other non-word characters to spaces
        7. strip and collapse internal whitespace
-    If steps 3 to 7 give an empty string, the output is steps 5 to 7 without
-    steps 3 and 4. If that is also empty (a title of punctuation only), the
-    output is the text of step 2 with its whitespace collapsed.
+    If steps 3 to 7 give an empty string, or give only numbers for a text that
+    starts with a bracket, the output is steps 5 to 7 without steps 3 and 4.
+    If that is also empty (a title of signs only), the output is the text of
+    step 2 without variation selectors, with its whitespace collapsed.
     Suitable for fuzzy comparison."""
 
 def fuzzy_ratio(a: str, b: str) -> float:
@@ -2109,7 +2117,8 @@ def work_hash(w: Work) -> str:
     `mediavocab.text.normalize`) pins the normalisation pipeline, and its
     value is 2. Any semantic change to `normalise_title()` increments this
     constant and constitutes a breaking change requiring a major version bump.
-    A major-version change uses a new symbol (`work_hash_v2`)."""
+    The function keeps its name across major versions, and
+    `NORMALISE_TITLE_VERSION` gives the version of its output."""
 ```
 
 ### 6.4 `release_hash`

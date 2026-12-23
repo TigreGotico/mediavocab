@@ -33,13 +33,17 @@ Removing or renaming any frozen thing fails the suite. Adding is always allowed
 
 `NORMALISE_TITLE_VERSION` is 2 (specification §6.1). A stored `work_hash`,
 `release_hash` or `signal_hash` is comparable only with a hash of the same
-version. Version 1 and version 2 give different hashes when a `title`,
-`series_title`, `edition`, `source_format` or `Signals.artist`:
+version. Version 1 and version 2 give different hashes when:
 
-- holds "ft", "feat" or "featuring" at the end of a word or at its start;
-- consists only of bracketed text or punctuation;
-- holds combining marks in a script other than Latin, Greek, Cyrillic, Arabic
-  or Hebrew.
+- a `title`, `series_title`, `edition`, `source_format` or `Signals.artist`
+  holds "ft", "feat" or "featuring" that version 2 reads as part of the title;
+- one of these texts consists only of bracketed text or signs, or starts with
+  a bracket and keeps only a number without it;
+- one of these texts holds combining marks in a script other than Latin,
+  Greek, Cyrillic, Arabic or Hebrew;
+- a `language` or `audio_language` is a known three-letter code or English
+  name ("eng", "English"), which hashes as the two-letter code;
+- `Signals.content_form` is set and is not `primary`.
 
 `Work.from_signals()` copies `content_form`, which is a `work_hash` input. A
 consumer that stores hashes must compute them again from the source fields.
