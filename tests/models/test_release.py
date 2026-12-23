@@ -28,13 +28,47 @@ def test_radio_release_continuous():
     assert r.stream_mode == StreamMode.CONTINUOUS
 
 
-def test_availability_windows_overlap_across_time_zones_is_rejected():
+def _windows(*pairs):
+    return Release(
+        work=Work(title="A", media_type=MediaType.MOVIE),
+        availability_windows=[AvailabilityWindow(start=s, end=e) for s, e in pairs],
+    ).availability_windows
+
+
+@pytest.mark.parametrize("pairs", [
     # 12:30+02:00 is 10:30 UTC, inside the 10:00-11:00 UTC window.
-    with pytest.raises(ValueError, match="overlap"):
-        Release(work=Work(title="A", media_type=MediaType.MOVIE), availability_windows=[
-            AvailabilityWindow(start="2025-01-01T10:00:00+00:00", end="2025-01-01T11:00:00+00:00"),
-            AvailabilityWindow(start="2025-01-01T12:30:00+02:00", end="2025-01-01T13:00:00+02:00"),
-        ])
+    [("2025-01-01T10:00:00+00:00", "2025-01-01T11:00:00+00:00"),
+     ("2025-01-01T12:30:00+02:00", "2025-01-01T13:00:00+02:00")],
+    # A time with a zone beside one without.
+    [("2025-01-01T10:00:00-05:00", "2025-01-01T11:00:00-05:00"),
+     ("2025-01-01T12:00:00", "2025-01-01T17:00:00")],
+    # "00.5" sorts before "00Z" as text, and is later.
+    [("2025-01-01T10:00:00Z", "2025-01-01T11:00:00.5Z"),
+     ("2025-01-01T11:00:00Z", "2025-01-01T12:00:00Z")],
+    # The open-ended window is last as text and first in time.
+    [("2025-01-01T10:00:00Z", "2025-01-01T11:00:00Z"),
+     ("2025-01-01T11:30:00+02:00", None)],
+])
+def test_windows_that_overlap_only_in_real_time_load_with_a_warning(pairs):
+    with pytest.warns(UserWarning, match="availability_window"):
+        kept = _windows(*pairs)
+    assert [(w.start, w.end) for w in kept] == pairs
+
+
+@pytest.mark.parametrize("pairs, message", [
+    ([("2025-01-01", "2025-03-01"), ("2025-02-01", "2025-04-01")], "overlap"),
+    ([("2025-01-01T10:00:00Z", "2025-01-01T12:00:00Z"),
+      ("2025-01-01T11:00:00Z", "2025-01-01T13:00:00Z")], "overlap"),
+    ([("2025-01-01", None), ("2025-02-01", "2025-03-01")], "must be the last"),
+])
+def test_windows_that_overlap_as_written_are_rejected(pairs, message):
+    with pytest.raises(ValueError, match=message):
+        _windows(*pairs)
+
+
+def test_separate_windows_give_no_warning(recwarn):
+    _windows(("2025-01-01", "2025-02-01"), ("2025-02-01", None))
+    assert not recwarn.list
 
 
 def test_availability_windows_adjacent_across_time_zones_are_accepted():

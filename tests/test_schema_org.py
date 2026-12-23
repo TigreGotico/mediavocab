@@ -128,3 +128,26 @@ def test_short_film_is_a_movie():
 def test_tmdb_link(media_type, ids, url):
     w = Work(title="X", media_type=media_type, external_ids=ids)
     assert work_to_schema_org(w)["sameAs"] == url
+
+
+@pytest.mark.parametrize("licence, exported", [
+    ("MIT", "https://spdx.org/licenses/MIT.html"),
+    ("mit license", "https://spdx.org/licenses/MIT.html"),
+    ("GPLv3", "https://spdx.org/licenses/GPL-3.0.html"),
+    ("GPL-3.0-only", "https://spdx.org/licenses/GPL-3.0-only.html"),
+    ("GPLv2 or later", "https://spdx.org/licenses/GPL-2.0-or-later.html"),
+    ("Apache 2.0", "https://spdx.org/licenses/Apache-2.0.html"),
+    ("Apache License, Version 2.0", "https://spdx.org/licenses/Apache-2.0.html"),
+    ("BSD 3-Clause", "https://spdx.org/licenses/BSD-3-Clause.html"),
+    ("Unlicense", "https://spdx.org/licenses/Unlicense.html"),
+    # The version or the variant is not known.
+    ("BSD", "BSD"),
+    ("LGPLv2", "LGPLv2"),
+    ("MIT OR Apache-2.0", "MIT OR Apache-2.0"),
+    ("GPL-3.0 with a custom exception", "GPL-3.0 with a custom exception"),
+    ("CC BY 4.0, no commercial use", "CC BY 4.0, no commercial use"),
+    ("Mitchell Records 2020", "Mitchell Records 2020"),
+])
+def test_licence_export(licence, exported):
+    r = Release(work=_movie(), license=licence)
+    assert release_to_schema_org(r)["license"] == exported

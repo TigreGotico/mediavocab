@@ -164,3 +164,67 @@ def test_cc_terms_and_link(licence, url, commercial, derivatives, share_alike):
     lic = License.from_spdx(licence)
     assert (lic.url, lic.commercial, lic.derivatives, lic.share_alike) == (
         url, commercial, derivatives, share_alike)
+
+
+@pytest.mark.parametrize("text", [
+    "UNLICENSED", "Mit freundlicher Genehmigung des Verlags", "Mitchell Records 2020",
+    "Mitsubishi all rights reserved", "ISCHIA Film", "MIT-ish custom",
+    "MIT freundlicher Genehmigung", "Apache Records", "Apache 207", "BSD Film GmbH",
+])
+def test_a_word_that_only_starts_like_a_licence_is_closed(text):
+    lic = License.from_spdx(text)
+    assert is_open(text) is False
+    assert (lic.is_open(), lic.commercial, lic.derivatives, lic.name) == (
+        False, False, False, text)
+
+
+@pytest.mark.parametrize("licence", [
+    "MIT", "mit", "MIT License", "MIT-License", "MIT Licence", "MIT-0", "MIT-CMU",
+    "MIT/X11", "MIT OR Apache-2.0", "MIT/Apache-2.0", "ISC", "ISC License",
+    "Unlicense", "UNLICENSE", "Apache License 2.0", "Apache License, Version 2.0",
+    "BSD 3-Clause", "BSD License", "GPL v2", "GPL-3.0-or-later", "MPL 2.0",
+])
+def test_software_licence_spellings_are_open(licence):
+    lic = License.from_spdx(licence)
+    assert is_open(licence) is True
+    assert (lic.is_open(), lic.commercial, lic.derivatives) == (True, True, True)
+
+
+# Terms: (commercial, derivatives, share_alike).
+@pytest.mark.parametrize("licence, path, terms", [
+    ("Creative Commons Attribution 3.0 France", "by/3.0/fr", (True, True, False)),
+    ("Creative Commons Attribution 3.0 Netherlands", "by/3.0/nl", (True, True, False)),
+    ("Creative Commons Attribution 3.0 Poland", "by/3.0/pl", (True, True, False)),
+    ("Creative Commons Attribution 3.0 New Zealand", "by/3.0/nz", (True, True, False)),
+    ("Creative Commons Attribution 2.0 England and Wales", "by/2.0/uk", (True, True, False)),
+    ("Creative Commons Attribution-NonCommercial-ShareAlike 2.0 UK: England & Wales",
+     "by-nc-sa/2.0/uk", (False, True, True)),
+    ("CC BY 3.0 USA", "by/3.0/us", (True, True, False)),
+    ("CC BY-NC 3.0 United States", "by-nc/3.0/us", (False, True, False)),
+    ("CC BY-SA 3.0 Unported", "by-sa/3.0", (True, True, True)),
+    ("CC BY-ND 3.0 IGO", "by-nd/3.0/igo", (True, False, False)),
+    ("CC-BY-SA-3.0,2.5,2.0,1.0", "by-sa/3.0", (True, True, True)),
+    ("Creative Commons Attribution 4.0 International License", "by/4.0", (True, True, False)),
+    ("Creative Commons Attribution 4.0 International (CC BY 4.0)", "by/4.0", (True, True, False)),
+    ("Creative Commons Attribution license (reuse allowed)", "by/4.0", (True, True, False)),
+])
+def test_a_country_or_version_adds_no_cc_term(licence, path, terms):
+    lic = License.from_spdx(licence)
+    assert lic.url == f"https://creativecommons.org/licenses/{path}/"
+    assert (lic.commercial, lic.derivatives, lic.share_alike) == terms
+    assert lic.is_open() is True
+
+
+@pytest.mark.parametrize("licence, share_alike", [
+    ("CC BY 4.0, no commercial use", False),
+    ("CC-BY-4.0, no commercial use", False),
+    ("CC BY 4.0 except the images", False),
+    ("CC BY 4.0 / CC BY-NC 4.0", False),
+    ("Creative Commons Attribution 4.0 International (CC BY-NC 4.0)", False),
+    ("CC-BY-SA-4.0 with extra conditions", True),
+])
+def test_other_text_after_a_cc_licence_permits_nothing_more(licence, share_alike):
+    lic = License.from_spdx(licence)
+    assert (lic.commercial, lic.derivatives, lic.attribution) == (False, False, True)
+    assert lic.share_alike is share_alike
+    assert (lic.identifier, lic.name, lic.url) == (licence, licence, "")
