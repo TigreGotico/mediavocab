@@ -345,6 +345,17 @@ def test_and_in_capitals_is_the_operator_also_after_a_notice():
 
 
 @pytest.mark.parametrize("licence", [
+    "GPL-3.0 and commercial use prohibited", "GPL-3.0 AND commercial use prohibited",
+    "GPL-3.0 AND later proprietary", "Apache-2.0 AND later proprietary", "GPL-2.0 and any later version prohibited",
+    "MIT AND GPL-3.0 AND commercial use prohibited", "GPL-2.0 AND later AND proprietary",
+    "BSD-Source-Code and proprietary", "MPL-2.0-no-copyleft-exception and proprietary"])
+def test_a_condition_after_and_is_closed(licence):
+    lic = License.from_spdx(licence)
+    assert (is_open(licence), lic.is_open(), lic.commercial, lic.derivatives) == (False, False, False, False)
+
+
+@pytest.mark.parametrize("licence", [
+    "GPL-3.0 and any later version", "GPL-2.0 and later.", "GPL-2.0 AND LATER AND MIT", "GPL-2.0 and up OR MIT",
     "GPL-2.0 and later", "GPL v2 and any later version", "GPL-2.0 or any later version", "LGPL-2.1 AND LATER", "GPL-2.0 and newer",
     "Apache 2.0, for commercial and non-commercial use", "Apache-2.0 for commercial and non-commercial use",
     "GPL-3.0 for private and commercial use", "Apache-2.0 © Smith and Jones", "Apache-2.0, see LICENSE and NOTICE",
