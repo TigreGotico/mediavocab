@@ -240,10 +240,10 @@ def test_other_text_after_a_cc_licence_permits_nothing_more(licence, share_alike
 
 
 @pytest.mark.parametrize("licence, terms", [
-    ("CC BY 4.0 © 2020 Jane Doe", (True, True, False)),
+    ("CC BY 4.0 © 2020", (True, True, False)),
     ("CC BY 4.0 ©", (True, True, False)),
-    ("CC-BY-4.0 (c) 2020 X", (True, True, False)),
-    ("CC BY-NC 4.0, Copyright (c) 2019-2021 Mary Jane Doe, Inc.", (False, True, False)),
+    ("CC-BY-4.0 (c) 2019, 2020", (True, True, False)),
+    ("CC BY-NC 4.0, Copyright (c) 2019-2021.", (False, True, False)),
     ("CC-BY-SA-4.0 OR MIT", (True, True, True)),
     ("CC-BY-4.0 AND CC-BY-NC-4.0", (False, True, False)),
     ("MIT AND CC-BY-NC-SA-4.0", (False, True, True)),
@@ -265,12 +265,94 @@ def test_a_notice_or_a_second_licence_after_a_cc_licence(licence, terms):
     "CC-BY-4.0, Copyright 2020 Jane Doe, CC BY-NC", "CC-BY-4.0 © 2020 Jane Doe, Images Excluded",
     "CC-BY-4.0 © 2020 Jane Doe Research Purposes", "CC-BY-4.0 © 2020 All Rights Reserved",
     "CC-BY-4.0 © 2020 Jane NonCommercial", "CC-BY-4.0 © 2020 Nur Privat",
-    # A name without a year has the shape of a condition.
-    "CC-BY-4.0 © Jane Doe",
+    # A name has the shape of a condition.
+    "CC-BY-4.0 © Jane Doe", "CC BY 4.0 © 2020 Jane Doe", "CC-BY-4.0 (c) 2020 X",
+    "CC BY-NC 4.0, Copyright (c) 2019-2021 Mary Jane Doe, Inc.",
 ])
 def test_a_condition_in_the_notice_permits_nothing(licence):
     lic = License.from_spdx(licence)
     assert (lic.commercial, lic.derivatives, lic.name) == (False, False, licence)
+
+
+# Each has one to three words, as a name has.
+RESTRICTIONS = """
+All Rights Reserved|Personal Use Only|Evaluation Copy|Internal Use|Trial Version|Not For Resale|Sample Only|Educational Use
+Todos Derechos Reservados|Uso Privado|Uso Personal|Sin Ánimo Lucro|Prohibida Su Reproducción|Solo Uso Educativo
+Todos Direitos Reservados|Uso Pessoal|Uso Não Comercial|Proibida A Reprodução|Venda Proibida
+Tous Droits Réservés|Usage Privé|Usage Non Commercial|Reproduction Interdite|Utilisation Personnelle|Vente Interdite
+Nicht Kommerziell|Alle Rechte Vorbehalten|Nur Privat|Keine Bearbeitung|Privater Gebrauch|Vervielfältigung Verboten|Unverkäuflich
+Tutti Diritti Riservati|Uso Privato|Vietata La Riproduzione|Uso Non Commerciale|Vietata La Vendita
+Alle Rechten Voorbehouden|Niet Commercieel|Alleen Privégebruik|Geen Bewerkingen|Verboden Te Kopiëren
+Wszelkie Prawa Zastrzeżone|Użytek Prywatny|Tylko Niekomercyjnie|Zakaz Kopiowania|Zakaz Sprzedaży
+Alla Rättigheter Förbehållna|Privat Bruk|Ej Kommersiellt|Kopiering Förbjuden|Endast Privat Bruk
+Alle Rettigheder Forbeholdt|Ikke Kommerciel|Kun Privat Brug|Kopiering Forbudt
+Kaikki Oikeudet Pidätetään|Ei Kaupalliseen Käyttöön|Yksityiskäyttöön|Kopiointi Kielletty
+Všechna Práva Vyhrazena|Nekomerční Použití|Pouze Osobní Užití|Kopírování Zakázáno
+Tüm Hakları Saklıdır|Ticari Olmayan Kullanım|Kişisel Kullanım|Kopyalanması Yasaktır
+Все Права Защищены|Некоммерческое Использование|Личное Использование|Копирование Запрещено|Только Для Ознакомления
+Tots Drets Reservats|Ús Privat|Ús No Comercial|Prohibida La Reproducció|Venda Prohibida
+""".strip().replace("\n", "|").split("|")
+
+
+def test_the_table_has_78_restrictions():
+    assert len(set(RESTRICTIONS)) == len(RESTRICTIONS) == 78
+
+
+@pytest.mark.parametrize("restriction", RESTRICTIONS)
+def test_a_restriction_after_the_copyright_sign_permits_nothing(restriction):
+    for text in (restriction, restriction.upper()):
+        for notice in ("©", "© 2020", "(c) 2019-2021", "Copyright 2020", ", Copyright (c) 2020,"):
+            licence = f"CC-BY-4.0 {notice} {text}"
+            lic = License.from_spdx(licence)
+            assert (lic.commercial, lic.derivatives, lic.name) == (False, False, licence)
+            assert lic.is_open() is True
+
+
+@pytest.mark.parametrize("licence", [
+    "MIT No Attribution", "MIT Expat", "MIT/Expat", "mit expat", "MIT Expat OR Apache-2.0", "MIT/Expat AND ISC"])
+def test_an_official_name_of_mit_is_open(licence):
+    lic = License.from_spdx(licence)
+    assert (is_open(licence), lic.is_open(), lic.commercial, lic.derivatives) == (True, True, True, True)
+
+
+@pytest.mark.parametrize("licence", [
+    "MIT No Attribution Required Records", "MIT Expatriate Films", "MIT No Commercial Attribution",
+    "MIT Expat with exceptions"])
+def test_a_text_that_only_starts_with_an_official_name_is_closed(licence):
+    assert (is_open(licence), License.from_spdx(licence).commercial) == (False, False)
+
+
+SOFTWARE = ["GPL-3.0", "LGPL-2.1", "AGPL-3.0-only", "GPLv3", "GPL v2", "GPL-2.0 or later", "Apache-2.0",
+            "Apache License, Version 2.0", "BSD", "BSD-3-Clause", "BSD 3-Clause License", "MPL-2.0", "Unlicense",
+            "MIT", "MIT License", "ISC"]
+
+
+@pytest.mark.parametrize("software", SOFTWARE)
+def test_and_with_an_unknown_or_closed_part_is_closed(software):
+    for part in ("proprietary", "all rights reserved", "(CC-BY-NC-4.0)", "Some-Unknown-9.9", "Commercial"):
+        for licence in (f"{software} AND {part}", f"{software} and {part}", f"{software} AND ISC AND {part}"):
+            lic = License.from_spdx(licence)
+            assert (is_open(licence), lic.is_open(), lic.commercial, lic.derivatives, lic.name, lic.url) == (
+                False, False, False, False, licence, "")
+            assert lic.share_alike is ("GPL" in software)
+
+
+def test_and_in_capitals_is_the_operator_also_after_a_notice():
+    for licence in ("Apache-2.0 © 2020 Jane AND proprietary", "GPL-3.0, see COPYING AND proprietary",
+                    "MIT © 2020 Jane AND proprietary", "GPL-2.0 or any later version AND proprietary"):
+        assert (is_open(licence), License.from_spdx(licence).commercial) == (False, False)
+
+
+@pytest.mark.parametrize("licence", [
+    "GPL-2.0 and later", "GPL v2 and any later version", "GPL-2.0 or any later version", "LGPL-2.1 AND LATER",
+    "Apache 2.0, for commercial and non-commercial use", "Apache-2.0 for commercial and non-commercial use",
+    "GPL-3.0 for private and commercial use", "Apache-2.0 © Smith and Jones", "Apache-2.0, see LICENSE and NOTICE",
+    "MIT © Smith and Jones", "Apache-2.0 AND MIT", "GPL-3.0 AND Apache-2.0 AND BSD-3-Clause",
+    "GPL-2.0-only WITH Classpath-exception-2.0 AND MIT", "GPL-3.0 OR proprietary",
+    "GPL-3.0 OR Apache-2.0 AND proprietary"])
+def test_an_and_that_adds_no_unknown_licence_stays_open(licence):
+    lic = License.from_spdx(licence)
+    assert (is_open(licence), lic.is_open(), lic.commercial, lic.derivatives) == (True, True, True, True)
 
 
 @pytest.mark.parametrize("licence, share_alike", [
@@ -309,7 +391,8 @@ def test_cc_link_exists(licence, url):
     "MIT" + " " * 50_000 + "x", "CC BY 4.0" + " " * 50_000 + "x", "CC BY 4.0" + ", " * 50_000 + "x",
     "CC BY 4.0" + "," * 50_000 + "x", "CC BY 4.0" + ",4.0" * 50_000 + "x", "MIT" + "\n\t" * 50_000 + "OR x",
     "CC BY 4.0 © 2020" + " Jane" * 50_000, "CC BY 4.0 ©" + " 2020" * 50_000,
-], ids=range(8))
+    "GPL-3.0" + " OR LATER" * 50_000 + " and x", "GPL" + " 2" * 50_000 + " and x", "GPL-3.0" + " AND x" * 5_000,
+], ids=range(11))
 def test_a_long_text_is_read_in_linear_time(licence):
     start = time.perf_counter()
     License.from_spdx(licence).is_open()
