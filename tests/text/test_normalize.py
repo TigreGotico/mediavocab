@@ -239,3 +239,22 @@ def test_normalize_time_grows_with_the_length_only(title):
     start = time.perf_counter()
     normalize(title)
     assert time.perf_counter() - start < 0.8
+
+
+@pytest.mark.parametrize("title, expected", [
+    # A decomposed accent is no word border: "María" does not end in "a".
+    ("María ft. X", "maria"),
+    ("Día ft. X", "dia"),
+    ("Todavía ft X", "todavia"),
+    ("Sofía feat X", "sofia"),
+    ("Bahía ft. X", "bahia"),
+    ("Ámbar of ft. X", "ambar of ft x"),
+    ("Song of A ft. X", "song of a ft x"),
+    ("A ft. X", "a ft x"),
+    # The bracket fallback drops the credit first.
+    ("(feat. X) [REC]", "rec"),
+    # A sign ends the letter that owns a mark.
+    ("か!\u0301", "か"),
+])
+def test_word_before_a_credit_in_decomposed_text(title, expected):
+    assert normalize(title) == expected

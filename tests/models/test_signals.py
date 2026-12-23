@@ -271,3 +271,30 @@ def test_a_former_country_keeps_its_hash(country):
     work = Work(title="Dune", media_type=MediaType.MOVIE, production_country=country)
     assert work_hash(work) == hashlib.sha256("\x1f".join(
         ["dune", "movie", "primary", "", country.upper()] + [""] * 8).encode()).hexdigest()
+
+
+@pytest.mark.parametrize("spelling, code", [
+    ("Turkey", "TR"), ("Turkiye", "TR"), ("Ivory Coast", "CI"), ("Cote d'Ivoire", "CI"),
+    ("Cape Verde", "CV"), ("Brunei", "BN"), ("Macau", "MO"), ("Palestine", "PS"),
+    ("Vatican City", "VA"), ("Micronesia", "FM"), ("Falkland Islands", "FK"),
+    ("Bosnia", "BA"), ("Bosnia & Herzegovina", "BA"), ("Trinidad & Tobago", "TT"),
+    ("The Netherlands", "NL"), ("Holland", "NL"), ("The Bahamas", "BS"),
+    ("The Gambia", "GM"), ("The Philippines", "PH"), ("St. Lucia", "LC"),
+    ("St Kitts & Nevis", "KN"), ("Reunion", "RE"), ("Curacao", "CW"), ("U.S.", "US"),
+    ("U.S.A.", "US"), ("U.K.", "GB"), ("DR Congo", "CD"),
+    ("Democratic Republic of the Congo", "CD"), ("Republic of Ireland", "IE"),
+    ("Macedonia", "MK"), ("Swaziland", "SZ"), ("Burma", "MM"), ("East Timor", "TL"),
+])
+def test_one_hash_for_an_everyday_country_name(spelling, code):
+    from mediavocab import Signals, signal_hash
+    assert signal_hash(Signals(country=spelling)) == signal_hash(Signals(country=code))
+
+
+@pytest.mark.parametrize("name", [
+    "England", "Scotland", "Wales", "Northern Ireland", "Korea", "Europe", "Worldwide",
+])
+def test_a_name_that_is_no_country_keeps_its_hash(name):
+    from mediavocab import Signals, signal_hash
+    # 14 parts; the country is the fourth.
+    assert signal_hash(Signals(country=name)) == hashlib.sha1(
+        ("|||" + name.upper() + "|" * 10).encode()).hexdigest()

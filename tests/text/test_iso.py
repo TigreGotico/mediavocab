@@ -126,6 +126,21 @@ def test_the_tables_that_feed_the_hashes_are_frozen():
         return hashlib.sha256(json.dumps([sorted(t.items()) for t in tables]).encode()).hexdigest()
 
     assert digest(d.LANGUAGES_639_1, d.LANG_3_TO_1, d.LANGUAGE_NAME_TO_CODE) == (
-        "c808d658f30fbca4192baa80f7f9fd33c4c929ac4ae33dd2e6fba86c86a8b3b4")
+        "31bbf0ed64af0f7bf45e40459f82790ba6d285138ab6ab6534b3f28ce8b6d9e4")
     assert digest(d.COUNTRIES_3166_1, d.COUNTRY_KEYS) == (
-        "1c127f13c04cd8a2bc18502aa375567769c0132377455b4b8e498f9bfea2bb8a")
+        "53ff9d6d87c0fb2b8ee0b2fe1b9b5ac7e44964a327b6ba99599da7ae96bf7f38")
+
+
+@pytest.mark.parametrize("name, code", [
+    ("Farsi", "fa"), ("Filipino", "tl"), ("fil", "tl"), ("Slovene", "sl"), ("Bokmål", "nb"),
+    ("Odia", "or"), ("Myanmar", "my"), ("iw", "he"), ("in", "id"), ("mo", "ro"),
+    ("scc", "sr"), ("scr", "hr"),
+])
+def test_everyday_language_names_and_old_codes(name, code):
+    assert normalize_language(name) == code
+
+
+@pytest.mark.parametrize("name", ["Mandarin", "cmn"])
+def test_mandarin_stays_apart(name):
+    with pytest.raises(ValueError):
+        normalize_language(name)
