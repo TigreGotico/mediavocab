@@ -146,7 +146,8 @@ _VERSIONED = (
     r"(?:$|-| ?(?:V|VERSION )?\d(?!\d)| (?:SOFTWARE )?LICEN[CS]E)"
 )
 # "MIT" and "ISC" start many words, so only whole identifiers count. A notice may
-# follow: "MIT, see LICENSE", "MIT © Name".
+# follow, or a second choice: "MIT, see LICENSE", "MIT © Name", "MIT OR Commercial",
+# "MIT + file LICENSE" (R packages).
 _WHOLE = (
     r"(?:MIT(?:[/ -]?X11)?|"
     + "|".join(key for key in _SPDX_IDS if key.startswith(("MIT", "ISC")))
@@ -154,12 +155,13 @@ _WHOLE = (
 )
 _SOFTWARE_RE = re.compile(
     rf"{_VERSIONED}|UNLICENSE(?!D)"
-    rf"|{_WHOLE}(?:$|\.(?:$| )| ?[,;(\[©]| ?/ ?(?:{_VERSIONED}|UNLICENSE(?!D)|{_WHOLE}(?![A-Z])))"
+    rf"|{_WHOLE}(?:$|\.(?:$| )| ?[,;(\[©]| OR | COPYRIGHT\b| ?\+ ?FILE LICEN[CS]E| ?/ ?(?:{_VERSIONED}|UNLICENSE(?!D)|{_WHOLE}(?![A-Z])))"
 )
 # "For commercial and non-commercial use" is no restriction.
 _NONCOMMERCIAL_RE = re.compile(
     r"(?<!COMMERCIAL AND )(?<!COMMERCIAL OR )(?<!COMMERCIAL & )"
     r"\bNON?[ ‐‑–-]?COMMERCIAL\b(?! (?:AND|OR|&) COMMERCIAL)"
+    r"|\bNOT FOR COMMERCIAL\b"
 )
 _NOTICE_RE = re.compile(r"[\s,;]*(?:\bcopyright\s*)?(?:©|\(c\))|[\s,;]+copyright\b", re.IGNORECASE)
 _NAME_PARTICLES = frozenset(
