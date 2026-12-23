@@ -26,7 +26,7 @@ classifiers = [
     "Topic :: Multimedia",
 ]
 dependencies = [
-    "pydantic>=2",
+    "pydantic>=2.12.0",
     "ovos-spec-tools>=0.6.0a1",
 ]
 
