@@ -1,6 +1,8 @@
 """Tests for mediavocab.io.schema_org."""
 import json
 
+import pytest
+
 from mediavocab import MediaType, Work, Release
 from mediavocab.io import work_to_schema_org, release_to_schema_org
 
@@ -108,3 +110,21 @@ def test_release_regions():
 def test_extra_props_passthrough():
     d = work_to_schema_org(_movie(), audience={"@type": "Audience", "audienceType": "adult"})
     assert d["audience"]["audienceType"] == "adult"
+
+
+def test_short_film_is_a_movie():
+    w = Work(title="S", media_type=MediaType.SHORT_FILM)
+    assert work_to_schema_org(w)["@type"] == "Movie"
+
+
+@pytest.mark.parametrize("media_type, ids, url", [
+    (MediaType.EPISODIC_SERIES, {"tmdb_tv": "5"}, "https://www.themoviedb.org/tv/5"),
+    (MediaType.EPISODIC_SERIES, {"tmdb": "5"}, "https://www.themoviedb.org/tv/5"),
+    (MediaType.EPISODIC_SERIES, {"tmdb_tv": "5", "tmdb": "9"}, "https://www.themoviedb.org/tv/5"),
+    (MediaType.MOVIE, {"tmdb_tv": "5"}, "https://www.themoviedb.org/tv/5"),
+    (MediaType.MOVIE, {"tmdb": "603"}, "https://www.themoviedb.org/movie/603"),
+    (MediaType.MOVIE, {"tmdb_movie": "603"}, "https://www.themoviedb.org/movie/603"),
+])
+def test_tmdb_link(media_type, ids, url):
+    w = Work(title="X", media_type=media_type, external_ids=ids)
+    assert work_to_schema_org(w)["sameAs"] == url

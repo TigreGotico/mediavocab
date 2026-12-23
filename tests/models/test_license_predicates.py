@@ -125,3 +125,42 @@ class TestRoundTrip:
     def test_empty_falls_back_to_arr(self):
         lic = License.from_spdx("")
         assert lic.identifier == "all_rights_reserved"
+
+
+@pytest.mark.parametrize("licence", [
+    "MIT", "Apache-2.0", "Apache 2.0", "apache2.0", "GPLv3", "GPL-3.0", "BSD",
+    "BSD-3-Clause", "CC-BY-4.0", "CC BY-SA 4.0", "cc-by-sa-4.0", "CC0 1.0",
+    "Creative Commons Attribution 4.0 International",
+    "Creative Commons Attribution-ShareAlike 4.0 International",
+    "Creative Commons Zero v1.0 Universal",
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://creativecommons.org/publicdomain/zero/1.0/",
+    "public_domain",
+])
+def test_method_and_function_agree_that_it_is_open(licence):
+    assert is_open(licence) is True
+    assert License.from_spdx(licence).is_open() is True
+
+
+@pytest.mark.parametrize("licence", [
+    "CCTV all rights reserved", "all_rights_reserved", "proprietary", "",
+    "Some-Unknown-Licence-9.9",
+])
+def test_method_and_function_agree_that_it_is_closed(licence):
+    assert is_open(licence) is False
+    assert License.from_spdx(licence).is_open() is False
+
+
+@pytest.mark.parametrize("licence, url, commercial, derivatives, share_alike", [
+    ("CC-BY-3.0", "https://creativecommons.org/licenses/by/3.0/", True, True, False),
+    ("CC-BY-NC-SA-2.5", "https://creativecommons.org/licenses/by-nc-sa/2.5/", False, True, True),
+    ("CC-BY-SA-3.0-DE", "https://creativecommons.org/licenses/by-sa/3.0/de/", True, True, True),
+    ("Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International",
+     "https://creativecommons.org/licenses/by-nc-nd/4.0/", False, False, False),
+    ("https://creativecommons.org/licenses/by-nc/3.0/",
+     "https://creativecommons.org/licenses/by-nc/3.0/", False, True, False),
+])
+def test_cc_terms_and_link(licence, url, commercial, derivatives, share_alike):
+    lic = License.from_spdx(licence)
+    assert (lic.url, lic.commercial, lic.derivatives, lic.share_alike) == (
+        url, commercial, derivatives, share_alike)
