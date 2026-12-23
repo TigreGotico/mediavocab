@@ -181,7 +181,8 @@ def test_a_word_that_only_starts_like_a_licence_is_closed(text):
 @pytest.mark.parametrize("licence", [
     "MIT", "mit", "MIT License", "MIT-License", "MIT Licence", "MIT-0", "MIT-CMU", "MIT License (MIT)",
     "MIT, see LICENSE", "MIT; see LICENSE", "MIT © Name", "MIT (c) 2020 Name", "MIT [1]",
-    "MIT License © Name", "ISC, see LICENSE", "ISC © Name",
+    "MIT License © Name", "MIT License.", "MIT.", "MIT-licensed", "ISC-licensed",
+    "MIT AND CC-BY-4.0", "MIT OR CC-BY-NC-4.0", "Apache 2.0, for commercial and non-commercial use", "ISC, see LICENSE", "ISC © Name",
     "MIT/X11", "MIT OR Apache-2.0", "MIT/Apache-2.0", "ISC", "ISC License",
     "Unlicense", "UNLICENSE", "Apache License 2.0", "Apache License, Version 2.0",
     "BSD 3-Clause", "BSD License", "GPL v2", "GPL-3.0-or-later", "MPL 2.0",
@@ -230,3 +231,57 @@ def test_other_text_after_a_cc_licence_permits_nothing_more(licence, share_alike
     assert (lic.commercial, lic.derivatives, lic.attribution) == (False, False, True)
     assert lic.share_alike is share_alike
     assert (lic.identifier, lic.name, lic.url) == (licence, licence, "")
+
+
+@pytest.mark.parametrize("licence, terms", [
+    ("CC BY 4.0 © Jane Doe", (True, True, False)),
+    ("CC-BY-4.0 (c) 2020 X", (True, True, False)),
+    ("CC BY-NC 4.0, Copyright (c) 2019-2021 J. van der Berg & Sons, Inc.", (False, True, False)),
+    ("CC-BY-SA-4.0 OR MIT", (True, True, True)),
+    ("CC-BY-4.0 AND CC-BY-NC-4.0", (False, True, False)),
+    ("MIT AND CC-BY-NC-SA-4.0", (False, True, True)),
+])
+def test_a_notice_or_a_second_licence_after_a_cc_licence(licence, terms):
+    lic = License.from_spdx(licence)
+    assert (lic.commercial, lic.derivatives, lic.share_alike) == terms
+    assert (lic.identifier, lic.is_open()) == (licence, True)
+
+
+@pytest.mark.parametrize("licence", [
+    "CC BY 4.0 © Jane Doe, no commercial use", "CC BY 4.0 © JANE DOE NO COMMERCIAL USE",
+    "CC BY 4.0 © Jane Doe. All Rights Reserved", "CC BY 4.0 AND no commercial use",
+    "CC-BY-4.0 © Jane Doe, except the images",
+])
+def test_a_condition_in_the_notice_permits_nothing(licence):
+    lic = License.from_spdx(licence)
+    assert (lic.commercial, lic.derivatives, lic.name) == (False, False, licence)
+
+
+@pytest.mark.parametrize("licence, share_alike", [
+    ("MIT, no commercial use", False), ("Apache 2.0, non-commercial use only", False),
+    ("Apache-2.0 noncommercial", False), ("GPLv3 non-commercial", True),
+    ("MIT and non commercial", False),
+])
+def test_a_software_licence_for_non_commercial_use_is_closed(licence, share_alike):
+    lic = License.from_spdx(licence)
+    assert (is_open(licence), lic.is_open(), lic.commercial, lic.derivatives) == (
+        False, False, False, False)
+    assert (lic.share_alike, lic.name, lic.url) == (share_alike, licence, "")
+
+
+# The texts per country: github.com/creativecommons/cc-legal-tools-data, docs/licenses.
+@pytest.mark.parametrize("licence, url", [
+    ("CC BY 2.0 UK", "https://creativecommons.org/licenses/by/2.0/uk/"),
+    ("CC BY 2.1 Japan", "https://creativecommons.org/licenses/by/2.1/jp/"),
+    ("CC BY 2.5 Denmark", "https://creativecommons.org/licenses/by/2.5/dk/"),
+    ("CC BY 2.5 Sweden", "https://creativecommons.org/licenses/by/2.5/se/"),
+    ("CC BY-NC-ND 1.0", "https://creativecommons.org/licenses/by-nd-nc/1.0/"),
+    # No such text exists.
+    ("CC BY 3.0 UK", ""), ("CC BY 3.0 Japan", ""), ("CC BY 3.0 Denmark", ""),
+    ("CC-BY-3.0-SE", ""), ("CC BY 2.1", ""), ("CC-BY-ND-SA-4.0", ""),
+])
+def test_cc_link_exists(licence, url):
+    lic = License.from_spdx(licence)
+    assert lic.url == url
+    assert lic.name == licence or url
+    assert lic.commercial is ("NC" not in licence)
