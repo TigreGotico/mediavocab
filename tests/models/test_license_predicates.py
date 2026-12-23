@@ -1,4 +1,6 @@
 """Tests for `mediavocab.models.license` free-function predicates (spec §7.2)."""
+import time
+
 import pytest
 
 from mediavocab.models.license import (
@@ -168,7 +170,8 @@ def test_cc_terms_and_link(licence, url, commercial, derivatives, share_alike):
 
 @pytest.mark.parametrize("text", [
     "UNLICENSED", "Mit freundlicher Genehmigung des Verlags", "Mitchell Records 2020",
-    "Mitsubishi all rights reserved", "ISCHIA Film", "MIT-ish custom", "MIT-style", "MIT with exceptions",
+    "Mitsubishi all rights reserved", "ISCHIA Film", "Mit Copyright Vermerk, alle Rechte vorbehalten", "mit Copyright-Hinweis",
+    "Mit Copyright by EMI", "Mit. Records", "ISC. Records", "MIT-ish custom", "MIT-style", "MIT with exceptions",
    
     "MIT freundlicher Genehmigung", "MIT-FREUNDLICHER", "MIT Records", "Apache Records", "Apache 207", "BSD Film GmbH",
 ])
@@ -184,7 +187,7 @@ def test_a_word_that_only_starts_like_a_licence_is_closed(text):
     "MIT, see LICENSE", "MIT; see LICENSE", "MIT © Name", "MIT (c) 2020 Name", "MIT [1]",
     "MIT License © Name", "MIT License.", "MIT.", "MIT-licensed", "ISC-licensed",
     "MIT AND CC-BY-4.0", "MIT OR CC-BY-NC-4.0", "MIT OR Commercial",
-    "MIT Copyright (c) 2020 X", "MIT + file LICENSE", "BSD_3_clause + file LICENSE",
+    "MIT Copyright (c) 2020 X", "MIT Copyright 2020 X", "MIT Copyright © X", "MIT + file LICENSE", "BSD_3_clause + file LICENSE",
     "Apache 2.0, for commercial and non-commercial use", "ISC, see LICENSE", "ISC © Name",
     "MIT/X11", "MIT OR Apache-2.0", "MIT/Apache-2.0", "ISC", "ISC License",
     "Unlicense", "UNLICENSE", "Apache License 2.0", "Apache License, Version 2.0",
@@ -237,9 +240,10 @@ def test_other_text_after_a_cc_licence_permits_nothing_more(licence, share_alike
 
 
 @pytest.mark.parametrize("licence, terms", [
-    ("CC BY 4.0 © Jane Doe", (True, True, False)),
+    ("CC BY 4.0 © 2020 Jane Doe", (True, True, False)),
+    ("CC BY 4.0 ©", (True, True, False)),
     ("CC-BY-4.0 (c) 2020 X", (True, True, False)),
-    ("CC BY-NC 4.0, Copyright (c) 2019-2021 J. van der Berg & Sons, Inc.", (False, True, False)),
+    ("CC BY-NC 4.0, Copyright (c) 2019-2021 Mary Jane Doe, Inc.", (False, True, False)),
     ("CC-BY-SA-4.0 OR MIT", (True, True, True)),
     ("CC-BY-4.0 AND CC-BY-NC-4.0", (False, True, False)),
     ("MIT AND CC-BY-NC-SA-4.0", (False, True, True)),
@@ -254,6 +258,15 @@ def test_a_notice_or_a_second_licence_after_a_cc_licence(licence, terms):
     "CC BY 4.0 © Jane Doe, no commercial use", "CC BY 4.0 © JANE DOE NO COMMERCIAL USE",
     "CC BY 4.0 © Jane Doe. All Rights Reserved", "CC BY 4.0 AND no commercial use",
     "CC-BY-4.0 © Jane Doe, except the images",
+    "CC-BY-4.0 © Jane Doe NC-ND", "CC-BY-4.0 © Jane Doe BY-NC", "CC-BY-4.0 © Jane Doe. NoDerivs",
+    "CC-BY-4.0, Copyright Jane Doe, CC BY-NC", "CC-BY-4.0 © Jane Doe, Images Excluded",
+    "CC-BY-4.0 © Jane Doe Research Purposes", "CC-BY-4.0 © Nur Privat", "CC-BY-4.0 © Keine Bearbeitung",
+    "CC-BY-4.0 © 2020 Jane Doe NC-ND", "CC-BY-4.0 © 2020 Jane Doe BY-NC", "CC-BY-4.0 © 2020 Jane Doe. NoDerivs",
+    "CC-BY-4.0, Copyright 2020 Jane Doe, CC BY-NC", "CC-BY-4.0 © 2020 Jane Doe, Images Excluded",
+    "CC-BY-4.0 © 2020 Jane Doe Research Purposes", "CC-BY-4.0 © 2020 All Rights Reserved",
+    "CC-BY-4.0 © 2020 Jane NonCommercial", "CC-BY-4.0 © 2020 Nur Privat",
+    # A name without a year has the shape of a condition.
+    "CC-BY-4.0 © Jane Doe",
 ])
 def test_a_condition_in_the_notice_permits_nothing(licence):
     lic = License.from_spdx(licence)
@@ -290,3 +303,14 @@ def test_cc_link_exists(licence, url):
     assert lic.url == url
     assert lic.name == licence or url
     assert lic.commercial is ("NC" not in licence)
+
+
+@pytest.mark.parametrize("licence", [
+    "MIT" + " " * 50_000 + "x", "CC BY 4.0" + " " * 50_000 + "x", "CC BY 4.0" + ", " * 50_000 + "x",
+    "CC BY 4.0" + "," * 50_000 + "x", "CC BY 4.0" + ",4.0" * 50_000 + "x", "MIT" + "\n\t" * 50_000 + "OR x",
+    "CC BY 4.0 © 2020" + " Jane" * 50_000, "CC BY 4.0 ©" + " 2020" * 50_000,
+], ids=range(8))
+def test_a_long_text_is_read_in_linear_time(licence):
+    start = time.perf_counter()
+    License.from_spdx(licence).is_open()
+    assert time.perf_counter() - start < 2
