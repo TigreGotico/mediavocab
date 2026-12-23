@@ -154,7 +154,7 @@ _WHOLE = (
     + r")(?:[ -]LICEN[CS]ED?)?"
 )
 _SOFTWARE_RE = re.compile(
-    rf"{_VERSIONED}|UNLICENSE(?!D)"
+    rf"{_VERSIONED}|UNLICENSE(?!D)|MIT(?: NO ATTRIBUTION| EXPAT|/EXPAT)$"
     rf"|{_WHOLE}(?:\.?$| ?[,;(\[©]| OR | COPYRIGHT (?:©|\(C\)|\d{{4}})| ?\+ ?FILE LICEN[CS]E| ?/ ?(?:{_VERSIONED}|UNLICENSE(?!D)|{_WHOLE}(?![A-Z])))"
 )
 # "For commercial and non-commercial use" is no restriction.
@@ -163,20 +163,23 @@ _NONCOMMERCIAL_RE = re.compile(
     r"\bNON?[ ‐‑–-]?COMMERCIAL\b(?! (?:AND|OR|&) COMMERCIAL)"
     r"|\bNOT FOR COMMERCIAL\b"
 )
-# A copyright notice at the end of the text: "©", years, then one name.
+# A copyright notice at the end of the text: "©", then years. A name can be a
+# condition ("© 2020 Uso Privado"), so it is not part of the notice.
 _YEAR = r"\d{4}(?!\d)"
-_NAME_WORD = r"[^\W\d_](?:[^\W_]|['’-])*"
 _NOTICE_RE = re.compile(
     r"[ ,;]{0,3}(?:\bcopyright(?: ?©| ?\(c\))?|©|\(c\))"
-    rf"(?: ?{_YEAR}(?:(?:, ?| ?[-–] ?){_YEAR}){{0,4}}"
-    rf"(?:,? (?P<name>{_NAME_WORD}(?: {_NAME_WORD}){{0,2}})(?:,? (?:Inc|Ltd|LLC|Corp|Co|GmbH|AG|Lda))?)?)?\.?$",
+    rf"(?: ?{_YEAR}(?:(?:, ?| ?[-–] ?){_YEAR}){{0,4}})?\.?$",
     re.IGNORECASE,
 )
-# With one of these words, the text after the year can be a condition and not a name.
-_NO_NAME_RE = re.compile(
-    r"\b(?:(?:NC|ND|SA|BY|CC){1,4}|NO|NOT|NON|NODERIV\w*|NONCOMMERCIAL|COMMERCIAL|ONLY|EXCEPT|EXCLUDED|WITHOUT|RIGHTS"
-    r"|RESERVED|RESTRICTED|PERMISSION|USE|PERSONAL|PRIVATE|EDUCATIONAL|RESEARCH|PURPOSES|NUR|KEINE?|PRIVAT"
-    r"|RECHTE|VORBEHALTEN)\b", re.IGNORECASE)
+# A software licence name with nothing after it but its version.
+_BARE_RE = re.compile(
+    rf"(?:{_WHOLE}|UNLICENSE|(?:[AL]?GPL|APACHE|BSD|MPL)"
+    r"(?:[ ,-]{0,2}(?:VERSION|V?\d(?:\.\d)*\+?|CLAUSE|LICEN[CS]E|SOFTWARE|ONLY|OR[ -]LATER|PATENT|CLEAR)){0,6}"
+    r"(?: WITH [\w.-]{0,40}EXCEPTION[\w.-]{0,9})?)\.?"
+)
+# "GPL-2.0 and later" and "for private and commercial use" name no second licence.
+_AND_RE = re.compile(r" AND (?!(?:ANY )?(?:LATER|NEWER|HIGHER|ABOVE|UP)\b|COMMERCIAL USE\b)", re.IGNORECASE)
+_OR_RE = re.compile(r" OR (?!(?:ANY )?LATER\b)", re.IGNORECASE)
 _SPDX_VERSION_RE = re.compile(
     r"([AL]?GPL|APACHE|MPL)(?: (?:SOFTWARE )?LICEN[CS]E)?,?[ -]?(?:V|VERSION )?"
     r"(\d)(\.\d)?(?:(\+|[ -]OR[ -]LATER)|[ -](ONLY))?"
@@ -210,26 +213,30 @@ def _cc_terms(terms: str) -> set:
 
 
 def _without_notice(s: str) -> str:
-    """The text before "© 2020 Jane Doe". A name counts only after a year, because
-    "© Nur Privat" has the shape of a name. All other text can hold a condition."""
+    """The text before "©" or "© 2020" at its end."""
     s = " ".join(s.split())
     notice = _NOTICE_RE.search(s)
-    if not notice:
-        return s
-    name = notice["name"] or ""
-    if _NO_NAME_RE.search(name) or not all(word[0].isupper() for word in name.split()):
-        return s
-    return s[:notice.start()]
+    return s[:notice.start()] if notice else s
 
 
 def _alternatives(s: str) -> list:
     """The parts of an SPDX expression: one list per side of OR, split at AND."""
-    return [re.split(r" AND ", side, flags=re.IGNORECASE)
-            for side in re.split(r" OR (?!LATER\b)", " ".join(s.split()), flags=re.IGNORECASE)]
+    return [_AND_RE.split(side) for side in _OR_RE.split(" ".join(s.split()))]
 
 
-def _is_software(text: str) -> bool:
-    return bool(_SOFTWARE_RE.match(text)) and not _NONCOMMERCIAL_RE.search(text)
+def _adds_unknown(s: str) -> bool:
+    """Whether "AND" ties the first licence to a part that is not open. In lower
+    case, "and" can be prose ("© Smith and Jones"): it counts after a bare name."""
+    s = " ".join(s.split())
+    first = _alternatives(s)[0]
+    return (len(first) > 1
+            and (" AND " in s or bool(_BARE_RE.fullmatch(_software_text(first[0]))))
+            and not all(License.from_spdx(part).is_open() for part in first))
+
+
+def _is_software(s: str) -> bool:
+    text = _software_text(s)
+    return bool(_SOFTWARE_RE.match(text)) and not _NONCOMMERCIAL_RE.search(text) and not _adds_unknown(s)
 
 
 def _software_text(spdx: str) -> str:
@@ -287,7 +294,7 @@ class License(BaseModel):
         if self.is_public_domain:
             return True
         return bool(_CC_RE.match(_canonical(self.identifier))
-                    or _is_software(_software_text(self.identifier))
+                    or _is_software(self.identifier)
                     or License._first_alternative(self.identifier))
 
     @classmethod
@@ -388,7 +395,7 @@ class License(BaseModel):
         # These are "open" per spec §7.2 even though they're not Creative Commons.
         text = _software_text(s)
         copyleft = text.startswith(("GPL", "LGPL", "AGPL"))
-        if _is_software(text):
+        if _is_software(s):
             return cls(
                 identifier=s, name=upper,
                 url=_spdx_link(text),
