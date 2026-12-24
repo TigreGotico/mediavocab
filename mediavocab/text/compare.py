@@ -112,7 +112,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     conflicts: List[Conflict] = []
     for field, rule in _COMPARED:
         ours, theirs = getattr(a, field), getattr(b, field)
-        medium = (_shared_medium(a, b),) if rule in ("year", "runtime") else ()
+        medium = (_shared_medium(a, b),) if rule in ("title", "year", "runtime") else ()
         if rule == "country" and any(c.field in _COUNTRY_SLOTS for c in conflicts):
             continue
         if disagree(rule, ours, theirs, *medium):

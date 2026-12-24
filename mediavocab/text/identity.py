@@ -116,9 +116,16 @@ def title_score(a: str, b: str) -> float:
 _SUBTITLE_MARK = re.compile(r":\s| [-\u2013\u2014]\s")
 
 
-def one_sided_subtitle(a: str, b: str) -> bool:
-    """True when one title is the other with a subtitle: "Dune" and
-    "Dune: Part One"."""
+# For a film or a series a subtitle more often names another work, and the
+# creator does not tell the two apart.
+_SUBTITLE_MEDIA = {MediaType.BOOK, MediaType.MUSIC}
+
+
+def one_sided_subtitle(a: str, b: str, medium: Optional[MediaType]) -> bool:
+    """True when one title of a book or a piece of music is the other with a
+    subtitle: "Dune" and "Dune: Part One"."""
+    if medium not in _SUBTITLE_MEDIA:
+        return False
     for short, long in ((a, b), (b, a)):
         for mark in _SUBTITLE_MARK.finditer(long):
             if normalize(long[:mark.start()]) == normalize(short) != normalize(long):
@@ -126,8 +133,8 @@ def one_sided_subtitle(a: str, b: str) -> bool:
     return False
 
 
-def _same_title(a: str, b: str) -> bool:
-    if _other_number(a, b) or one_sided_subtitle(a, b):
+def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
+    if _other_number(a, b) or one_sided_subtitle(a, b, medium):
         return False
     if title_ratio(a, b) >= TITLE_MIN:
         return True
@@ -244,7 +251,7 @@ FIELDS: Dict[str, Rule] = {
 
 def disagree(rule: str, a: Any, b: Any, *medium: Optional[MediaType]) -> bool:
     """True when both values are set and ``FIELDS[rule]`` does not let them agree.
-    Absence is never a conflict (A2). The year and runtime rules take the medium."""
+    Absence is never a conflict (A2). The title, year and runtime rules take the medium."""
     if a is None or b is None or a == "" or b == "":
         return False
     if a == b:

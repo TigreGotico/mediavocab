@@ -232,29 +232,37 @@ def test_one_artist_name_is_inside_another_only_as_a_whole_name(a, b, agrees):
     assert (_signals("artist", b, a, MediaType.MUSIC) == []) is agrees
 
 
-# --- a subtitle on one side --------------------------------------------------
+# --- a subtitle on one side, for books and music -------------------------------
 
-def _titles(a, b, **both):
-    return [c.signal for c in compare_signals(Signals(title=a, **both), Signals(title=b, **both))]
+def _titles(a, b, medium=MediaType.BOOK, **both):
+    x, y = (Signals(title=t, medium=medium, **both) for t in (a, b))
+    return [c.signal for c in compare_signals(x, y)]
 
 
+@pytest.mark.parametrize("medium", [MediaType.BOOK, MediaType.MUSIC])
 @pytest.mark.parametrize("a,b", [("Alien", "Alien: Covenant"), ("Dune", "Dune - Part One")])
-def test_a_subtitle_on_one_side_needs_the_year_and_the_creator(a, b):
-    assert _titles(a, b, year=2017, artist="Ridley Scott") == []
-    assert _titles(a, b, year=2017) == ["title"]
-    assert _titles(a, b, artist="Ridley Scott") == ["title"]
-    assert _titles(a, b) == ["title"]
+def test_a_subtitle_on_one_side_needs_the_year_and_the_creator(a, b, medium):
+    assert _titles(a, b, medium, year=2017, artist="Ridley Scott") == []
+    assert _titles(a, b, medium, year=2017) == ["title"]
+    assert _titles(a, b, medium, artist="Ridley Scott") == ["title"]
+    assert _titles(a, b, medium) == ["title"]
 
 
-def test_a_long_title_does_not_hide_a_subtitle():
+@pytest.mark.parametrize("medium", [MediaType.MOVIE, MediaType.EPISODIC_SERIES, None])
+def test_no_creator_vouches_for_a_subtitle_of_another_medium(medium):
+    assert _titles("Alien", "Alien: Covenant", medium, year=2017, artist="Ridley Scott") == ["title"]
+
+
+def test_a_long_title_does_not_hide_the_subtitle_of_a_book():
     title = "The Complete Illustrated History of the Royal Navy"
     assert _titles(title, title + ": II") == ["title"]
-    assert _works("title", title, title + ": B") == ["title"]
+    assert _works("title", title, title + ": B", MediaType.BOOK) == ["title"]
+    assert _works("title", title, title + ": B", MediaType.MOVIE) == []
 
 
 def test_a_subtitle_with_another_year_or_creator_is_a_conflict():
-    a = Signals(title="Alien", year=1979, artist="Ridley Scott")
-    b = Signals(title="Alien: Covenant", year=2017, artist="Ridley Scott")
+    a = Signals(title="Alien", year=1979, artist="Ridley Scott", medium=MediaType.MUSIC)
+    b = Signals(title="Alien: Covenant", year=2017, artist="Ridley Scott", medium=MediaType.MUSIC)
     assert [c.signal for c in compare_signals(a, b)] == ["title", "year"]
 
 

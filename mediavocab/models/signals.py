@@ -204,7 +204,7 @@ def _vouched_subtitle(ours: Signals, theirs: Signals) -> bool:
         return False
     return (not disagree("year", ours.year, theirs.year)
             and not disagree("artist", ours.artist, theirs.artist)
-            and one_sided_subtitle(ours.title, theirs.title))
+            and one_sided_subtitle(ours.title, theirs.title, _shared_medium(ours, theirs)))
 
 
 def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
@@ -216,7 +216,7 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     conflicts: List[SignalConflict] = []
     for field, rule in _COMPARED:
         a, b = getattr(ours, field), getattr(theirs, field)
-        medium = (_shared_medium(ours, theirs),) if field in ("year", "runtime") else ()
+        medium = (_shared_medium(ours, theirs),) if field in ("title", "year", "runtime") else ()
         if disagree(rule, a, b, *medium):
             if field == "title" and _vouched_subtitle(ours, theirs):
                 continue

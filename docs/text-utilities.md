@@ -69,7 +69,8 @@ Two titles that are equal apart from a different year at the end, such as
 "annual 2009" and "annual 2010", do not agree. `score` and `match_quality` give
 0 for them. A year in brackets is not part of the title.
 
-A title with a subtitle on one side only, such as "Dune" and "Dune: Part One",
+For a book or music, a title with a subtitle on one side only, such as "Dune"
+and "Dune: Part One",
 is a conflict. `compare_signals` lets the two agree when both sides have the
 year and the artist, and these agree. `compare` reads no creator, so for it the
 pair always conflicts.
