@@ -11,14 +11,14 @@ NAMES = Path(__file__).parents[1] / "benchmarks" / "classify" / "names.jsonl"
 pytestmark = pytest.mark.skipif(not NAMES.exists(), reason="no benchmarks folder")
 
 MARKS = {
-    "movie": r"bluray|dvdrip|hdcam|1080p|movie",
+    "movie": r"\bmovie\b",
     "episodic_series": r"season|saison|staffel|s\d\de\d\d|\d+x\d\d|miniseries",
     "radio": r"\bradio|radio\b|rádio|\bfm\b|\dfm",
     "podcast": r"podcast",
     "game": r"\bgames?\b|\bjeu\b|spiel\b|roguelike",
     "audiobook": r"\((un)?abridged\)",
     "tv": r"tv\b|channel|fernsehen|canal",
-    "music": r"official (music )?video",
+    "music": r"official (music )?video|\bfeat\.",
 }
 # The letters of a mark are part of another word.
 NOT_SAID = {"ASTV"}

@@ -5,17 +5,17 @@
   "classify_video": {
    "medium": {
     "rows": 320,
-    "said": 124,
+    "said": 120,
     "right": 0.172,
     "precision": 0.172,
-    "recall": 0.444,
+    "recall": 0.458,
     "unknown": 0.0,
     "unknown_when_unsaid": 0.0
    },
    "by_class": {
     "movie": {
      "rows": 40,
-     "said": 12,
+     "said": 1,
      "precision": null,
      "recall": 0.0,
      "unknown": 0.0,
@@ -31,9 +31,9 @@
     },
     "music": {
      "rows": 40,
-     "said": 10,
+     "said": 17,
      "precision": 1.0,
-     "recall": 1.0,
+     "recall": 0.588,
      "unknown": 0.0,
      "guessed_true_medium": 0.0
     },
@@ -81,19 +81,19 @@
    "by_language": {
     "en": {
      "rows": 99,
-     "said": 54,
+     "said": 46,
      "right": 0.313,
      "precision": 0.313,
-     "recall": 0.574,
+     "recall": 0.674,
      "unknown": 0.0,
      "unknown_when_unsaid": 0.0
     },
     "pt": {
      "rows": 50,
-     "said": 21,
+     "said": 24,
      "right": 0.14,
      "precision": 0.14,
-     "recall": 0.333,
+     "recall": 0.292,
      "unknown": 0.0,
      "unknown_when_unsaid": 0.0
     },
@@ -108,10 +108,10 @@
     },
     "fr": {
      "rows": 58,
-     "said": 18,
+     "said": 19,
      "right": 0.121,
      "precision": 0.121,
-     "recall": 0.389,
+     "recall": 0.368,
      "unknown": 0.0,
      "unknown_when_unsaid": 0.0
     },
@@ -150,7 +150,7 @@
       "episodic_series",
       "primary"
      ],
-     "like_this": 195
+     "like_this": 199
     },
     {
      "name": "Geostorm (2017) 4K - Burning Hong Kong (2/12) | Movieclips",
@@ -189,18 +189,6 @@
      "like_this": 23
     },
     {
-     "name": "How To Steal A Dog.2014.BluRay.1080p.12bit.HEVC.OPUS 5.1-Hn1Dr2.mkv",
-     "expected": [
-      "movie",
-      "primary"
-     ],
-     "got": [
-      "episodic_series",
-      "primary"
-     ],
-     "like_this": 12
-    },
-    {
      "name": "Legendary: Game of Heroes",
      "expected": [
       "game",
@@ -213,6 +201,18 @@
      "like_this": 8
     },
     {
+     "name": "LOVE. (FEAT. ZACARI.)",
+     "expected": [
+      "music",
+      "primary"
+     ],
+     "got": [
+      "episodic_series",
+      "primary"
+     ],
+     "like_this": 7
+    },
+    {
      "name": "Economist Podcasts",
      "expected": [
       "podcast",
@@ -223,6 +223,18 @@
       "primary"
      ],
      "like_this": 3
+    },
+    {
+     "name": "The.Lizzie.McGuire.Movie.(2003).HR.DVDRiP.avi",
+     "expected": [
+      "movie",
+      "primary"
+     ],
+     "got": [
+      "episodic_series",
+      "primary"
+     ],
+     "like_this": 1
     },
     {
      "name": "Wer ist der Mörder? Episode I",
@@ -247,35 +259,23 @@
       "reaction"
      ],
      "like_this": 1
-    },
-    {
-     "name": "O Grande Kilapy",
-     "expected": [
-      "unknown",
-      "primary"
-     ],
-     "got": [
-      "episodic_series",
-      "primary"
-     ],
-     "like_this": 195
     }
    ]
   },
   "classify_video, confidence >= 0.65": {
    "medium": {
     "rows": 320,
-    "said": 124,
-    "right": 0.766,
+    "said": 120,
+    "right": 0.778,
     "precision": 0.98,
-    "recall": 0.403,
+    "recall": 0.417,
     "unknown": 0.841,
     "unknown_when_unsaid": 0.995
    },
    "by_class": {
     "movie": {
      "rows": 40,
-     "said": 12,
+     "said": 1,
      "precision": null,
      "recall": 0.0,
      "unknown": 1.0,
@@ -291,9 +291,9 @@
     },
     "music": {
      "rows": 40,
-     "said": 10,
+     "said": 17,
      "precision": 1.0,
-     "recall": 1.0,
+     "recall": 0.588,
      "unknown": 0.75,
      "guessed_true_medium": 0.0
     },
@@ -341,19 +341,19 @@
    "by_language": {
     "en": {
      "rows": 99,
-     "said": 54,
-     "right": 0.758,
+     "said": 46,
+     "right": 0.838,
      "precision": 1.0,
-     "recall": 0.556,
+     "recall": 0.652,
      "unknown": 0.697,
      "unknown_when_unsaid": 1.0
     },
     "pt": {
      "rows": 50,
-     "said": 21,
-     "right": 0.72,
+     "said": 24,
+     "right": 0.66,
      "precision": 1.0,
-     "recall": 0.333,
+     "recall": 0.292,
      "unknown": 0.86,
      "unknown_when_unsaid": 1.0
     },
@@ -368,10 +368,10 @@
     },
     "fr": {
      "rows": 58,
-     "said": 18,
-     "right": 0.759,
+     "said": 19,
+     "right": 0.741,
      "precision": 1.0,
-     "recall": 0.222,
+     "recall": 0.211,
      "unknown": 0.931,
      "unknown_when_unsaid": 1.0
     },
@@ -437,18 +437,6 @@
      "like_this": 23
     },
     {
-     "name": "How To Steal A Dog.2014.BluRay.1080p.12bit.HEVC.OPUS 5.1-Hn1Dr2.mkv",
-     "expected": [
-      "movie",
-      "primary"
-     ],
-     "got": [
-      "unknown",
-      "primary"
-     ],
-     "like_this": 12
-    },
-    {
      "name": "Legendary: Game of Heroes",
      "expected": [
       "game",
@@ -459,6 +447,18 @@
       "primary"
      ],
      "like_this": 8
+    },
+    {
+     "name": "LOVE. (FEAT. ZACARI.)",
+     "expected": [
+      "music",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 7
     },
     {
      "name": "Quand l'histoire fait dates, Saison 1",
@@ -509,14 +509,14 @@
      "like_this": 1
     },
     {
-     "name": "Geostorm (2017) 4K - A Chain Reaction (4/12) | Movieclips",
+     "name": "The.Lizzie.McGuire.Movie.(2003).HR.DVDRiP.avi",
      "expected": [
-      "any",
-      "clip"
+      "movie",
+      "primary"
      ],
      "got": [
       "unknown",
-      "reaction"
+      "primary"
      ],
      "like_this": 1
     }
@@ -525,19 +525,19 @@
   "ovos-media-classifier": {
    "medium": {
     "rows": 320,
-    "said": 124,
-    "right": 0.8,
+    "said": 120,
+    "right": 0.812,
     "precision": 0.905,
-    "recall": 0.54,
+    "recall": 0.558,
     "unknown": 0.769,
-    "unknown_when_unsaid": 0.964
+    "unknown_when_unsaid": 0.965
    },
    "by_class": {
     "movie": {
      "rows": 40,
-     "said": 12,
+     "said": 1,
      "precision": 0.5,
-     "recall": 0.083,
+     "recall": 1.0,
      "unknown": 0.975,
      "guessed_true_medium": 0.0
     },
@@ -551,9 +551,9 @@
     },
     "music": {
      "rows": 40,
-     "said": 10,
+     "said": 17,
      "precision": 0.909,
-     "recall": 1.0,
+     "recall": 0.588,
      "unknown": 0.75,
      "guessed_true_medium": 0.0
     },
@@ -601,21 +601,21 @@
    "by_language": {
     "en": {
      "rows": 99,
-     "said": 54,
-     "right": 0.646,
+     "said": 46,
+     "right": 0.727,
      "precision": 0.88,
-     "recall": 0.407,
+     "recall": 0.478,
      "unknown": 0.747,
-     "unknown_when_unsaid": 0.933
+     "unknown_when_unsaid": 0.943
     },
     "pt": {
      "rows": 50,
-     "said": 21,
-     "right": 0.8,
+     "said": 24,
+     "right": 0.74,
      "precision": 0.923,
-     "recall": 0.571,
+     "recall": 0.5,
      "unknown": 0.74,
-     "unknown_when_unsaid": 0.966
+     "unknown_when_unsaid": 0.962
     },
     "es": {
      "rows": 52,
@@ -628,10 +628,10 @@
     },
     "fr": {
      "rows": 58,
-     "said": 18,
-     "right": 0.914,
+     "said": 19,
+     "right": 0.897,
      "precision": 1.0,
-     "recall": 0.722,
+     "recall": 0.684,
      "unknown": 0.776,
      "unknown_when_unsaid": 1.0
     },
@@ -685,18 +685,6 @@
      "like_this": 17
     },
     {
-     "name": "How To Steal A Dog.2014.BluRay.1080p.12bit.HEVC.OPUS 5.1-Hn1Dr2.mkv",
-     "expected": [
-      "movie",
-      "primary"
-     ],
-     "got": [
-      "unknown",
-      "primary"
-     ],
-     "like_this": 11
-    },
-    {
      "name": "The Love Wager (Unabridged)",
      "expected": [
       "audiobook",
@@ -712,6 +700,18 @@
      "name": "Canal+ Kids",
      "expected": [
       "tv",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 7
+    },
+    {
+     "name": "LOVE. (FEAT. ZACARI.)",
+     "expected": [
+      "music",
       "primary"
      ],
      "got": [
