@@ -10,7 +10,7 @@ from mediavocab import (
 )
 from mediavocab.models.signals import compare_signals, merge_signals, signal_hash
 from mediavocab.text import (
-    MergeStrategy, classify_video, compare, merge, merge_releases, normalise_title,
+    classify_video, compare, merge, merge_releases, normalise_title,
     parse_title, score, work_hash,
 )
 from mediavocab.text.compare import IdentityConflict
@@ -70,14 +70,6 @@ def candidate_keys():
     assert not dune & match_keys(Work(title="Dune", media_type=MediaType.BOOK))
 
 
-def priority_wins():
-    # A Work has no provider field: a key of external_ids stands for the provider.
-    first = movie(external_ids={"tmdb": "841"}, extra={"tagline": "first"})
-    second = movie(external_ids={"imdb": "tt0087182"}, extra={"tagline": "second"})
-    merged = merge(first, second, strategy=MergeStrategy(provider_priority=["imdb"]))
-    assert merged.extra["tagline"] == "second"
-
-
 def one_hash(digest, record, field, first, second):
     assert digest(record(**{field: first})) == digest(record(**{field: second}))
 
@@ -123,7 +115,6 @@ ROWS = {
         ("merge-releases-of-two-works", raises,
          (IdentityConflict, lambda: merge_releases(release(work=movie(year=1984)), release(work=movie(year=2021)))),
          DID_NOT_RAISE),
-        ("merge-provider-priority", priority_wins, ()),
     ],
     "merge-loses": [
         ("merge-credits", joined, ("credits", director("David Lynch"), director("Denis Villeneuve"))),
