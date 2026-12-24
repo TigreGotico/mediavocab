@@ -2263,7 +2263,8 @@ names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
 `Signals.aka` holds the other titles of a work. In `compare_signals` the title
 agrees when any known title of one side agrees with any of the other, by the
 same rules. When the two main titles are two numbers of one title, no other
-title joins them. `signals_from(work)` fills `aka` from `Work.aka` and
+title joins them, and `match_quality` gives 0. Otherwise the title part of
+`match_quality` is the best ratio over `title` and `aka`. `signals_from(work)` fills `aka` from `Work.aka` and
 `Work.localized_titles`. No hash reads `aka`.
 
 `match_keys(record)` gives candidate keys for a `Work` or `Signals`: the medium

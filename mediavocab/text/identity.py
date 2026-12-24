@@ -292,15 +292,28 @@ def _known(titles: List[str], medium: Optional[MediaType], places: dict) -> List
     return out
 
 
+def _two_numbers(a: str, b: str) -> bool:
+    """True when two main titles are two numbers of one title: no other title
+    of the two records joins them."""
+    a, b = _one_form(a, b)
+    pair = _sequels(a, b, normalize(a), normalize(b))
+    return bool(pair and _other_number(*pair)) and title_ratio(_stem(a), _stem(b)) >= TITLE_MIN
+
+
+def best_title_score(ours: List[str], theirs: List[str]) -> float:
+    """The best title_score of a known title of one side and one of the other.
+    The first title of each list is the main one."""
+    if _two_numbers(ours[0], theirs[0]):
+        return 0.0
+    return max(title_score(a, b) for a in ours if a.strip() for b in theirs if b.strip())
+
+
 def any_title_agrees(ours: List[str], theirs: List[str], medium: Optional[MediaType],
                      vouched: bool) -> bool:
     """True when a known title of one side agrees with one of the other. The
-    first title of each list is the main one: when those two are two numbers of
-    one title, no other title joins them. With ``vouched`` (year and creator
+    first title of each list is the main one. With ``vouched`` (year and creator
     agree) a subtitle on one side is no difference."""
-    a, b = _one_form(ours[0], theirs[0])
-    pair = _sequels(a, b, normalize(a), normalize(b))
-    if pair and _other_number(*pair) and title_ratio(_stem(a), _stem(b)) >= TITLE_MIN:
+    if _two_numbers(ours[0], theirs[0]):
         return False
     places: dict = {}
     others = _known(theirs, medium, places)
