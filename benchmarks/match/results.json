@@ -3,9 +3,9 @@
  "headline": {
   "positive": 924,
   "negative": 868,
-  "precision": 0.975,
+  "precision": 0.9799,
   "recall": 0.8442,
-  "f1": 0.9049,
+  "f1": 0.907,
   "signal_hash_equal": 0.0292,
   "match_key_equal": 0.9026,
   "match_key_collision": 0.5276
@@ -13,9 +13,9 @@
  "headline_without_one_side_lacks": {
   "positive": 420,
   "negative": 868,
-  "precision": 0.9346,
+  "precision": 0.947,
   "recall": 0.681,
-  "f1": 0.7879,
+  "f1": 0.7922,
   "signal_hash_equal": 0.0643,
   "match_key_equal": 0.7857,
   "match_key_collision": 0.5276
@@ -23,9 +23,9 @@
  "all_pairs": {
   "positive": 1072,
   "negative": 868,
-  "precision": 0.975,
+  "precision": 0.9799,
   "recall": 0.7285,
-  "f1": 0.834,
+  "f1": 0.8357,
   "signal_hash_equal": 0.0252,
   "match_key_equal": 0.778,
   "match_key_collision": 0.5276
@@ -64,9 +64,9 @@
   "film": {
    "positive": 372,
    "negative": 246,
-   "precision": 0.9855,
+   "precision": 0.9971,
    "recall": 0.914,
-   "f1": 0.9484,
+   "f1": 0.9537,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.9516,
    "match_key_collision": 0.3496
@@ -126,9 +126,9 @@
   "film": {
    "positive": 131,
    "negative": 246,
-   "precision": 0.9533,
+   "precision": 0.9903,
    "recall": 0.7786,
-   "f1": 0.8571,
+   "f1": 0.8718,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.8626,
    "match_key_collision": 0.3496
@@ -235,7 +235,7 @@
   "negative/sequel": {
    "pairs": 90,
    "share_of_side": 0.1037,
-   "compare_signals_match": 0.0444,
+   "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },

@@ -7,8 +7,9 @@ entries is one that the operations treat differently.
 from __future__ import annotations
 
 import operator
+import re
 import unicodedata
-from typing import Any, Callable, Dict, NamedTuple, Optional
+from typing import Any, Callable, Dict, NamedTuple, Optional, Tuple
 
 from mediavocab.taxonomy import PIPELINE_SENTINELS, MediaType
 from mediavocab.text._iso_data import COUNTRY_KEYS
@@ -58,6 +59,42 @@ _NO_RUNTIME_COMPARISON = {MediaType.EPISODIC_SERIES, MediaType.PLAYLIST}
 
 def title_ratio(a: str, b: str) -> float:
     return max(fuzzy_ratio(a, b), token_sort_ratio(a, b))
+
+
+# A sequel number ends a title: 1 to 999, or Roman up to XXXIX, or "C". A year
+# has four digits, and "007" starts with a zero, so neither is one.
+_ROMAN = {ten + unit: 10 * t + u
+          for t, ten in enumerate(("", "x", "xx", "xxx"))
+          for u, unit in enumerate(("", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix"))}
+del _ROMAN[""]
+_ROMAN["c"] = 100
+_ARABIC = re.compile(r"[1-9][0-9]{0,2}")
+
+
+def _sequel(title: str) -> Tuple[str, Optional[int], bool]:
+    """(the title before the number, the number, whether it is one letter)."""
+    words = normalize(title).split()
+    if len(words) > 1:
+        last = words[-1]
+        number = int(last) if _ARABIC.fullmatch(last) else _ROMAN.get(last)
+        if number:
+            return " ".join(words[:-1]), number, len(last) == 1 and last.isalpha()
+    return " ".join(words), None, False
+
+
+def _same_title(a: str, b: str, ratio: Callable = title_ratio) -> bool:
+    """Titles that end in different sequel numbers differ, and no number is the
+    same as 1. "V" or "X" is also a word, so one letter counts only when the
+    rest of the two titles is equal."""
+    rest_a, number_a, letter_a = _sequel(a)
+    rest_b, number_b, letter_b = _sequel(b)
+    if (letter_a or letter_b) and rest_a != rest_b:
+        return ratio(a, b) >= TITLE_MIN
+    if (number_a or 1) != (number_b or 1):
+        return False
+    # "Taxi" is "Taxi 1", and "Rocky II" is "Rocky 2".
+    return (ratio(a, b) >= TITLE_MIN
+            or bool(number_a or number_b) and ratio(rest_a, rest_b) >= TITLE_MIN)
 
 
 def _text(value: Any) -> str:
@@ -116,8 +153,8 @@ class Rule(NamedTuple):
 
 
 FIELDS: Dict[str, Rule] = {
-    "title":                 Rule(normalize, lambda a, b: title_ratio(a, b) >= TITLE_MIN),
-    "title_signals":         Rule(normalize, lambda a, b: fuzzy_ratio(a, b) >= TITLE_MIN),
+    "title":                 Rule(normalize, _same_title),
+    "title_signals":         Rule(normalize, lambda a, b: _same_title(a, b, fuzzy_ratio)),
     "artist":                Rule(normalize, lambda a, b: fuzzy_ratio(a, b) >= ARTIST_MIN),
     "year":                  Rule(_text, lambda a, b: abs(int(a) - int(b)) <= YEAR_WINDOW),
     "media_type":            Rule(_enum_value, operator.eq),

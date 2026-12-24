@@ -6,9 +6,8 @@ from mediavocab.text import IdentityConflict, compare, merge, score, work_hash
 
 
 def _works(field, a, b, media_type=MediaType.MOVIE):
-    return [f.field for f in compare(Work(title="Heat", media_type=media_type, **{field: a}),
-                                     Work(title="Heat", media_type=media_type, **{field: b}))
-            if f.field == field]
+    x, y = (Work(media_type=media_type, **{"title": "Heat", field: v}) for v in (a, b))
+    return [f.field for f in compare(x, y) if f.field == field]
 
 
 def _signals(field, a, b, medium=MediaType.MOVIE):
@@ -69,8 +68,10 @@ def test_another_sequel_number_is_another_title(a, b):
     ("The Terminator I", "The Terminator"),
     ("The Terminator I", "The Terminator 1"),
     ("Casablanca", "Casablanca (1942)"),
-    ("The Italian Job", "The Italian Job 1969"),
-    ("James Bond 007", "James Bond"),
+    ("The Adventures of Robin Hood 1938", "The Adventures of Robin Hood 1939"),
+    ("Agent of the Secret Service 007", "Agent of the Secret Service"),
+    ("Henry V", "Henry 5"),
+    ("Malcolm X", "Malcolm X"),
     ("Chapter 7 of the Story", "Chapter 8 of the Story"),
 ])
 def test_these_numbers_are_no_sequel_conflict(a, b):
