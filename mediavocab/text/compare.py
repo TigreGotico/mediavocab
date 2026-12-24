@@ -398,14 +398,21 @@ def work_hash(w: Work) -> str:
             f"work_hash: cannot hash pipeline-sentinel MediaType {w.media_type.value!r}"
         )
     # The order is part of the stable hash contract.
-    values = (
-        ("title", w.title), ("media_type", w.media_type), ("content_form", w.content_form),
-        ("year", w.year), ("country", w.country), ("language", w.language),
-        ("runtime", w.runtime, w.media_type), ("season", w.season), ("episode", w.episode),
-        ("series_title", w.series_title), ("variant_kind", w.variant_kind),
-        ("edition", w.edition), ("source_format", w.source_format),
-    )
-    parts = [FIELDS[rule].key(*value) for rule, *value in values]
+    parts = [
+        FIELDS["title"].key(w.title),
+        FIELDS["media_type"].key(w.media_type),
+        FIELDS["content_form"].key(w.content_form),
+        FIELDS["year"].key(w.year),
+        FIELDS["country"].key(w.country),
+        FIELDS["language"].key(w.language),
+        FIELDS["runtime"].key(w.runtime, w.media_type),
+        FIELDS["season"].key(w.season),
+        FIELDS["episode"].key(w.episode),
+        FIELDS["series_title"].key(w.series_title),
+        FIELDS["variant_kind"].key(w.variant_kind),
+        FIELDS["edition"].key(w.edition),
+        FIELDS["source_format"].key(w.source_format),
+    ]
     blob = "\x1f".join(parts).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()
 

@@ -28,9 +28,13 @@ whitespace. Output is canonical for fuzzy matching.
 
 ## `mediavocab.text.identity`
 
-`FIELDS` holds each identity rule once: how a value is normalised for a hash,
-and when two values agree. `compare`, `compare_signals`, `score`, the hashes and
-the strict `merge` check read it.
+`FIELDS` says, for each identity field, when two values agree and which form of
+a value `work_hash` and `signal_hash` read. A field can have a second entry for
+an operation that compares it by another rule.
+
+Some rules stay outside the table: the `S` and `E` prefixes and the
+`content_form` part of `signal_hash`, the format parts of `release_hash`, and
+the bonuses of `score`.
 
 ## `mediavocab.text.compare`
 

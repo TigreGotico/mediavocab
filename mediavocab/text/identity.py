@@ -1,8 +1,7 @@
 """The identity fields of ``Work`` and ``Signals`` (spec: §6).
 
-``FIELDS`` holds each rule once: ``key`` gives the form of a value that is
-hashed, ``agree`` says whether two values name the same thing. A field with two
-entries is one that the operations treat differently.
+``FIELDS`` says when two values of a field agree (``agree``) and which form of
+a value ``work_hash`` and ``signal_hash`` read (``key``).
 """
 from __future__ import annotations
 
@@ -106,13 +105,14 @@ def _same_ignoring_case(a: str, b: str) -> bool:
 
 
 class Rule(NamedTuple):
-    key: Callable
+    key: Optional[Callable]
     agree: Callable
 
 
+# A _signals or _score entry is a rule that differs in one operation; it has no key.
 FIELDS: Dict[str, Rule] = {
     "title":                 Rule(normalize, lambda a, b: title_ratio(a, b) >= TITLE_MIN),
-    "title_signals":         Rule(normalize, lambda a, b: fuzzy_ratio(a, b) >= TITLE_MIN),
+    "title_signals":         Rule(None, lambda a, b: fuzzy_ratio(a, b) >= TITLE_MIN),
     "artist":                Rule(normalize, lambda a, b: fuzzy_ratio(a, b) >= ARTIST_MIN),
     "year":                  Rule(_text, lambda a, b: abs(int(a) - int(b)) <= YEAR_WINDOW),
     "media_type":            Rule(_enum_value, operator.eq),
@@ -125,11 +125,11 @@ FIELDS: Dict[str, Rule] = {
     "season":                Rule(_text, operator.eq),
     "episode":               Rule(_text, operator.eq),
     "series_title":          Rule(normalize, operator.eq),
-    "series_title_score":    Rule(normalize, lambda a, b: fuzzy_ratio(a, b) >= TITLE_MIN),
+    "series_title_score":    Rule(None, lambda a, b: fuzzy_ratio(a, b) >= TITLE_MIN),
     "edition":               Rule(normalize, operator.eq),
-    "edition_signals":       Rule(normalize, _same_ignoring_case),
+    "edition_signals":       Rule(None, _same_ignoring_case),
     "source_format":         Rule(normalize, operator.eq),
-    "source_format_signals": Rule(normalize, _same_ignoring_case),
+    "source_format_signals": Rule(None, _same_ignoring_case),
     "fanedit_subtype":       Rule(lambda v: (v or "").lower(), _same_ignoring_case),
 }
 
@@ -138,5 +138,8 @@ def disagree(rule: str, a: Any, b: Any, *medium: Optional[MediaType]) -> bool:
     """True when both values are set and ``FIELDS[rule]`` does not let them agree.
     Absence is never a conflict (A2). The runtime rules also take the medium."""
     if a is None or b is None or a == "" or b == "":
+        return False
+    # Equal values agree, except two equal Signals runtimes of a playlist.
+    if a == b and rule != "runtime_signals":
         return False
     return not FIELDS[rule].agree(a, b, *medium)
