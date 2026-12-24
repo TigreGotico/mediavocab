@@ -1,4 +1,4 @@
-"""Score ``compare_signals`` on pairs.jsonl and write results.json.
+"""Score ``compare_signals`` on pairs.jsonl and hard.jsonl, and write results.json.
 
 PYTHONPATH=. python benchmarks/match/run.py
 
@@ -21,8 +21,11 @@ EASY = "one_side_lacks"
 
 
 def load() -> list:
-    with (HERE / "pairs.jsonl").open(encoding="utf-8") as lines:
-        return [json.loads(line) for line in lines]
+    rows = []
+    for name in ("pairs.jsonl", "hard.jsonl"):
+        with (HERE / name).open(encoding="utf-8") as lines:
+            rows += [json.loads(line) for line in lines]
+    return rows
 
 
 def share(part: int, whole: int):

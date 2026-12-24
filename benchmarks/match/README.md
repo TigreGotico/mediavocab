@@ -1,6 +1,6 @@
 # Match set
 
-`pairs.jsonl` holds pairs of records. The answer of each pair is `same`: the two
+`pairs.jsonl` and `hard.jsonl` hold pairs of records. The answer of each pair is `same`: the two
 records are the same work, or they are not. `results.json` holds the scores of
 `compare_signals` on these pairs.
 
@@ -103,9 +103,9 @@ for example `(1984 film)`. The bracket is a page name of Wikipedia.
 
 ## Negative pairs
 
-Each book negative has one author and a year on both sides, and the names of the
-two authors never overlap. So the artist always disagrees, and the book
-precision of `compare_signals` is 1.000 by construction.
+In each `same_title_other_author` book negative, both sides have one author and
+a year, and the two names never overlap. So the artist always disagrees there,
+and the other book kinds are the ones that can find a false match.
 
 `other_title` pairs are easy: the titles differ. `other_season` pairs are two
 episodes of one series with the same number in different seasons, and their
@@ -113,6 +113,34 @@ titles also differ. `cut_title` pairs are two works whose titles differ only
 after a word that ends in `ft` or `feat`, such as `Left` or `Soft`: a pattern
 for featured artists must not cut there. All other kinds have the same or nearly
 the same title.
+
+## Hard negatives
+
+`hard.jsonl` holds these. `hard.py` chooses them from titles, names and ids. It
+does not ask mediavocab. `run.py` scores them with `pairs.jsonl`.
+
+```bash
+python benchmarks/match/hard.py CACHE_DIR DATA_DIR
+```
+
+| `kind` | The two works | From |
+| :--- | :--- | :--- |
+| `same_author_other_volume` | one author, two volume or year numbers | Open Library |
+| `same_author_other_selection` | one author, "Selected Poems" or alike, two subtitles | Open Library |
+| `name_inside_name` | one title; one credit is a whole run of words in the other | Open Library, MusicBrainz |
+| `spin_off` | "X" and "X: Y" | TVmaze, Wikidata |
+| `remake_near_runtime` | a film and its remake, runtimes within 10 % | Wikidata, DBpedia |
+| `cut` | a film and a version of it that has its own IMDb id | Wikidata |
+| `two_parts` | two parts of one story | TVmaze |
+
+A record keeps only the fields that its source gives, so a side lacks the year
+only when the source has none.
+
+## A fresh sample
+
+`fresh.py` draws 200 pairs of works that the set does not hold, 100 same
+and 100 not, into `fresh.jsonl`. Run it once, after the rules under test are
+written. It sends requests to the sources.
 
 ## How far to trust the film pairs
 

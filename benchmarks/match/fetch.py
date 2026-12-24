@@ -32,7 +32,9 @@ class Fetcher:
                 response = requests.post(url, data=params, headers=AGENT, timeout=90)
             else:
                 response = requests.get(url, params=params, headers=AGENT, timeout=60)
-            if response.status_code not in (429, 500, 502, 503, 504):
+            if response.status_code == 429:
+                raise SystemExit(f"{host} answers 429: stop, and run again later")
+            if response.status_code not in (500, 502, 503, 504):
                 break
         response.raise_for_status()
         path.write_text(response.text, encoding="utf-8")
