@@ -113,8 +113,21 @@ def title_score(a: str, b: str) -> float:
     return 0.0 if _other_number(a, b) else title_ratio(a, b)
 
 
+_SUBTITLE_MARK = re.compile(r":\s| [-\u2013\u2014]\s")
+
+
+def one_sided_subtitle(a: str, b: str) -> bool:
+    """True when one title is the other with a subtitle: "Dune" and
+    "Dune: Part One"."""
+    for short, long in ((a, b), (b, a)):
+        for mark in _SUBTITLE_MARK.finditer(long):
+            if normalize(long[:mark.start()]) == normalize(short) != normalize(long):
+                return True
+    return False
+
+
 def _same_title(a: str, b: str) -> bool:
-    if _other_number(a, b):
+    if _other_number(a, b) or one_sided_subtitle(a, b):
         return False
     if title_ratio(a, b) >= TITLE_MIN:
         return True

@@ -12,8 +12,8 @@ The script measures the mediavocab that Python imports, and prints its path.
 
 | Line in `results.json` | Precision | Recall | F1 |
 | :--- | ---: | ---: | ---: |
-| `headline` | 0.980 | 0.844 | 0.907 |
-| `headline_without_one_side_lacks` | 0.947 | 0.681 | 0.792 |
+| `headline` | 0.979 | 0.850 | 0.910 |
+| `headline_without_one_side_lacks` | 0.945 | 0.693 | 0.799 |
 
 Work on the lower line. A `one_side_lacks` pair is easy, because a field that is
 absent on one side cannot disagree.

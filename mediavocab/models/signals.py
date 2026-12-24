@@ -54,7 +54,7 @@ from mediavocab.taxonomy import (
 )
 from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
-    FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, disagree, title_score,
+    FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, disagree, one_sided_subtitle, title_score,
 )
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
@@ -197,6 +197,16 @@ def _runtime_medium(ours: Signals, theirs: Signals) -> Optional[MediaType]:
     return ours.medium
 
 
+def _vouched_subtitle(ours: Signals, theirs: Signals) -> bool:
+    """A subtitle on one side is the same title only when the year and the
+    creator are on both sides and agree."""
+    if not (ours.year and theirs.year and ours.artist and theirs.artist):
+        return False
+    return (not disagree("year", ours.year, theirs.year)
+            and not disagree("artist", ours.artist, theirs.artist)
+            and one_sided_subtitle(ours.title, theirs.title))
+
+
 def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     """Return overlapping fields that disagree. Empty list ⇒ matched.
 
@@ -208,6 +218,8 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
         a, b = getattr(ours, field), getattr(theirs, field)
         medium = (_runtime_medium(ours, theirs),) if field == "runtime" else ()
         if disagree(rule, a, b, *medium):
+            if field == "title" and _vouched_subtitle(ours, theirs):
+                continue
             if isinstance(a, Enum):
                 a, b = a.value, b.value
             conflicts.append(SignalConflict(signal=field, ours=a, theirs=b))
