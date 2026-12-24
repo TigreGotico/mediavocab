@@ -24,7 +24,7 @@ def load() -> list:
     rows = []
     for name in ("pairs.jsonl", "hard.jsonl"):
         with (HERE / name).open(encoding="utf-8") as lines:
-            rows += [json.loads(line) for line in lines]
+            rows += [json.loads(line) | {"hard": name == "hard.jsonl"} for line in lines]
     return rows
 
 
@@ -35,7 +35,7 @@ def share(part: int, whole: int):
 def measure(row: dict) -> dict:
     a, b = Signals(**row["a"]["signals"]), Signals(**row["b"]["signals"])
     return {
-        "medium": row["medium"], "kind": row["kind"], "same": row["same"],
+        "medium": row["medium"], "kind": row["kind"], "same": row["same"], "hard": row["hard"],
         "match": not compare_signals(a, b),
         "hash": signal_hash(a) == signal_hash(b),
         "key": (normalize(a.title), a.medium) == (normalize(b.title), b.medium),
@@ -73,16 +73,29 @@ def by_kind(rows: list) -> dict:
     }
 
 
+def false_matches(rows: list) -> dict:
+    """The negative pairs of each medium and kind that compare_signals takes as one work."""
+    groups = defaultdict(list)
+    for row in rows:
+        if not row["same"]:
+            groups[f"{row['medium']}/{row['kind']}"].append(row["match"])
+    return {key: {"pairs": len(m), "false_matches": sum(m)} for key, m in sorted(groups.items())}
+
+
 def run() -> dict:
     rows = [measure(row) for row in load()]
     headline = [r for r in rows if r["kind"] != OUTSIDE_HEADLINE]
     hard = [r for r in headline if r["kind"] != EASY]
+    plain = [r for r in headline if not r["hard"]]
     media = sorted({r["medium"] for r in rows})
     return {
         "mediavocab": __version__,
         "headline": scores(headline),
         "headline_without_one_side_lacks": scores(hard),
+        "headline_without_hard": scores(plain),
+        "headline_without_hard_or_one_side_lacks": scores([r for r in plain if r["kind"] != EASY]),
         "all_pairs": scores(rows),
+        "false_matches": false_matches(rows),
         "by_medium": {m: scores([r for r in headline if r["medium"] == m]) for m in media},
         "by_medium_without_one_side_lacks": {
             m: scores([r for r in hard if r["medium"] == m]) for m in media},

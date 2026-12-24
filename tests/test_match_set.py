@@ -52,7 +52,7 @@ def test_one_comparison_of_two_works_counts_once():
 def test_the_readme_shows_both_headline_lines():
     results = json.loads((FOLDER / "results.json").read_text(encoding="utf-8"))
     readme = (FOLDER / "README.md").read_text(encoding="utf-8")
-    for line in ("headline", "headline_without_one_side_lacks"):
+    for line in [key for key in results if key.startswith("headline")]:
         figures = " | ".join(f"{results[line][k]:.3f}" for k in ("precision", "recall", "f1"))
         assert f"| `{line}` | {figures} |" in readme
 

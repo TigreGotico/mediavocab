@@ -1,4 +1,4 @@
-"""Negative pairs that a lenient rule could take for one work.
+"""Pairs that a lenient or a strict rule can get wrong.
 
 python benchmarks/match/hard.py CACHE_DIR DATA_DIR
 
@@ -22,6 +22,17 @@ NAMES = ("Prince", "Queen", "James", "America", "Nelly", "Bush", "Genesis", "Nir
 TITLES = ("Love", "Angel", "Alive", "Dreams", "Forever", "Heaven", "Stay", "Hold On", "Home",
           "Gold", "One", "Crazy", "Summer", "Believe", "Freedom", "Paradise", "Tonight", "Run")
 SHOWS = 110  # further TVmaze episode lists for the two-part stories
+# Wikidata links these as versions, but no source shows one film in two cuts.
+NOT_A_CUT = [
+    {"Q97355548", "Q114678729"},  # a dub
+    {"Q124045103", "Q86661381"},  # a film and an older documentary part
+    {"Q130477516", "Q126943018"},  # probably a remake
+]
+# A volume number in a title, and the small numbers that are written as words.
+VOLUME = r"(?i)\b(vol\.?|volume|book|part|tome|band)\s*(\d+|[ivx]+|one|two|three|four|five)\b"
+NUMBERS = {word: n for n, words in enumerate(
+    ("i one", "ii two", "iii three", "iv four", "v five", "vi", "vii", "viii", "ix", "x"), 1)
+    for word in words.split()}
 
 
 def numbered(title, subtitle):
@@ -32,6 +43,16 @@ def numbered(title, subtitle):
         if found and kit.fold(stem or found[1]):
             return kit.fold(stem or found[1]), found[2].lower()
     return None
+
+
+def volume(title):
+    """(marker and number as written, number) of a title with one volume number."""
+    found = re.findall(VOLUME, title)
+    if len(found) != 1:
+        return None
+    marker, number = found[0]
+    value = int(number) if number.isdigit() else NUMBERS.get(number.lower())
+    return (f"{marker} {number}".casefold(), value) if value else None
 
 
 def inside(a, b):
@@ -82,28 +103,49 @@ def books(f, pairs, data, cache):
     pairs.negatives("book", groups, "same_author_other_volume", 60, two_numbers)
 
 
-def music(f, pairs):
-    def search(entity, query):
-        out = []
-        try:
-            items = kit.mb_search(f, entity, query)
-        except requests.HTTPError:
-            print("left out, the service refused the search", query, flush=True)
-            items = []
-        for item in items:
-            credit = item.get("artist-credit", [])
-            if len(credit) != 1:
-                continue
-            made = (kit.release_group if entity == "release-group" else kit.recording)(item)
-            made.pop("type", None)
-            out.append((made, credit[0]["artist"]["id"]))
-        return out
+def volume_spelling(f, pairs, data, cache):
+    """One book with its volume number written in two ways. P648 gives the id."""
+    rows = f.sparql(r"""SELECT ?v ?l WHERE {
+ ?i wdt:P179 ?series ; wdt:P648 ?v ; rdfs:label ?l . FILTER(STRENDS(?v, "W") && lang(?l) = "en")
+ FILTER(REGEX(?l, "\\b(vol\\.?|volume|book|part|tome|band) *([0-9]+|[ivx]+|one|two|three|four|five)\\b", "i")) }""")
+    labels = {r["v"]: volume(r["l"]) for r in rows}
+    wanted = sorted(olid for olid, found in labels.items() if found)
+    local = {}
+    columns = ["olid", "title", "authors", "first_publish_year"]
+    for part in sorted(data.glob("openlibrary-books-*.parquet")):
+        for row in pq.read_table(part, columns=columns, filters=[("olid", "in", wanted)]).to_pylist():
+            found = volume(row["title"] or "")
+            written, number = labels[row["olid"]]
+            if found and found[1] == number and found[0] != written and len(row["authors"] or []) == 1:
+                local[row["olid"]] = row
+    wd = kit.wikidata(f, "P648", sorted(local), "openlibrary_work", who="P50", language_prop="P407")
+    for olid in kit.take(set(local) & set(wd), 40, str):
+        row = local[olid]
+        other = kit.record("openlibrary", olid, {"openlibrary_work": olid}, title=row["title"],
+                           artist=row["authors"][0], medium="book",
+                           year=row["first_publish_year"] or None)
+        pairs.add("book", kit.with_medium(wd[olid], "book"), other, True, "volume_spelling")
 
-    found = []
+
+def music(f, pairs):
+    found, refused = [], []
     titles = " OR ".join(f'"{title}"' for title in TITLES)
     for name in NAMES:
         # All artists whose name holds this one, with the titles that many use.
-        found += search("release-group", f'artist:"{name}" AND releasegroup:({titles})')
+        try:
+            items = kit.mb_search(f, "release-group", f'artist:"{name}" AND releasegroup:({titles})')
+        except requests.HTTPError:
+            refused.append(name)
+            continue
+        for item in items:
+            credit = item.get("artist-credit", [])
+            if len(credit) == 1:
+                made = kit.release_group(item)
+                made.pop("type", None)
+                found.append((made, credit[0]["artist"]["id"]))
+    if refused:
+        # A shorter part would look complete on the next run.
+        raise SystemExit(f"the service refused the searches for {refused}: run again later")
     artist = {made["id"]: ident for made, ident in found}
     groups = kit.grouped([made for made, _ in found])
 
@@ -138,33 +180,13 @@ def spin_offs(f, pairs, data, cache):
         pairs.negatives(medium, groups, "spin_off", 35, lambda a, b: a["outside_ids"] != b["outside_ids"])
 
 
-def dbpedia_records(f, uris):
-    """The English record of each IMDb id in ``uris``."""
-    data = {uri: {} for uri in uris.values()}
-    ordered = sorted(data)
-    for start in range(0, len(ordered), 75):
-        block = " ".join(f"<{u}>" for u in ordered[start:start + 75])
-        for row in kit.dbpedia(f, f"""SELECT ?f ?label ?seconds ?who WHERE {{
- VALUES ?f {{ {block} }} ?f rdfs:label ?label . FILTER(lang(?label) = 'en')
- OPTIONAL {{ ?f dbo:runtime ?seconds }}
- OPTIONAL {{ ?f dbo:director/rdfs:label ?who FILTER(lang(?who)='en') }} }}"""):
-            for field, value in row.items():
-                data[row["f"]].setdefault(field, set()).add(value)
-
-    def bare(text):
-        # A trailing bracket is Wikipedia's page disambiguator, not the name.
-        return re.sub(r"\s*\([^()]*\)$", "", text) if text else text
-
-    out = {}
-    for imdb, uri in uris.items():
-        if "label" in data[uri]:
-            seconds = kit.one(data[uri].get("seconds", ()))
-            out[imdb] = kit.record(
-                "dbpedia", uri.rsplit("/", 1)[1] + "@en", {"imdb": imdb},
-                title=bare(min(data[uri]["label"])), medium="movie",
-                runtime=float(seconds) if seconds else None,
-                artist=bare(kit.one(data[uri].get("who", ()))))
-    return out
+def series_items(f, ids):
+    """The Wikidata items that are a series: a TV version of a film can be one."""
+    block = " ".join(f"wd:{i}" for i in ids)
+    roots = " ".join(f"wd:{c}" for c in kit.CLASSES["series"])
+    rows = f.sparql(f"""SELECT DISTINCT ?item WHERE {{ VALUES ?item {{ {block} }}
+ VALUES ?root {{ {roots} }} ?item wdt:P31/wdt:P279* ?root }}""")
+    return {r["item"].rsplit("/", 1)[1] for r in rows}
 
 
 def films(f, pairs):
@@ -174,14 +196,8 @@ def films(f, pairs):
  FILTER(lang(?m)='en' && ?x != ?y && ABS(?r - ?s) <= 0.1 * ?s) }""")
     links = kit.take({(r["x"], r["y"]) for r in links}, 250, str)
     wd = kit.wikidata(f, "P345", sorted({i for pair in links for i in pair}), "imdb", who="P57")
-    # Every second pair takes one side from DBpedia, which often has no year.
-    known = {i: uris[0] for i, uris in kit.dbpedia_films(f).items() if len(uris) == 1}
-    other = dbpedia_records(f, {y: known[y] for i, (_, y) in enumerate(links) if i % 2 and y in known})
-    groups = {}
-    for x, y in links:
-        b = other.get(y) or wd.get(y)
-        if x in wd and b:
-            groups[(x, y)] = [kit.with_medium(wd[x], "movie"), kit.with_medium(b, "movie")]
+    groups = {(x, y): [kit.with_medium(wd[x], "movie"), kit.with_medium(wd[y], "movie")]
+              for x, y in links if x in wd and y in wd}
     pairs.negatives("film", groups, "remake_near_runtime", 120)  # pairs.jsonl has many
 
     for kind, where in (
@@ -194,6 +210,11 @@ def films(f, pairs):
         wd = kit.wikidata(f, "P345", sorted({i for pair in links for i in pair}), "imdb", who="P57")
         groups = {(x, y): [kit.with_medium(wd[x], "movie"), kit.with_medium(wd[y], "movie")]
                   for x, y in links if x in wd and y in wd}
+        if kind == "cut":
+            groups = {k: v for k, v in groups.items() if {v[0]["id"], v[1]["id"]} not in NOT_A_CUT}
+            series = series_items(f, sorted({r["id"] for pair in groups.values() for r in pair}))
+            for record in (r for pair in groups.values() for r in pair if r["id"] in series):
+                kit.with_medium(record, "episodic_series")
         pairs.negatives("film", groups, kind, 40)
 
 
@@ -220,6 +241,7 @@ def two_parts(f, pairs, data, cache):
 
 PARTS = {
     "books": books,
+    "volume_spelling": volume_spelling,
     "spin_offs": spin_offs,
     "two_parts": two_parts,
     "films": lambda f, pairs, data, cache: films(f, pairs),
