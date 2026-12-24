@@ -12,8 +12,8 @@ The script measures the mediavocab that Python imports, and prints its path.
 
 | Line in `results.json` | Precision | Recall | F1 |
 | :--- | ---: | ---: | ---: |
-| `headline` | 0.973 | 0.791 | 0.873 |
-| `headline_without_one_side_lacks` | 0.923 | 0.567 | 0.703 |
+| `headline` | 0.974 | 0.794 | 0.875 |
+| `headline_without_one_side_lacks` | 0.923 | 0.571 | 0.706 |
 
 Work on the lower line. A `one_side_lacks` pair is easy, because a field that is
 absent on one side cannot disagree.
@@ -57,9 +57,13 @@ An ISBN names an edition, so the set does not use it.
 
 ## Pairs that the set does not hold
 
-- A value that two Wikidata items hold, or an item that holds two values.
+- A value that two Wikidata items hold, or an item that holds two of the values
+  that the builder asks for. An item can hold a second id that the builder does
+  not ask for. Such an item stays, with the id that it was asked by.
 - An IMDb id that two TVmaze shows or two DBpedia films hold.
 - A Wikidata item whose class (P31) does not fit the medium of the record.
+- An episode of two parts that aired on one date, when the two sources give it
+  different part numbers.
 - A second comparison of the same two works, whichever side stands first.
 - Two books, unless each has one author, the authors share no name, both have a
   year and the years differ, and both ids are work ids. Open Library holds many
@@ -98,6 +102,10 @@ The builder trims a trailing bracket from a DBpedia label and director name,
 for example `(1984 film)`. The bracket is a page name of Wikipedia.
 
 ## Negative pairs
+
+Each book negative has one author and a year on both sides, and the names of the
+two authors never overlap. So the artist always disagrees, and the book
+precision of `compare_signals` is 1.000 by construction.
 
 `other_title` pairs are easy: the titles differ. `other_season` pairs are two
 episodes of one series with the same number in different seasons, and their

@@ -11,7 +11,7 @@ import json
 import re
 import sys
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -36,7 +36,11 @@ TVMAZE_LANGUAGES = {
     "Hindi": "hi", "Thai": "th", "Polish": "pl",
 }
 # Negative pairs read by hand and found to be one work.
-ONE_WORK = [{("tvmaze", "8191"), ("wikidata", "Q10294428")}]  # "Helena", Brazil, 1987
+ONE_WORK = [
+    {("tvmaze", "8191"), ("wikidata", "Q10294428")},  # "Helena", Brazil, 1987
+    {("openlibrary", "OL14874301W"), ("openlibrary", "OL18620389W")},
+    {("openlibrary", "OL17412999W"), ("openlibrary", "OL17444835W")},
+]
 # The classes that a Wikidata item must have, or have a subclass of.
 CLASSES = {
     "film": ["Q11424"],
@@ -388,6 +392,15 @@ def series(f, pairs, data):
     episodes(f, pairs, {int(r["tvmaze_id"]): r for r in shows})
 
 
+def part(title):
+    """The number of a part in an episode title, or None."""
+    found = re.search(r"(?i)\bpart\s+(\d+|one|two|three|iv|i{1,3})\b|\((\d)\)\s*$", title)
+    if not found:
+        return None
+    text = (found[1] or found[2]).lower()
+    return {"one": 1, "two": 2, "three": 3, "i": 1, "ii": 2, "iii": 3, "iv": 4}.get(text) or int(text)
+
+
 def episodes(f, pairs, shows):
     rows = f.sparql("""SELECT ?e ?show ?snum ?num ?date ?label WHERE {
  ?e wdt:P31 wd:Q21191270 ; wdt:P179 ?s ; wdt:P577 ?date ; p:P4908 ?st ; rdfs:label ?label .
@@ -407,6 +420,7 @@ def episodes(f, pairs, shows):
     for show in chosen:
         listing = f.get(f"https://api.tvmaze.com/shows/{show}/episodes", {})
         matched = []
+        aired = Counter(ep["airdate"] for ep in listing)
         for ep in listing:
             if ep["number"] is None:
                 continue
@@ -422,6 +436,10 @@ def episodes(f, pairs, shows):
                 continue
             qid, date, label = next(iter(found))
             if date != ep["airdate"]:
+                continue
+            # Two parts that aired together: the sources may number them apart.
+            numbers = {part(label), part(ep["name"])}
+            if aired[date] > 1 and None not in numbers and len(numbers) > 1:
                 continue
             wd = record("wikidata", qid, outside, title=label, medium="episodic_series",
                         season=key[1], episode=key[2], year=year(date))
@@ -624,6 +642,10 @@ def fitting(f, rows):
             block = " ".join(f"wd:{i}" for i in ids[start:start + 200])
             found = f.sparql(f"""SELECT DISTINCT ?item WHERE {{ VALUES ?item {{ {block} }}
  VALUES ?root {{ {roots} }} ?item wdt:P31/wdt:P279* ?root }}""")
+            if medium == "series":
+                # "Television programme" alone, without its subclasses: those hold films.
+                found += f.sparql(f"""SELECT ?item WHERE {{ VALUES ?item {{ {block} }}
+ ?item wdt:P31 wd:Q15416 }}""")
             fit |= {(medium, r["item"].rsplit("/", 1)[1]) for r in found}
     unfit = {(m, i) for m, ids in items.items() for i in ids} - fit
     print("wikidata items with another class:", sorted(unfit))
