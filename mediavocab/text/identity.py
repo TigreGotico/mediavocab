@@ -134,7 +134,8 @@ def _one_form(a: str, b: str) -> Tuple[str, str]:
 
 def title_score(a: str, b: str) -> float:
     """title_ratio, and 0 for the title of another sequel or year."""
-    return 0.0 if _other_number(a, b) else title_ratio(*_one_form(a, b))
+    a, b = _one_form(a, b)
+    return 0.0 if _other_number(a, b) else title_ratio(a, b)
 
 
 _SUBTITLE_MARK = re.compile(r":\s| [-\u2013\u2014]\s")
@@ -163,6 +164,7 @@ def _heads(title: str) -> set:
 
 
 def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
+    a, b = _one_form(a, b)
     if _other_number(a, b) or one_sided_subtitle(a, b, medium):
         return False
     if title_ratio(a, b) >= TITLE_MIN:
@@ -170,9 +172,6 @@ def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
     # "Taxi" is "Taxi 1", and "Rocky II" is "Rocky 2".
     if not _may_number(a, b):
         return False
-    before = _one_form(a, b)
-    if before != (a, b) and title_ratio(*before) >= TITLE_MIN:
-        return True
     rest_a, number_a, letter_a = _sequel(a)
     rest_b, number_b, letter_b = _sequel(b)
     if (letter_a or letter_b) and rest_a != rest_b:
@@ -229,7 +228,7 @@ def any_title_agrees(ours: List[str], theirs: List[str], medium: Optional[MediaT
     first title of each list is the main one: when those two are two numbers of
     one title, no other title joins them. With ``vouched`` (year and creator
     agree) a subtitle on one side is no difference."""
-    a, b = ours[0], theirs[0]
+    a, b = _one_form(ours[0], theirs[0])
     if _other_number(a, b) and title_ratio(_stem(a), _stem(b)) >= TITLE_MIN:
         return False
     places: dict = {}

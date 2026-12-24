@@ -130,6 +130,7 @@ def test_twenty_titles_on_both_sides_stay_fast():
     ("Akira v. 3", "Akira nº 3"),
     ("Akira, Volume III", "Akira Vol. 3"),
     ("Dune, Part 2", "Dune, Pt. 2"),
+    ("Akira, Volume 6", "Akira, Vol. 06"),
 ])
 def test_one_form_of_the_word_before_a_number(a, b):
     assert _conflicts(a, b, medium=MediaType.BOOK) == []
