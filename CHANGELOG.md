@@ -1,8 +1,21 @@
 # Changelog
 
+## [3.0.2a1](https://github.com/TigreGotico/mediavocab/tree/3.0.2a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.1a2...3.0.2a1)
+
+**Merged pull requests:**
+
+- test: a match set with scores [\#47](https://github.com/TigreGotico/mediavocab/pull/47) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: scores, availability, licences, merge, classification and schema.org [\#36](https://github.com/TigreGotico/mediavocab/pull/36) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.0.1a2](https://github.com/TigreGotico/mediavocab/tree/3.0.1a2) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.0a1...3.0.1a2)
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.1a1...3.0.1a2)
+
+## [3.0.1a1](https://github.com/TigreGotico/mediavocab/tree/3.0.1a1) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.0a1...3.0.1a1)
 
 **Merged pull requests:**
 
