@@ -144,8 +144,8 @@ python benchmarks/match/hard.py CACHE_DIR DATA_DIR
 | `volume_spelling` | yes | one book; its volume number is written in two ways | Wikidata, Open Library |
 
 A record keeps only the fields that its source gives, so a side lacks a field
-only when the source has none or more than one value. Some remakes lack a runtime
-on one side. A comparison that `pairs.jsonl` already holds is not in
+only when the source has none or more than one value. 8 of the 61 remakes lack a
+runtime on one side. A comparison that `pairs.jsonl` already holds is not in
 `hard.jsonl`. When a service refuses a search, the script stops and does not store
 that part.
 
