@@ -164,7 +164,7 @@ def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
     language = _factor("language", query.language, candidate.language)
     series = 1.0
     if query.media_type in _EPISODIC_MEDIA or candidate.media_type in _EPISODIC_MEDIA:
-        series *= _factor("series_title_score", query.series_title, candidate.series_title)
+        series *= _factor("series_title", query.series_title, candidate.series_title)
         series *= _factor("season", query.season, candidate.season)
         series *= _factor("episode", query.episode, candidate.episode)
 
