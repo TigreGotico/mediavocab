@@ -87,17 +87,36 @@ _NUMBER_WORDS = {word: number for words in (
     "uno due tre quattro cinque sei sette otto nove dieci",
 ) for number, word in enumerate(words.split(), 1)}
 _NUMBER_WORDS.update({"uma": 1, "duas": 2, "una": 1, "une": 1, "ein": 1, "et": 1})
+_ORDINALS = {word: number for words in (
+    "first second third fourth fifth sixth seventh eighth ninth tenth",
+    "premier deuxieme troisieme quatrieme cinquieme",
+    "premiere seconde",
+    "primera segunda tercera cuarta quinta",
+    "primero segundo tercero cuarto quinto",
+    "primeira segunda terceira quarta quinta",
+    "prima seconda terza quarta quinta",
+    "primo secondo terzo quarto quinto",
+    "erster zweiter dritter vierter",
+    "erste zweite dritte vierte",
+    "første anden tredje fjerde",
+) for number, word in enumerate(words.split(), 1)}
+_ORDINALS["second"] = 2
+# "2eme", "2nd" and "2a" (from "2\u00aa").
+_DIGIT_ORDINAL = re.compile(r"([0-9]{1,2})(?:st|nd|rd|th|e|er|ere|eme|de|a|o)")
+# A tag of the picture or the sound at the end of a title.
+_TAGS = re.compile(r"(?: (?:hd|uhd|4k|3d|720p|1080p|2160p|[57] 1))+$")
 _COUNTED = frozenset(
     "part parts parte partie teil volume volumen vol band bind tome book livro libro "
     "livre buch bog chapter chapitre capitulo capitolo kapitel season temporada "
-    "saison staffel stagione episode episodio act acto".split())
+    "saison staffel stagione episode episodio act acto atto".split())
 
 # An ASCII title with no digit, no free Roman letter and no number word at its
 # end has no number that matters. These checks cost far less than normalize().
 _MAY_NUMBER = re.compile(r"[0-9]|(?<![a-z])[ivxc]+(?![a-z])", re.IGNORECASE)
 def _ends_in_word(title: str) -> bool:
-    end = title.rstrip(" .,:;!?)]'\"")
-    return end[max(end.rfind(" "), end.rfind("-")) + 1:].lower() in _NUMBER_WORDS
+    """True when a number word or an ordinal is one of the last two words."""
+    end = title.rstrip(" .,:;!?)]'\"").lower().replace("-", " ")
+    return any(word in _NUMBER_WORDS or word in _ORDINALS for word in end.rsplit(None, 2)[-2:])
 
 
 def _may_number(a: str, b: str) -> bool:
@@ -106,16 +125,53 @@ def _may_number(a: str, b: str) -> bool:
             or _ends_in_word(a) or _ends_in_word(b))
 
 
+def _ordinal(word: str) -> Optional[int]:
+    found = _DIGIT_ORDINAL.fullmatch(word)
+    return int(found[1]) if found else _ORDINALS.get(word)
+
+
+def _number_at(words: List[str], i: int) -> Optional[int]:
+    word = words[i]
+    if _ARABIC.fullmatch(word):
+        return int(word)
+    if i and words[i - 1] in _COUNTED:
+        return _NUMBER_WORDS.get(word) or _ROMAN.get(word) or _ordinal(word)
+    # One letter is a word: "I", "C".
+    return _ROMAN.get(word) if len(word) > 1 else None
+
+
+def _other_inner_number(na: str, nb: str) -> bool:
+    """True when two normalized titles are equal apart from one number at the
+    same place: "Iron Man 2 HD" and "Iron Man 3 HD"."""
+    if na == nb:
+        return False
+    x, y = _TAGS.sub("", na).split(), _TAGS.sub("", nb).split()
+    if len(x) != len(y):
+        return False
+    differ = [i for i, (p, q) in enumerate(zip(x, y)) if p != q]
+    if len(differ) != 1:
+        return False
+    first, second = _number_at(x, differ[0]), _number_at(y, differ[0])
+    return bool(first and second and first != second)
+
+
 def _sequel(normalized: str) -> Tuple[str, Optional[int], bool]:
     """(the title before the number, the number, whether it is one letter)."""
     words = normalized.split()
     if len(words) > 1:
         last = words[-1]
+        # "Segunda Parte" is "Parte 2".
+        if last in _COUNTED:
+            number = _ordinal(words[-2])
+            if number:
+                return " ".join(words[:-2] + [last]), number, False
         number = int(last) if _ARABIC.fullmatch(last) else _ROMAN.get(last)
-        if not number and words[-2] in _COUNTED:
-            number = _NUMBER_WORDS.get(last)
+        counted = words[-2] in _COUNTED
+        if not number and counted:
+            number = _NUMBER_WORDS.get(last) or _ordinal(last)
         if number:
-            return " ".join(words[:-1]), number, len(last) == 1 and last.isalpha()
+            # After "part" a single letter is no word.
+            return " ".join(words[:-1]), number, len(last) == 1 and last.isalpha() and not counted
     return " ".join(words), None, False
 
 
@@ -181,13 +237,18 @@ def _one_form(a: str, b: str) -> Tuple[str, str]:
     return (x[0], y[0]) if y and x[1:] == y[1:] else (a, b)
 
 
+def _numbers_differ(a: str, b: str, na: str, nb: str) -> Tuple[bool, Optional[tuple]]:
+    """(the numbers of two titles tell them apart, their ``_sequels``)."""
+    pair = _sequels(a, b, na, nb)
+    return bool(pair and _other_number(*pair)) or _other_inner_number(na, nb), pair
+
+
 def title_score(a: str, b: str) -> float:
     """title_ratio, and 0 for the title of another sequel or year."""
     if a == b:
         return 1.0
     a, b = _one_form(a, b)
-    pair = _sequels(a, b, normalize(a), normalize(b))
-    return 0.0 if pair and _other_number(*pair) else title_ratio(a, b)
+    return 0.0 if _numbers_differ(a, b, normalize(a), normalize(b))[0] else title_ratio(a, b)
 
 
 _SUBTITLE_MARK = re.compile(r":\s| [-\u2013\u2014]\s")
@@ -277,8 +338,8 @@ def _reaches(a: str, b: str) -> bool:
 def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
     a, b = _one_form(a, b)
     na, nb = normalize(a), normalize(b)
-    pair = _sequels(a, b, na, nb)
-    if pair and _other_number(*pair) or one_sided_subtitle(a, b, medium):
+    differ, pair = _numbers_differ(a, b, na, nb)
+    if differ or one_sided_subtitle(a, b, medium):
         return False
     # The fuzzy ratio, then the token-sort ratio of title_ratio.
     if _reaches(na, nb) or _reaches(" ".join(sorted(na.split())), " ".join(sorted(nb.split()))):
@@ -345,8 +406,11 @@ def _two_numbers(a: str, b: str) -> bool:
     """True when two main titles are two numbers of one title: no other title
     of the two records joins them."""
     a, b = _one_form(a, b)
-    pair = _sequels(a, b, normalize(a), normalize(b))
-    return bool(pair and _other_number(*pair)) and title_ratio(_stem(a), _stem(b)) >= TITLE_MIN
+    na, nb = normalize(a), normalize(b)
+    pair = _sequels(a, b, na, nb)
+    if pair and _other_number(*pair):
+        return title_ratio(_stem(a), _stem(b)) >= TITLE_MIN
+    return _other_inner_number(na, nb)
 
 
 def best_title_score(ours: List[str], theirs: List[str]) -> float:
