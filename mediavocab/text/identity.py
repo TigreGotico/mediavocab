@@ -47,7 +47,8 @@ RUNTIME_HASH_QUANTUM_S: Dict[MediaType, int] = {
     MediaType.PLAYLIST:              QUANTUM_SKIP,
 }
 
-# No comparison reads it. Consumers import it.
+# No comparison reads these two. They go in the next major version.
+RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S
 SIGNAL_RUNTIME_TOLERANCE_S = 5.0
 
 # Catalogues disagree on the length of a film and of a series (spec: §6.5).
@@ -81,19 +82,33 @@ def _sequel(title: str) -> Tuple[str, Optional[int], bool]:
     return " ".join(words), None, False
 
 
-def _same_title(a: str, b: str) -> bool:
-    """Titles that end in different sequel numbers differ, and no number is the
-    same as 1. "V" or "X" is also a word, so one letter counts only when the
-    rest of the two titles is equal."""
+def _other_sequel(a: str, b: str) -> bool:
+    """True when the two titles end in different sequel numbers. No number is
+    the same as 1. "V" or "X" is also a word, so one letter counts only when
+    the rest of the two titles is equal."""
     rest_a, number_a, letter_a = _sequel(a)
     rest_b, number_b, letter_b = _sequel(b)
     if (letter_a or letter_b) and rest_a != rest_b:
-        return title_ratio(a, b) >= TITLE_MIN
-    if (number_a or 1) != (number_b or 1):
         return False
+    return (number_a or 1) != (number_b or 1)
+
+
+def title_score(a: str, b: str) -> float:
+    """title_ratio, and 0 for the title of another sequel."""
+    return 0.0 if _other_sequel(a, b) else title_ratio(a, b)
+
+
+def _same_title(a: str, b: str) -> bool:
+    if _other_sequel(a, b):
+        return False
+    if title_ratio(a, b) >= TITLE_MIN:
+        return True
     # "Taxi" is "Taxi 1", and "Rocky II" is "Rocky 2".
-    return (title_ratio(a, b) >= TITLE_MIN
-            or bool(number_a or number_b) and title_ratio(rest_a, rest_b) >= TITLE_MIN)
+    rest_a, number_a, letter_a = _sequel(a)
+    rest_b, number_b, letter_b = _sequel(b)
+    if (letter_a or letter_b) and rest_a != rest_b:
+        return False
+    return bool(number_a or number_b) and title_ratio(rest_a, rest_b) >= TITLE_MIN
 
 
 def _text(value: Any) -> str:

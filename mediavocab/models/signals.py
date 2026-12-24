@@ -54,7 +54,7 @@ from mediavocab.taxonomy import (
 )
 from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
-    FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, disagree, title_ratio,
+    FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, disagree, title_score,
 )
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
@@ -244,13 +244,14 @@ def merge_signals(*bags: Signals) -> Signals:
 def match_quality(local: Signals, candidate: Signals) -> float:
     """Score how well ``candidate`` matches ``local`` on ``[0.0, 1.0]``.
 
-    Title fuzzy ratio drives the score; year and medium mismatches
+    Title fuzzy ratio drives the score, and another sequel number gives 0;
+    year and medium mismatches
     halve it. Returns 1.0 when one side has no overlapping fields to
     compare against.
     """
     score = 1.0
     if local.title and candidate.title:
-        score *= title_ratio(local.title, candidate.title)
+        score *= title_score(local.title, candidate.title)
     if disagree("year", local.year, candidate.year):
         score *= 0.5
     if disagree("media_type", local.medium, candidate.medium):

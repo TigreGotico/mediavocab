@@ -2,7 +2,8 @@
 import pytest
 
 from mediavocab import MediaType, Signals, Work, compare_signals, signal_hash
-from mediavocab.text import IdentityConflict, compare, merge, score, work_hash
+from mediavocab.models.signals import match_quality
+from mediavocab.text import IdentityConflict, compare, merge, score, score_breakdown, work_hash
 
 
 def _works(field, a, b, media_type=MediaType.MOVIE):
@@ -157,3 +158,34 @@ def test_values_that_now_agree_keep_their_hashes():
     assert compare(x, y) == [] and work_hash(x) != work_hash(y)
     a, b = Signals(title="Heat", runtime=5400.0), Signals(title="Heat", runtime=6000.0)
     assert compare_signals(a, b) == [] and signal_hash(a) != signal_hash(b)
+
+
+# --- the sequel rule in the scores --------------------------------------------
+
+def _scores(a, b):
+    x, y = (Work(title=t, media_type=MediaType.MOVIE) for t in (a, b))
+    return (score(x, y), score_breakdown(x, y).title,
+            match_quality(Signals(title=a), Signals(title=b)))
+
+
+@pytest.mark.parametrize("a,b", [("Taboo II", "Taboo III"), ("Taxi", "Taxi 2"), ("Malcolm X", "Malcolm")])
+def test_another_sequel_number_scores_nothing(a, b):
+    assert _scores(a, b) == (0.0, 0.0, 0.0)
+    assert _scores(b, a) == (0.0, 0.0, 0.0)
+
+
+@pytest.mark.parametrize("a,b,figure", [
+    # 2 * matched characters / all characters of "rocky ii" and "rocky 2"
+    ("Rocky II", "Rocky 2", 0.8),
+    ("Taxi", "Taxi 1", 0.8),
+    ("Taxi 2", "Taxi 2", 1.0),
+])
+def test_equal_sequel_numbers_keep_their_score(a, b, figure):
+    assert _scores(a, b) == (figure, figure, figure)
+
+
+def test_score_takes_the_best_title_that_has_the_number():
+    query = Work(title="Taxi", media_type=MediaType.MOVIE)
+    other = Work(title="Taxi 2", media_type=MediaType.MOVIE)
+    assert score(query, other) == 0.0
+    assert score(query, other.model_copy(update={"aka": ["Taxi"]})) == 1.0

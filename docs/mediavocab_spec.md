@@ -2209,6 +2209,7 @@ def score(query: Work, candidate: Work) -> float:
 
     Hard penalties (multiplicative):
     - Title fuzzy ratio is the primary driver; aka and localized_titles are fallbacks.
+    - A title with another sequel number counts as 0.
     - Year mismatch beyond YEAR_WINDOW halves the score.
     - MediaType mismatch halves the score.
     - ContentForm mismatch halves the score (a trailer is not the film).

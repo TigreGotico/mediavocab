@@ -18,8 +18,8 @@ from mediavocab.taxonomy import MediaType, PIPELINE_SENTINELS, ReleaseStatus
 from mediavocab.models.work import Work, Release
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
-    ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S,
-    TITLE_MIN, YEAR_WINDOW, disagree, title_ratio,
+    ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
+    TITLE_MIN, YEAR_WINDOW, disagree, title_score,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -135,7 +135,7 @@ class ScoreBreakdown:
     `total` equals `score(query, candidate)` for the same pair. `runtime` is
     information only: `score` does not use it, so `total` does not either.
     """
-    title: float      # fuzzy-ratio on best title match
+    title: float      # best title ratio; 0 for another sequel
     year: float       # 0.5 if mismatch beyond YEAR_WINDOW, else 1.0
     media_type: float # 0.5 if mismatch, else 1.0
     content_form: float
@@ -154,7 +154,7 @@ def _factor(rule: str, ours: Any, theirs: Any, *medium: MediaType) -> float:
 def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
     """Decompose `score()` into per-field contributions for debugging."""
     titles = [candidate.title, *candidate.aka, *(lt.title for lt in candidate.localized_titles)]
-    title = max((title_ratio(query.title, t) for t in titles if t), default=0.0)
+    title = max((title_score(query.title, t) for t in titles if t), default=0.0)
 
     year = _factor("year", query.year, candidate.year)
     media_type = _factor("media_type", query.media_type, candidate.media_type)
