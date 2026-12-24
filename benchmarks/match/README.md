@@ -12,8 +12,8 @@ The script measures the mediavocab that Python imports, and prints its path.
 
 | Line in `results.json` | Precision | Recall | F1 |
 | :--- | ---: | ---: | ---: |
-| `headline` | 0.974 | 0.794 | 0.875 |
-| `headline_without_one_side_lacks` | 0.923 | 0.571 | 0.706 |
+| `headline` | 0.924 | 0.794 | 0.855 |
+| `headline_without_one_side_lacks` | 0.800 | 0.571 | 0.667 |
 
 Work on the lower line. A `one_side_lacks` pair is easy, because a field that is
 absent on one side cannot disagree.
@@ -105,8 +105,8 @@ for example `(1984 film)`. The bracket is a page name of Wikipedia.
 
 Each `same_title_other_author` and `cut_title` book negative has one author and a
 year on both sides, and the names of the two authors never overlap. So the artist
-always disagrees there. The titles of the `other_title` pairs disagree. The hard
-book kinds below are the ones that can find a false match.
+always disagrees there, and the titles of the `other_title` pairs disagree. These
+kinds cannot show a false match on a book. The hard book kinds below can.
 
 `other_title` pairs are easy: the titles differ. `other_season` pairs are two
 episodes of one series with the same number in different seasons, and their
@@ -127,15 +127,25 @@ python benchmarks/match/hard.py CACHE_DIR DATA_DIR
 | `kind` | The two works | From |
 | :--- | :--- | :--- |
 | `same_author_other_volume` | one author, two volume or year numbers | Open Library |
-| `same_author_other_selection` | one author, "Selected Poems" or alike, two subtitles | Open Library |
-| `name_inside_name` | one title; one credit is a whole run of words in the other | Open Library, MusicBrainz |
+| `name_inside_name` | one title; one artist name is a whole run of words in the other | MusicBrainz |
 | `spin_off` | "X" and "X: Y" | TVmaze, Wikidata |
 | `remake_near_runtime` | a film and its remake, runtimes within 10 % | Wikidata, DBpedia |
 | `cut` | a film and a version of it that has its own IMDb id | Wikidata |
 | `two_parts` | two parts of one story | TVmaze |
 
 A record keeps only the fields that its source gives, so a side lacks the year
-only when the source has none.
+only when the source has none. A comparison that `pairs.jsonl` already holds is
+not in `hard.jsonl`. A search that a service refuses four times is left out.
+
+The sources give fewer pairs than wanted for some kinds:
+
+- `name_inside_name`: a few music pairs, because two such artists rarely give one
+  title. No book pairs: in Open Library, two works of one title under such names
+  are nearly always one book of one person ("Miller" and "I. J. Miller"), so no
+  id proves that they differ.
+- `cut`: only the films that Wikidata links as a version with its own IMDb id.
+- "Selected Poems" and alike, two works by one author: the local Open Library
+  files give none, so the set does not hold the kind.
 
 ## A fresh sample
 

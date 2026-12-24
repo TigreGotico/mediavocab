@@ -7,7 +7,7 @@ from pathlib import Path
 import requests
 
 AGENT = {"User-Agent": "match-set-builder/1.0 (research data set)"}
-PAUSE = {"query.wikidata.org": 2.0, "musicbrainz.org": 1.5,
+PAUSE = {"query.wikidata.org": 2.0, "musicbrainz.org": 5.0,
          "openlibrary.org": 1.5, "api.tvmaze.com": 0.7, "dbpedia.org": 2.0}
 
 

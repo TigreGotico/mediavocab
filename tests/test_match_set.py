@@ -22,7 +22,7 @@ def test_no_pair_twice_or_with_two_answers():
 
 def test_hard_negatives_are_there():
     kinds = Counter(r["kind"] for r in run.load())
-    for kind in ("same_author_other_volume", "name_inside_name", "spin_off", "remake_near_runtime", "two_parts"):
+    for kind in ("same_author_other_volume", "spin_off", "remake_near_runtime", "two_parts"):
         assert kinds[kind] >= 30, (kind, kinds[kind])
 
 
