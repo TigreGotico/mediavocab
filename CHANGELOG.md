@@ -1,8 +1,8 @@
 # Changelog
 
-## [3.0.2a5](https://github.com/TigreGotico/mediavocab/tree/3.0.2a5) (2026-12-24)
+## [3.0.2a6](https://github.com/TigreGotico/mediavocab/tree/3.0.2a6) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a4...3.0.2a5)
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a4...3.0.2a6)
 
 **Merged pull requests:**
 
