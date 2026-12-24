@@ -321,3 +321,55 @@ def test_the_article_leaves_with_the_cut(raw, edition):
 def test_final_cut_alone_is_a_name():
     r = parse_title("The Final Cut")
     assert (r.title, r.edition) == ("The Final Cut", None)
+
+
+# ---------------------------------------------------------------------------
+# A word of a mark inside a name
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", [
+    "Kingdom Hearts HD 1.5 ReMIX",
+    "Silent Hill HD Collection - Trailer",
+    "Street Fighter 2 HD Remix",
+    "My 4K Life",
+    "Curso completo de Inglês",
+    "Aula 11 - Curso Completo de Adobe Lightroom",
+    "Easy Star All-Stars - Dub Side of the Moon",
+    "King Tubby - Dub From the Roots",
+    "Reggae Dub Station 4",
+    "The Complete Series of Galois Theory",
+    "Top 10 Episodes of Community",
+    "Open Season 2",
+    "Official Secrets",
+    "The Official Video Game Soundtrack",
+    "IMAX Under the Sea",
+    "Apple - Final Cut Pro Tutorial",
+])
+def test_a_mark_word_inside_a_name_stays(name):
+    r = parse_title(name)
+    assert (r.title, r.season, r.language_hint) == (name, None, None)
+
+
+def test_episode_before_season():
+    r = parse_title("Campeões do Sendokai Episódio 2 Temporada 1 Dublado")
+    assert (r.title, r.season, r.episode, r.language_hint) == (
+        "Campeões do Sendokai", 1, 2, "dubbed")
+
+
+@pytest.mark.parametrize("raw", [
+    "Some Name - O FILME COMPLETO",
+    "Some Name - Documentário Completo",
+    "Some Name Official 4K Music Video",
+    "Some Name Dublado em HD 720p",
+])
+def test_nothing_of_a_mark_stays_behind(raw):
+    assert parse_title(raw).title == "Some Name"
+
+
+@pytest.mark.parametrize("raw, lang", [
+    ("Some Name Dubbet", None),
+    ("Some Name Dublado", "da-dk"),
+])
+def test_language_marks_of_all_locales(raw, lang):
+    r = parse_title(raw, lang=lang)
+    assert (r.title, r.language_hint) == ("Some Name", "dubbed")

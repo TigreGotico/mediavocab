@@ -167,14 +167,7 @@ ROWS = {
          ("One Piece episode 5", "media_type", MediaType.EPISODIC_SERIES)),
         ("am-as-a-time", not_radio, ("Mass at ten am",)),
     ],
-    "parse-numbers": [
-        ("blade-runner-2049", parsed, ("Blade Runner 2049", "Blade Runner 2049")),
-        ("2001-a-space-odyssey", parsed, ("2001 A Space Odyssey", "2001 A Space Odyssey")),
-        ("godfather-part-2", parsed, ("The Godfather Part 2", "The Godfather Part 2")),
-    ],
     "#33": [
-        ("edition-article", parsed, ("Blade Runner: The Director's Cut [1992] [Blu-ray]", "Blade Runner")),
-        ("final-cut", parsed, ("Blade Runner - The Final Cut (1982)", "Blade Runner")),
         ("dotted-release-name", parsed, ("Dune.Part.Two.2024.1080p.BluRay.x264-GROUP", "Dune Part Two")),
     ],
     "norm-credits": [
@@ -192,7 +185,6 @@ ISSUE = {
     "strict-models": "#42",
     "external-ids": "#43",
     "classify": "#44",
-    "parse-numbers": "#45",
     "#33": "#33",
     "norm-credits": "#46",
 }

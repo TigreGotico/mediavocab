@@ -17,9 +17,11 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 from functools import lru_cache
+from pathlib import Path
 from typing import List, Optional
 
-from mediavocab.locale import voc_regex
+import mediavocab.locale
+from mediavocab.locale import voc_regex, voc_set
 from mediavocab.taxonomy import VariantKind, ReleasePackaging
 
 
@@ -27,10 +29,17 @@ from mediavocab.taxonomy import VariantKind, ReleasePackaging
 # Structural patterns (locale-independent)
 # ---------------------------------------------------------------------------
 
-# A mark that ends the name: the title is the text before the first one. After
-# an episode mark the text is the episode title, so it gives no aka either.
+# What replaces a mark that ends the name: the title is the text before the
+# first one. After an episode mark the text is the episode title, so it gives
+# no aka either.
 _END = "\x00"
 _EPISODE_END = "\x01"
+# Most marks are also words of names ("HD Remix", "Dub Side of the Moon"). Such
+# a mark counts only in a bracket, at the end, before a separator or before
+# another mark that counts.
+_SEPARATOR_RE = re.compile(r"[-–—:|,;/()\[\]{}\x00\x01]|\.(?!\S)")
+_SPACE_RE = re.compile(r"\s*")
+_BRACKET_RE = re.compile(r"\([^()]*\)|\[[^\[\]]*\]")
 
 _YEAR_RE = re.compile(r"[\(\[\{]\s*(\d{4})\s*[\)\]\}]")
 # "(Deep Throat, EUA, 1972)": original title, country, year.
@@ -45,12 +54,6 @@ _SEASON_EPISODE_RE = re.compile(
     re.IGNORECASE,
 )
 
-# "#12" is an episode only before a subtitle.
-_EPISODE_ONLY_RE = re.compile(
-    r"(?:(?<=\w)\.\s+)?(?:\b(?:episode|ep\.?)\s+|(?<!\S)#(?=\d+\s*[-–—:]\s))(\d{1,3})\b",
-    re.IGNORECASE,
-)
-
 _PIPE_SPLIT_RE = re.compile(r"\s*\|.*$")
 _AKA_PARENS_RE = re.compile(r"\(([^()]{3,60})\)")
 # "Name: The <cut>": the colon or dash and the article belong to the cut.
@@ -62,7 +65,7 @@ _OTHER_SCRIPT_RE = re.compile(r"[\u0600-\u06ff\u3040-\u30ff\u3400-\u9fff]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
 
 _RESOLUTION_RE = re.compile(
-    r"\b(?:\d{3,4}p|1080i|4K|HD|UHD|HDR10?\+?|Dolby\s+Vision)\b",
+    r"\b(?:\d{3,4}p|1080i|4K|HD(?:\s?(?:720|1080)p?)?|UHD|HDR10?\+?|Dolby\s+Vision)\b",
     re.IGNORECASE,
 )
 
@@ -119,7 +122,10 @@ _LANG_LOCALE = [
     ("language_multi",  "multi"),
     ("language_dubbed", "dubbed"),
     ("language_subbed", "subbed"),
+    ("language_pt",     "pt"),
 ]
+
+_LOCALES = sorted(p.name for p in Path(mediavocab.locale.__file__).parent.glob("*-*"))
 
 
 @lru_cache(maxsize=None)
@@ -152,10 +158,134 @@ class TitleParseResult:
     aka: List[str] = field(default_factory=list)
 
 
+@lru_cache(maxsize=None)
+def _words(voc_name: str, lang: Optional[str] = None) -> str:
+    """The phrases of a vocabulary as one pattern. Without ``lang``: of all
+    locales, because the language of a name is not that of the caller."""
+    phrases = set()
+    for locale in [lang] if lang else _LOCALES:
+        phrases |= voc_set(voc_name, locale)
+    # A picture size may stand inside a phrase: "Official 4K Music Video".
+    return "|".join(r"\s+(?:(?:4K|HD)\s+)?".join(map(re.escape, p.split()))
+                    for p in sorted(phrases, key=len, reverse=True))
+
+
+@lru_cache(maxsize=None)
+def _mark(voc_name: str, lang: Optional[str] = None) -> re.Pattern:
+    return re.compile(rf"(?<!\w)(?:{_words(voc_name, lang)})(?!\w)", re.IGNORECASE)
+
+
+@lru_cache(maxsize=None)
+def _season_re(lang: Optional[str]) -> re.Pattern:
+    word = rf"(?:{_words('season_keywords', lang)})"
+    return re.compile(
+        rf"\b(?P<ordinal>\d{{1,2}})\s*(?:st|nd|rd|th|[ªº°])?\s*{word}\b"
+        rf"|\b{word}\s+(?P<number>\d{{1,2}})\b|\bseries\s+(?P<series>\d{{1,2}})$",
+        re.IGNORECASE)
+
+
+@lru_cache(maxsize=None)
+def _episode_re(lang: Optional[str]) -> re.Pattern:
+    # "#12" is an episode only before a subtitle.
+    return re.compile(
+        rf"(?:(?<=\w)\.\s+)?(?:(?<!\w)(?:{_words('episode_keywords', lang)})\s+"
+        r"|(?<!\S)#(?=\d+\s*[-–—:]\s))(\d{1,3})\b",
+        re.IGNORECASE)
+
+
+@dataclass
+class _Mark:
+    start: int
+    end: int
+    hint: Optional[str] = None      # the language that the mark names
+    always: bool = False            # counts wherever it stands
+    ends: str = _END                # "" for a cut: its own step removes it
+    counts: bool = False
+
+
+@lru_cache(maxsize=None)
+def _any_format(lang: Optional[str]) -> re.Pattern:
+    patterns = (rx.pattern for name, _ in _FORMAT_LOCALE if (rx := _re(name, lang)))
+    return re.compile(r"\b(?=\w)(?:" + "|".join(patterns) + ")", re.IGNORECASE)
+
+
+@lru_cache(maxsize=None)
+def _any_mark(lang: Optional[str]) -> re.Pattern:
+    """Matches a text that holds a mark. Most names hold none."""
+    patterns = [rx.pattern for name, *_ in _CUT_LOCALE if (rx := _re(name, lang))]
+    patterns += [_mark(name, lang).pattern for name in ("marker_trailer", "marker_tail")]
+    patterns += [_mark(name).pattern for name, _ in _LANG_LOCALE]
+    patterns += [_RESOLUTION_RE.pattern, _CODEC_RE.pattern, _LANG_BRACKET_RE.pattern,
+                 rf"\b\d+\s+(?:{_words('episode_count', lang)})"]
+    # Every mark starts a word or a bracket: the look-ahead halves the time.
+    return re.compile(r"(?:\b(?=\w)|(?=[\[(]))(?:" + "|".join(f"(?:{p})" for p in patterns) + ")",
+                      re.IGNORECASE)
+
+
+def _find_marks(text: str, lang: Optional[str]) -> List[_Mark]:
+    """The marks of ``text`` in order, each with whether it counts where it stands."""
+    if not _any_mark(lang).search(text):
+        return []
+    marks = []
+    for voc_name, *_ in _CUT_LOCALE:
+        if rx := _re(voc_name, lang):
+            marks += [_Mark(*m.span(), ends="") for m in rx.finditer(text)]
+    marks += [_Mark(*m.span(), always=True) for m in _mark("marker_trailer", lang).finditer(text)]
+    for voc_name, hint in _LANG_LOCALE:
+        marks += [_Mark(*m.span(), hint=hint) for m in _mark(voc_name).finditer(text)]
+    for rx in (_mark("marker_tail", lang), _RESOLUTION_RE, _CODEC_RE):
+        marks += [_Mark(*m.span()) for m in rx.finditer(text)]
+    count = rf"\b\d+\s+(?:{_words('episode_count', lang)})\b"
+    marks += [_Mark(*m.span()) for m in re.finditer(count, text, re.IGNORECASE)]
+    for m in _LANG_BRACKET_RE.finditer(text):
+        code = m.group(0).strip("[]() ")
+        known = not _mark("marker_bracket", lang).fullmatch(code)
+        marks.append(_Mark(*m.span(), hint=code.lower() if known else None, always=m.group(2) is None))
+
+    # Where two marks overlap, the one that starts first and is longest stays.
+    kept: List[_Mark] = []
+    for mark in sorted(marks, key=lambda m: (m.start, -m.end, m.ends != "")):
+        if not kept or mark.start >= kept[-1].end:
+            kept.append(mark)
+
+    brackets = [m.span() for m in _BRACKET_RE.finditer(text)]
+    connector = _mark("marker_connector", lang)
+    starts = {}
+    for mark in reversed(kept):
+        at = _SPACE_RE.match(text, mark.end).end()
+        if joined := connector.match(text, at):
+            at = _SPACE_RE.match(text, joined.end()).end()
+        mark.counts = (
+            mark.always
+            or at == len(text)
+            or bool(_SEPARATOR_RE.match(text, at))
+            or (at in starts and starts[at].counts)
+            or any(a < mark.start and mark.end < b for a, b in brackets))
+        starts[mark.start] = mark
+    return kept
+
+
 def _clean(text: str) -> str:
     text = re.sub(r"\[\s*\]|\(\s*\)|\{\s*\}", "", text)
     text = _CLEANUP_RE.sub("", _LEADING_RE.sub("", text))
     return re.sub(r"\s{2,}", " ", text).strip()
+
+
+def _counts(text: str, found: re.Match, marks: List[_Mark], lang: Optional[str]) -> bool:
+    """True when the found words stand where a mark counts."""
+    if any(a < found.start() and found.end() < b for a, b in (m.span() for m in _BRACKET_RE.finditer(text))):
+        return True
+    at = _SPACE_RE.match(text, found.end()).end()
+    if joined := _mark("marker_connector", lang).match(text, at):
+        at = _SPACE_RE.match(text, joined.end()).end()
+    if at == len(text) or _SEPARATOR_RE.match(text, at):
+        return True
+    if any(m.start == at and (m.counts or not m.ends) for m in marks):
+        return True
+    for rx in (_season_re(lang), _episode_re(lang)):
+        if (other := rx.match(text, at)) and _counts(text, other, marks, lang):
+            return True
+    return False
 
 
 def _split_scripts(name: str) -> List[str]:
@@ -208,39 +338,9 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
                 text = text[:m.start()] + " " + text[m.end():]
                 break
 
-    # --- Season / Episode ---
-    season: Optional[int] = None
-    episode: Optional[int] = None
-    m = _SEASON_EPISODE_RE.search(text)
-    if m:
-        g = m.groups()
-        if g[0] is not None:
-            season, episode = int(g[0]), int(g[1])
-        elif g[2] is not None:
-            season, episode = int(g[2]), int(g[3])
-        else:
-            season, episode = int(g[4]), int(g[5])
-        text = text[:m.start()] + _EPISODE_END + text[m.end():]
-    else:
-        if rx := _re("season_keywords", lang):
-            word = rf"(?:{rx.pattern})"
-            m = re.search(
-                rf"\b(\d{{1,2}})\s*(?:st|nd|rd|th|[ªº°])?\s*{word}|{word}\s+(\d{{1,2}})\b"
-                r"|\bseries\s+(\d{1,2})$",
-                text, re.IGNORECASE)
-            if m:
-                season = int(m.group(m.lastindex))
-                text = text[:m.start()] + _END + text[m.end():]
-        m = _EPISODE_ONLY_RE.search(text)
-        if m:
-            episode = int(m.group(1))
-            text = text[:m.start()] + _EPISODE_END + text[m.end():]
-    if rx := _re("episode_count", lang):
-        text = re.sub(rf"\b\d+\s+{rx.pattern}", _END, text, flags=re.IGNORECASE)
-
     # --- Source format FIRST so "[DVD]" isn't mis-detected as a language code ---
     source_format: Optional[str] = None
-    for voc_name, fmt_label in _FORMAT_LOCALE:
+    for voc_name, fmt_label in _FORMAT_LOCALE if _any_format(lang).search(text) else ():
         rx = _re(voc_name, lang)
         if rx and rx.search(text):
             text = rx.sub("", text)
@@ -248,34 +348,51 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
             break
 
     # --- Upload marks ---
-    if rx := _re("marker_video", lang):
-        text = rx.sub("", text)
-    if rx := _re("marker_tail", lang):
-        text = rx.sub(_END, text)
+    video = _mark("marker_video", lang)
+    if video.search(text):
+        marks = _find_marks(text, lang)
+        text = video.sub(lambda m: "" if _counts(text, m, marks, lang) else m.group(0), text)
 
-    # --- Language detection BEFORE AKA collection ---
+    # --- Season / Episode ---
+    season: Optional[int] = None
+    episode: Optional[int] = None
+    if m := _SEASON_EPISODE_RE.search(text):
+        g = [int(x) for x in m.groups() if x is not None]
+        season, episode = g
+        text = text[:m.start()] + _EPISODE_END + text[m.end():]
+    marks = _find_marks(text, lang)
+    if episode is None and (m := _episode_re(lang).search(text)):
+        episode = int(m.group(1))
+        if _counts(text, m, marks, lang):
+            text = text[:m.start()] + _EPISODE_END + text[m.end():]
+            marks = _find_marks(text, lang)
+    if season is None:
+        for m in _season_re(lang).finditer(text):
+            # "Open Season 2" can be a name: one word and no separator before it.
+            head = _clean(text[:m.start()].split(_EPISODE_END)[0])
+            clear = (m.lastgroup == "ordinal" or episode is not None or len(head.split()) != 1
+                     or text[:m.start()].rstrip().endswith(tuple("-–—:|,.([")))
+            if clear and _counts(text, m, marks, lang):
+                season = int(m.group(m.lastgroup))
+                text = text[:m.start()] + _END + text[m.end():]
+                marks = _find_marks(text, lang)
+                break
+
+    # --- Language and the other marks that end the name ---
+    hints = {mark.hint for mark in marks if mark.counts and mark.hint}
+    spoken = hints & {"multi", "dubbed", "subbed"}
     language_hint: Optional[str] = None
-    hints = []
-    for voc_name, hint in _LANG_LOCALE:
-        rx = _re(voc_name, lang)
-        if rx and rx.search(text):
-            text = rx.sub(_END, text)
-            hints.append(hint)
-    if "multi" in hints or len(hints) > 1:
+    if "multi" in spoken or len(spoken) > 1:
         language_hint = "multi"
+    elif spoken:
+        language_hint = spoken.pop()
     elif hints:
-        language_hint = hints[0]
-    # "PT-BR" next to a dub or subtitle mark names the same track.
-    if (rx := _re("language_pt", lang)) and rx.search(text):
-        text = rx.sub(_END, text)
-        language_hint = language_hint or "pt"
-    bracket_marks = _re("marker_bracket", lang)
-    m = _LANG_BRACKET_RE.search(text)
-    if m:
-        text = text[:m.start()] + _END + text[m.end():]
-        code = m.group(0).strip("[]() ")
-        if not (bracket_marks and bracket_marks.fullmatch(code)):
-            language_hint = language_hint or code.lower()
+        # "PT-BR" next to a dub or subtitle mark names the same track.
+        language_hint = "pt" if "pt" in hints else min(hints)
+    for mark in reversed(marks):
+        if mark.counts and mark.ends:
+            text = text[:mark.start] + mark.ends + text[mark.end:]
+    bracket_marks = _mark("marker_bracket", lang)
 
     # --- AKA / parenthetical alternative titles ---
     # Pre-compile cut/edition regexes once so the AKA collector can defer to
@@ -301,9 +418,7 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         # Defer to the cut/edition detector — keep this parenthetical in text.
         if any(rx.search(content) for rx in _CUT_REGEXES):
             return mo.group(0)
-        if _RESOLUTION_RE.search(content) or _CODEC_RE.search(content):
-            return _END
-        if bracket_marks and bracket_marks.fullmatch(content):
+        if bracket_marks.fullmatch(content):
             return ""
         if (rx := _re("title_bracket", lang)) and rx.match(content):
             return mo.group(0)
@@ -324,11 +439,17 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
     variant_kind: Optional[VariantKind] = None
     packaging: Optional[ReleasePackaging] = None
     edition: Optional[str] = None
-    for voc_name, vk, pkg, label_override in _CUT_LOCALE:
+    # Every cut phrase is a mark, so a text with no mark holds none.
+    cuts = _CUT_LOCALE if _any_mark(lang).search(text_for_cut) else ()
+    for voc_name, vk, pkg, label_override in cuts:
         rx = _re(voc_name, lang)
         if rx:
             if voc_name == "cut_final":
                 rx = re.compile(_BEFORE_CUT + rx.pattern, re.IGNORECASE)
+            # "IMAX Under the Sea", "Final Cut Pro": these count where marks do.
+            if voc_name in ("cut_final", "edition_presentation") and not any(
+                    _counts(text, found, [], lang) for found in rx.finditer(text)):
+                continue
             m = rx.search(text_for_cut)
             if m:
                 matched_text = re.sub(f"^{_BEFORE_CUT}", "", m.group(0), flags=re.IGNORECASE).strip()
@@ -348,13 +469,15 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
                 if edition is None:
                     edition = label_override or matched_text
 
-    # --- Resolution / codec noise ---
-    text = _RESOLUTION_RE.sub(_END, text)
-    text = _CODEC_RE.sub(_END, text)
-
     # --- Title: the text before the first mark that ends the name ---
-    parts = (_clean(p) for p in re.split(f"[{_END}{_EPISODE_END}]", text))
+    pieces = re.split(f"[{_END}{_EPISODE_END}]", text)
+    parts = (_clean(p) for p in pieces)
     title = next((p for p in parts if re.search(r"\w", p)), "")
+    if len(pieces) > 1:
+        # "Name - O Filme Completo": the words before the mark leave with it.
+        words = _words("marker_descriptor", lang)
+        title = _clean(re.sub(rf"\s[-–—:]\s*(?:(?:{words})(?!\w)\s*)+$", "", title,
+                              flags=re.IGNORECASE))
     title, *second = _split_scripts(title) if title else [""]
     aka.extend(second)
 

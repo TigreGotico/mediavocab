@@ -1,25 +1,25 @@
 {
- "mediavocab": "3.0.2a2",
+ "mediavocab": "3.0.2a3",
  "headline": {
   "rows": 568,
-  "exact": 0.7271,
+  "exact": 0.7236,
   "labelled": 1015,
-  "right": 722,
-  "wrong": 181,
-  "missed": 139,
-  "precision": 0.7996,
-  "recall": 0.7113,
-  "f1": 0.7529
+  "right": 717,
+  "wrong": 184,
+  "missed": 141,
+  "precision": 0.7958,
+  "recall": 0.7064,
+  "f1": 0.7484
  },
  "by_field": {
   "title": {
    "labelled": 568,
-   "right": 418,
-   "wrong": 150,
+   "right": 415,
+   "wrong": 153,
    "missed": 0,
-   "precision": 0.7359,
-   "recall": 0.7359,
-   "f1": 0.7359
+   "precision": 0.7306,
+   "recall": 0.7306,
+   "f1": 0.7306
   },
   "year": {
    "labelled": 94,
@@ -32,12 +32,12 @@
   },
   "season": {
    "labelled": 51,
-   "right": 41,
+   "right": 40,
    "wrong": 1,
-   "missed": 9,
-   "precision": 0.9762,
-   "recall": 0.8039,
-   "f1": 0.8817
+   "missed": 10,
+   "precision": 0.9756,
+   "recall": 0.7843,
+   "f1": 0.8696
   },
   "episode": {
    "labelled": 124,
@@ -68,12 +68,12 @@
   },
   "edition": {
    "labelled": 6,
-   "right": 3,
+   "right": 2,
    "wrong": 1,
-   "missed": 2,
-   "precision": 0.75,
-   "recall": 0.5,
-   "f1": 0.6
+   "missed": 3,
+   "precision": 0.6667,
+   "recall": 0.3333,
+   "f1": 0.4444
   },
   "source_format": {
    "labelled": 94,
@@ -108,21 +108,21 @@
    "rows": 71,
    "exact": 0.0141,
    "labelled": 185,
-   "right": 42,
-   "wrong": 88,
-   "missed": 71,
-   "precision": 0.3231,
-   "recall": 0.227,
-   "f1": 0.2667,
+   "right": 40,
+   "wrong": 89,
+   "missed": 72,
+   "precision": 0.3101,
+   "recall": 0.2162,
+   "f1": 0.2548,
    "by_field": {
     "title": {
      "labelled": 71,
-     "right": 3,
-     "wrong": 68,
+     "right": 2,
+     "wrong": 69,
      "missed": 0,
-     "precision": 0.0423,
-     "recall": 0.0423,
-     "f1": 0.0423
+     "precision": 0.0282,
+     "recall": 0.0282,
+     "f1": 0.0282
     },
     "year": {
      "labelled": 7,
@@ -135,12 +135,12 @@
     },
     "season": {
      "labelled": 10,
-     "right": 3,
+     "right": 2,
      "wrong": 1,
-     "missed": 6,
-     "precision": 0.75,
-     "recall": 0.3,
-     "f1": 0.4286
+     "missed": 7,
+     "precision": 0.6667,
+     "recall": 0.2,
+     "f1": 0.3077
     },
     "episode": {
      "labelled": 61,
@@ -415,23 +415,23 @@
   },
   "podcast_radio": {
    "rows": 74,
-   "exact": 0.973,
+   "exact": 0.9595,
    "labelled": 101,
-   "right": 100,
-   "wrong": 2,
+   "right": 99,
+   "wrong": 3,
    "missed": 0,
-   "precision": 0.9804,
-   "recall": 0.9901,
-   "f1": 0.9852,
+   "precision": 0.9706,
+   "recall": 0.9802,
+   "f1": 0.9754,
    "by_field": {
     "title": {
      "labelled": 74,
-     "right": 73,
-     "wrong": 1,
+     "right": 72,
+     "wrong": 2,
      "missed": 0,
-     "precision": 0.9865,
-     "recall": 0.9865,
-     "f1": 0.9865
+     "precision": 0.973,
+     "recall": 0.973,
+     "f1": 0.973
     },
     "year": {
      "labelled": 1,
@@ -623,12 +623,12 @@
    "rows": 69,
    "exact": 0.0,
    "labelled": 248,
-   "right": 115,
+   "right": 114,
    "wrong": 70,
-   "missed": 65,
-   "precision": 0.6216,
-   "recall": 0.4637,
-   "f1": 0.5312,
+   "missed": 66,
+   "precision": 0.6196,
+   "recall": 0.4597,
+   "f1": 0.5278,
    "by_field": {
     "title": {
      "labelled": 69,
@@ -686,12 +686,12 @@
     },
     "edition": {
      "labelled": 4,
-     "right": 2,
+     "right": 1,
      "wrong": 0,
-     "missed": 2,
+     "missed": 3,
      "precision": 1.0,
-     "recall": 0.5,
-     "f1": 0.6667
+     "recall": 0.25,
+     "f1": 0.4
     },
     "source_format": {
      "labelled": 59,
@@ -724,23 +724,23 @@
   },
   "video": {
    "rows": 71,
-   "exact": 0.9718,
+   "exact": 0.9577,
    "labelled": 94,
-   "right": 92,
-   "wrong": 2,
+   "right": 91,
+   "wrong": 3,
    "missed": 1,
-   "precision": 0.9787,
-   "recall": 0.9787,
-   "f1": 0.9787,
+   "precision": 0.9681,
+   "recall": 0.9681,
+   "f1": 0.9681,
    "by_field": {
     "title": {
      "labelled": 71,
-     "right": 70,
-     "wrong": 1,
+     "right": 69,
+     "wrong": 2,
      "missed": 0,
-     "precision": 0.9859,
-     "recall": 0.9859,
-     "f1": 0.9859
+     "precision": 0.9718,
+     "recall": 0.9718,
+     "f1": 0.9718
     },
     "year": {
      "labelled": 19,
