@@ -103,9 +103,10 @@ for example `(1984 film)`. The bracket is a page name of Wikipedia.
 
 ## Negative pairs
 
-In each `same_title_other_author` book negative, both sides have one author and
-a year, and the two names never overlap. So the artist always disagrees there,
-and the other book kinds are the ones that can find a false match.
+Each `same_title_other_author` and `cut_title` book negative has one author and a
+year on both sides, and the names of the two authors never overlap. So the artist
+always disagrees there. The titles of the `other_title` pairs disagree. The hard
+book kinds below are the ones that can find a false match.
 
 `other_title` pairs are easy: the titles differ. `other_season` pairs are two
 episodes of one series with the same number in different seasons, and their

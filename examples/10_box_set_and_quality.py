@@ -5,7 +5,7 @@ regional restriction. `Release.contents` aggregates the member films
 without inventing a synthetic container Work.
 """
 from mediavocab import (
-    Appearance, MediaType, Release, ReleaseStatus, VariantKind, Work,
+    Appearance, AvailabilityWindow, MediaType, Release, ReleaseStatus, Work,
 )
 
 
@@ -20,7 +20,6 @@ def main() -> None:
     box = Release(
         work=fellowship,
         edition="Extended Edition Trilogy 4K",
-        variant_kind=VariantKind.EXTENDED,
         container="4K UHD Blu-ray",
         codec="H.265",
         resolution="2160p",
@@ -56,10 +55,10 @@ def main() -> None:
         license="all_rights_reserved",
         region_locked=True,
         regions_available=["US"],
-        available_until="2026-01-31",
+        availability_windows=[AvailabilityWindow(end="2026-01-31")],
         release_status=ReleaseStatus.RELEASED,
     )
-    print(f"\nNetflix US — leaving on {netflix.available_until}")
+    print(f"\nNetflix US — leaving on {netflix.availability_windows[0].end}")
 
 
 if __name__ == "__main__":
