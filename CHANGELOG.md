@@ -1,11 +1,12 @@
 # Changelog
 
-## [3.0.2a4](https://github.com/TigreGotico/mediavocab/tree/3.0.2a4) (2026-12-24)
+## [3.0.2a5](https://github.com/TigreGotico/mediavocab/tree/3.0.2a5) (2026-12-24)
 
-[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a4...3.0.2a4)
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a4...3.0.2a5)
 
 **Merged pull requests:**
 
+- test: compare the video classifiers [\#64](https://github.com/TigreGotico/mediavocab/pull/64) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - test: tighter rows for the known defects [\#62](https://github.com/TigreGotico/mediavocab/pull/62) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.0.2a4](https://github.com/TigreGotico/mediavocab/tree/3.0.2a4) (2026-12-24)
