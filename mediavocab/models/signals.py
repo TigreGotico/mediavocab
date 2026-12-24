@@ -59,7 +59,7 @@ from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is pu
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
 _COMPARED = (
-    ("title", "title_signals"), ("artist", "artist"), ("year", "year"), ("country", "country"),
+    ("title", "title"), ("artist", "artist"), ("year", "year"), ("country", "country"),
     ("runtime", "runtime_signals"), ("season", "season"), ("episode", "episode"),
     ("medium", "media_type"), ("language", "language"), ("variant_kind", "variant_kind"),
     ("region", "country"), ("source_format", "source_format_signals"),

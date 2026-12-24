@@ -82,19 +82,19 @@ def _sequel(title: str) -> Tuple[str, Optional[int], bool]:
     return " ".join(words), None, False
 
 
-def _same_title(a: str, b: str, ratio: Callable = title_ratio) -> bool:
+def _same_title(a: str, b: str) -> bool:
     """Titles that end in different sequel numbers differ, and no number is the
     same as 1. "V" or "X" is also a word, so one letter counts only when the
     rest of the two titles is equal."""
     rest_a, number_a, letter_a = _sequel(a)
     rest_b, number_b, letter_b = _sequel(b)
     if (letter_a or letter_b) and rest_a != rest_b:
-        return ratio(a, b) >= TITLE_MIN
+        return title_ratio(a, b) >= TITLE_MIN
     if (number_a or 1) != (number_b or 1):
         return False
     # "Taxi" is "Taxi 1", and "Rocky II" is "Rocky 2".
-    return (ratio(a, b) >= TITLE_MIN
-            or bool(number_a or number_b) and ratio(rest_a, rest_b) >= TITLE_MIN)
+    return (title_ratio(a, b) >= TITLE_MIN
+            or bool(number_a or number_b) and title_ratio(rest_a, rest_b) >= TITLE_MIN)
 
 
 def _text(value: Any) -> str:
@@ -154,7 +154,6 @@ class Rule(NamedTuple):
 
 FIELDS: Dict[str, Rule] = {
     "title":                 Rule(normalize, _same_title),
-    "title_signals":         Rule(normalize, lambda a, b: _same_title(a, b, fuzzy_ratio)),
     "artist":                Rule(normalize, lambda a, b: fuzzy_ratio(a, b) >= ARTIST_MIN),
     "year":                  Rule(_text, lambda a, b: abs(int(a) - int(b)) <= YEAR_WINDOW),
     "media_type":            Rule(_enum_value, operator.eq),
