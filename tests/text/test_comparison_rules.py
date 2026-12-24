@@ -141,7 +141,7 @@ def test_strict_merge_names_each_field_that_compare_reports():
 def test_strict_merge_names_the_hash_input_when_compare_reports_nothing():
     assert _strict(runtime=(6000.0, 6200.0)).fields == ["runtime"]
     assert _strict(year=(1995, 1996)).fields == ["year"]
-    assert _strict(production_country=(None, "GB")).fields == ["production_country"]
+    assert _strict(production_country=("", "GB")).fields == ["production_country"]
     a = Work(title="Heat", media_type=MediaType.MOVIE, production_country="GB")
     b = Work(title="Heat", media_type=MediaType.MOVIE, publication_country="US")
     with pytest.raises(IdentityConflict) as error:
