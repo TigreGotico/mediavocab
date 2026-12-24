@@ -271,25 +271,39 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     return max(0.0, min(score, 1.0))
 
 
+# Bound once: signal_hash is called for each record.
+_title_key = FIELDS["title"].key
+_artist_key = FIELDS["artist"].key
+_year_key = FIELDS["year"].key
+_country_key = FIELDS["country"].key
+_runtime_key = FIELDS["runtime_signals"].key
+_medium_key = FIELDS["media_type"].key
+_language_key = FIELDS["language"].key
+_variant_key = FIELDS["variant_kind"].key
+_edition_key = FIELDS["edition"].key
+_source_key = FIELDS["source_format"].key
+_fanedit_key = FIELDS["fanedit_subtype"].key
+
+
 def signal_hash(s: Signals) -> str:
     """A stable hash over the immutable signals — used as a canonical-id
     seed by resolvers."""
     # The order is part of the stable hash contract.
     parts = [
-        FIELDS["title"].key(s.title),
-        FIELDS["artist"].key(s.artist),
-        FIELDS["year"].key(s.year),
-        FIELDS["country"].key(s.country),
-        FIELDS["runtime_signals"].key(s.runtime),
-        FIELDS["media_type"].key(s.medium),
-        FIELDS["language"].key(s.language),
+        _title_key(s.title),
+        _artist_key(s.artist),
+        _year_key(s.year),
+        _country_key(s.country),
+        _runtime_key(s.runtime),
+        _medium_key(s.medium),
+        _language_key(s.language),
         f"S{s.season}" if s.season is not None else "",
         f"E{s.episode}" if s.episode is not None else "",
-        FIELDS["variant_kind"].key(s.variant_kind),
-        FIELDS["edition"].key(s.edition),
-        FIELDS["country"].key(s.region),
-        FIELDS["source_format"].key(s.source_format),
-        FIELDS["fanedit_subtype"].key(s.fanedit_subtype),
+        _variant_key(s.variant_kind),
+        _edition_key(s.edition),
+        _country_key(s.region),
+        _source_key(s.source_format),
+        _fanedit_key(s.fanedit_subtype),
     ]
     # Added only when set, so a primary work has one hash with or without it.
     if s.content_form and s.content_form != ContentForm.PRIMARY:

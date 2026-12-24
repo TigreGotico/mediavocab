@@ -8,6 +8,7 @@ from __future__ import annotations
 import operator
 import re
 import unicodedata
+from difflib import SequenceMatcher
 from typing import Any, Callable, Dict, NamedTuple, Optional, Tuple
 
 from mediavocab.taxonomy import PIPELINE_SENTINELS, MediaType
@@ -46,8 +47,9 @@ RUNTIME_HASH_QUANTUM_S: Dict[MediaType, int] = {
     MediaType.PLAYLIST:              QUANTUM_SKIP,
 }
 
-# No comparison reads these two. They go in the next major version.
+# No comparison reads this one. It goes in the next major version.
 RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S
+# Without a medium on either side.
 SIGNAL_RUNTIME_TOLERANCE_S = 5.0
 
 # Catalogues disagree on the length of a film and of a series (spec: §6.5).
@@ -71,38 +73,75 @@ _ARABIC = re.compile(r"[1-9][0-9]{0,2}")
 _YEAR_AT_END = re.compile(r"(.+) ((?:18|19|20)[0-9]{2})")
 
 
-# An ASCII title with no digit and no free Roman letter ends in no number. The
-# search costs far less than normalize().
+# One to ten count as numbers after a word such as "part": en, da, pt, es, fr,
+# de, it, each as normalize() writes it.
+_NUMBER_WORDS = {word: number for words in (
+    "one two three four five six seven eight nine ten",
+    "en to tre fire fem seks syv otte ni ti",
+    "um dois tres quatro cinco seis sete oito nove dez",
+    "uno dos tres cuatro cinco seis siete ocho nueve diez",
+    "un deux trois quatre cinq six sept huit neuf dix",
+    "eins zwei drei vier funf sechs sieben acht neun zehn",
+    "uno due tre quattro cinque sei sette otto nove dieci",
+) for number, word in enumerate(words.split(), 1)}
+_NUMBER_WORDS.update({"uma": 1, "duas": 2, "una": 1, "une": 1, "ein": 1, "et": 1})
+_COUNTED = frozenset(
+    "part parts parte partie teil volume volumen vol band bind tome book livro libro "
+    "livre buch bog chapter chapitre capitulo capitolo kapitel season temporada "
+    "saison staffel stagione episode episodio act acto".split())
+
+# An ASCII title with no digit, no free Roman letter and no number word at its
+# end has no number that matters. These checks cost far less than normalize().
 _MAY_NUMBER = re.compile(r"[0-9]|(?<![a-z])[ivxc]+(?![a-z])", re.IGNORECASE)
+# Without the words for one: no number is the same as 1.
+_LATER_WORDS = frozenset(word for word, number in _NUMBER_WORDS.items() if number > 1)
+
+
+def _ends_in_word(title: str) -> bool:
+    end = title.rstrip(" .,:;!?)]'\"")
+    return end[max(end.rfind(" "), end.rfind("-")) + 1:].lower() in _LATER_WORDS
 
 
 def _may_number(a: str, b: str) -> bool:
-    return not (a.isascii() and b.isascii()) or bool(_MAY_NUMBER.search(a) or _MAY_NUMBER.search(b))
+    return (not (a.isascii() and b.isascii())
+            or bool(_MAY_NUMBER.search(a) or _MAY_NUMBER.search(b))
+            or _ends_in_word(a) or _ends_in_word(b))
 
 
-def _sequel(title: str) -> Tuple[str, Optional[int], bool]:
+def _sequel(normalized: str) -> Tuple[str, Optional[int], bool]:
     """(the title before the number, the number, whether it is one letter)."""
-    words = normalize(title).split()
+    words = normalized.split()
     if len(words) > 1:
         last = words[-1]
         number = int(last) if _ARABIC.fullmatch(last) else _ROMAN.get(last)
+        if not number and words[-2] in _COUNTED:
+            number = _NUMBER_WORDS.get(last)
         if number:
             return " ".join(words[:-1]), number, len(last) == 1 and last.isalpha()
     return " ".join(words), None, False
 
 
-def _other_number(a: str, b: str) -> bool:
-    """True when two titles end in different sequel numbers, or are equal apart
-    from the year at their end. No sequel number is the same as 1. "V" or "X" is
-    also a word, so one letter counts only when the rest of the titles is equal."""
+def _sequels(a: str, b: str, na: str, nb: str) -> Optional[tuple]:
+    """``_sequel`` of both normalized titles, or None when no number can tell the
+    titles apart. "V" or "X" is also a word, so one letter counts only when the
+    rest of the two titles is equal."""
     if not _may_number(a, b):
-        return False
-    rest_a, number_a, letter_a = _sequel(a)
-    rest_b, number_b, letter_b = _sequel(b)
-    if (letter_a or letter_b) and rest_a != rest_b:
-        return False
+        return None
+    x, y = _sequel(na), _sequel(nb)
+    if (x[2] or y[2]) and x[0] != y[0]:
+        return None
+    return x, y
+
+
+def _other_number(x: tuple, y: tuple) -> bool:
+    """True when two titles end in different sequel numbers, or are equal apart
+    from the year at their end. No sequel number is the same as 1. A number on
+    one side only differs when the other title is the rest of the numbered one."""
+    (rest_a, number_a, _), (rest_b, number_b, _) = x, y
+    if number_a and number_b:
+        return number_a != number_b
     if number_a or number_b:
-        return (number_a or 1) != (number_b or 1)
+        return (number_a or number_b) != 1 and rest_a.replace(" ", "") == rest_b.replace(" ", "")
     # "Annual 2009" and "Annual 2010"; the rest of each title is all of it here.
     year_a, year_b = _YEAR_AT_END.fullmatch(rest_a), _YEAR_AT_END.fullmatch(rest_b)
     return bool(year_a and year_b and year_a[1] == year_b[1] and year_a[2] != year_b[2])
@@ -110,7 +149,10 @@ def _other_number(a: str, b: str) -> bool:
 
 def title_score(a: str, b: str) -> float:
     """title_ratio, and 0 for the title of another sequel or year."""
-    return 0.0 if _other_number(a, b) else title_ratio(a, b)
+    if a == b:
+        return 1.0
+    pair = _sequels(a, b, normalize(a), normalize(b))
+    return 0.0 if pair and _other_number(*pair) else title_ratio(a, b)
 
 
 _SUBTITLE_MARK = re.compile(r":\s| [-\u2013\u2014]\s")
@@ -133,19 +175,31 @@ def one_sided_subtitle(a: str, b: str, medium: Optional[MediaType]) -> bool:
     return False
 
 
+def _reaches(a: str, b: str) -> bool:
+    """True when the SequenceMatcher ratio of two normalized titles is TITLE_MIN
+    or more. The two upper bounds cost far less than the ratio."""
+    matcher = SequenceMatcher(None, a, b)
+    return (matcher.real_quick_ratio() >= TITLE_MIN and matcher.quick_ratio() >= TITLE_MIN
+            and matcher.ratio() >= TITLE_MIN)
+
+
 def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
-    if _other_number(a, b) or one_sided_subtitle(a, b, medium):
+    na, nb = normalize(a), normalize(b)
+    pair = _sequels(a, b, na, nb)
+    if pair and _other_number(*pair) or one_sided_subtitle(a, b, medium):
         return False
-    if title_ratio(a, b) >= TITLE_MIN:
+    # The fuzzy ratio, then the token-sort ratio of title_ratio.
+    if _reaches(na, nb) or _reaches(" ".join(sorted(na.split())), " ".join(sorted(nb.split()))):
+        return True
+    # "Area 51" is "Area51": equal without spaces and signs.
+    if na.replace(" ", "") == nb.replace(" ", ""):
         return True
     # "Taxi" is "Taxi 1", and "Rocky II" is "Rocky 2".
-    if not _may_number(a, b):
+    if not pair:
         return False
-    rest_a, number_a, letter_a = _sequel(a)
-    rest_b, number_b, letter_b = _sequel(b)
-    if (letter_a or letter_b) and rest_a != rest_b:
-        return False
-    return bool(number_a or number_b) and title_ratio(rest_a, rest_b) >= TITLE_MIN
+    (rest_a, number_a, _), (rest_b, number_b, _) = pair
+    return (bool(number_a or number_b) and (number_a or 1) == (number_b or 1)
+            and _reaches(rest_a, rest_b))
 
 
 def _text(value: Any) -> str:
@@ -186,8 +240,10 @@ def _runtime_agrees(a: float, b: float, medium: Optional[MediaType]) -> bool:
     a, b = float(a), float(b)
     if medium in _NO_RUNTIME_COMPARISON:
         return True
-    if medium is None or medium in PIPELINE_SENTINELS or medium in _FILMS:
+    if medium in _FILMS:
         tolerance = max(a, b) / FILM_RUNTIME_SHARE
+    elif medium is None or medium in PIPELINE_SENTINELS:
+        tolerance = SIGNAL_RUNTIME_TOLERANCE_S
     else:
         tolerance = RUNTIME_HASH_QUANTUM_S[medium]
     # "not >": a NaN runtime is no conflict.
