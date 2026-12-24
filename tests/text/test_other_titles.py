@@ -147,3 +147,28 @@ def test_one_form_of_the_word_before_a_number(a, b):
 ])
 def test_other_numbers_words_and_titles_stay_different(a, b):
     assert _conflicts(a, b, medium=MediaType.BOOK) == ["title"]
+
+
+def _quality(title_a, title_b, aka_a=(), aka_b=()):
+    a = Signals(title=title_a, aka=list(aka_a), medium=MediaType.MOVIE)
+    b = Signals(title=title_b, aka=list(aka_b), medium=MediaType.MOVIE)
+    assert match_quality(a, b) == match_quality(b, a)
+    return match_quality(a, b)
+
+
+@pytest.mark.parametrize("aka_a,aka_b", [
+    (["Le Démon du village"], []),
+    ([], ["A Rural Demon"]),
+    (["Demonio rural"], ["Demonio Rural"]),
+])
+def test_match_quality_takes_the_best_title(aka_a, aka_b):
+    assert _quality("A Rural Demon", "Le Démon du village", aka_a, aka_b) == 1.0
+
+
+def test_match_quality_keeps_two_numbers_of_one_title_apart():
+    assert _quality("Taxi", "Taxi 2", ["The Ride"], ["Taxi", "The Ride"]) == 0.0
+
+
+@pytest.mark.parametrize("short", ["", "  "])
+def test_a_blank_other_title_adds_nothing_to_match_quality(short):
+    assert _quality("A Rural Demon", "Der Kobold", [short], [short]) == _quality("A Rural Demon", "Der Kobold")
