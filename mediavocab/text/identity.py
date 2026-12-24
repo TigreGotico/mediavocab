@@ -207,6 +207,11 @@ def _same_artist(a: str, b: str) -> bool:
     return fuzzy_ratio(a, b) >= ARTIST_MIN
 
 
+def _same_year(a: int, b: int, medium: Optional[MediaType] = None) -> bool:
+    # A book has one year for each edition, so the year does not tell two works apart.
+    return medium == MediaType.BOOK or abs(int(a) - int(b)) <= YEAR_WINDOW
+
+
 def _same_ignoring_case(a: str, b: str) -> bool:
     return a.lower() == b.lower()
 
@@ -220,7 +225,7 @@ class Rule(NamedTuple):
 FIELDS: Dict[str, Rule] = {
     "title":                 Rule(normalize, _same_title),
     "artist":                Rule(normalize, _same_artist),
-    "year":                  Rule(_text, lambda a, b: abs(int(a) - int(b)) <= YEAR_WINDOW),
+    "year":                  Rule(_text, _same_year),
     "media_type":            Rule(_enum_value, operator.eq),
     "content_form":          Rule(_enum_value, operator.eq),
     "variant_kind":          Rule(_enum_value, operator.eq),
@@ -239,7 +244,7 @@ FIELDS: Dict[str, Rule] = {
 
 def disagree(rule: str, a: Any, b: Any, *medium: Optional[MediaType]) -> bool:
     """True when both values are set and ``FIELDS[rule]`` does not let them agree.
-    Absence is never a conflict (A2). The runtime rules also take the medium."""
+    Absence is never a conflict (A2). The year and runtime rules take the medium."""
     if a is None or b is None or a == "" or b == "":
         return False
     if a == b:

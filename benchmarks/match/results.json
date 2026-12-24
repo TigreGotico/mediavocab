@@ -3,9 +3,9 @@
  "headline": {
   "positive": 924,
   "negative": 868,
-  "precision": 0.9788,
-  "recall": 0.8496,
-  "f1": 0.9096,
+  "precision": 0.9792,
+  "recall": 0.8669,
+  "f1": 0.9196,
   "signal_hash_equal": 0.0292,
   "match_key_equal": 0.9026,
   "match_key_collision": 0.5276
@@ -13,9 +13,9 @@
  "headline_without_one_side_lacks": {
   "positive": 420,
   "negative": 868,
-  "precision": 0.9448,
-  "recall": 0.6929,
-  "f1": 0.7995,
+  "precision": 0.9475,
+  "recall": 0.731,
+  "f1": 0.8253,
   "signal_hash_equal": 0.0643,
   "match_key_equal": 0.7857,
   "match_key_collision": 0.5276
@@ -23,9 +23,9 @@
  "all_pairs": {
   "positive": 1072,
   "negative": 868,
-  "precision": 0.9788,
-  "recall": 0.7332,
-  "f1": 0.8384,
+  "precision": 0.9792,
+  "recall": 0.7481,
+  "f1": 0.8482,
   "signal_hash_equal": 0.0252,
   "match_key_equal": 0.778,
   "match_key_collision": 0.5276
@@ -45,8 +45,8 @@
    "positive": 117,
    "negative": 157,
    "precision": 1.0,
-   "recall": 0.7009,
-   "f1": 0.8241,
+   "recall": 0.8376,
+   "f1": 0.9116,
    "signal_hash_equal": 0.0256,
    "match_key_equal": 0.8547,
    "match_key_collision": 0.8153
@@ -107,8 +107,8 @@
    "positive": 113,
    "negative": 157,
    "precision": 1.0,
-   "recall": 0.6903,
-   "f1": 0.8168,
+   "recall": 0.8319,
+   "f1": 0.9082,
    "signal_hash_equal": 0.0265,
    "match_key_equal": 0.8496,
    "match_key_collision": 0.8153
@@ -291,14 +291,14 @@
   "positive/title_variant": {
    "pairs": 59,
    "share_of_side": 0.055,
-   "compare_signals_match": 0.1525,
+   "compare_signals_match": 0.1695,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0339
   },
   "positive/year_differs_more": {
    "pairs": 21,
    "share_of_side": 0.0196,
-   "compare_signals_match": 0.0,
+   "compare_signals_match": 0.7143,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },

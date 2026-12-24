@@ -90,7 +90,7 @@ def country_slot(w: Work) -> str:
     return w.country
 
 
-def _runtime_medium(a: Work, b: Work) -> MediaType:
+def _shared_medium(a: Work, b: Work) -> MediaType:
     return a.media_type if a.media_type not in PIPELINE_SENTINELS else b.media_type
 
 
@@ -112,7 +112,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     conflicts: List[Conflict] = []
     for field, rule in _COMPARED:
         ours, theirs = getattr(a, field), getattr(b, field)
-        medium = (_runtime_medium(a, b),) if rule == "runtime" else ()
+        medium = (_shared_medium(a, b),) if rule in ("year", "runtime") else ()
         if rule == "country" and any(c.field in _COUNTRY_SLOTS for c in conflicts):
             continue
         if disagree(rule, ours, theirs, *medium):
@@ -156,10 +156,10 @@ def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
     titles = [candidate.title, *candidate.aka, *(lt.title for lt in candidate.localized_titles)]
     title = max((title_score(query.title, t) for t in titles if t), default=0.0)
 
-    year = _factor("year", query.year, candidate.year)
+    year = _factor("year", query.year, candidate.year, _shared_medium(query, candidate))
     media_type = _factor("media_type", query.media_type, candidate.media_type)
     content_form = _factor("content_form", query.content_form, candidate.content_form)
-    runtime = _factor("runtime", query.runtime, candidate.runtime, _runtime_medium(query, candidate))
+    runtime = _factor("runtime", query.runtime, candidate.runtime, _shared_medium(query, candidate))
     country = min(_factor("country", getattr(query, slot), getattr(candidate, slot))
                   for slot in _COUNTRY_SLOTS)
     language = _factor("language", query.language, candidate.language)

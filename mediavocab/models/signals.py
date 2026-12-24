@@ -191,7 +191,7 @@ class SignalConflict(BaseModel):
     theirs: Any
 
 
-def _runtime_medium(ours: Signals, theirs: Signals) -> Optional[MediaType]:
+def _shared_medium(ours: Signals, theirs: Signals) -> Optional[MediaType]:
     if ours.medium is None or ours.medium in PIPELINE_SENTINELS:
         return theirs.medium
     return ours.medium
@@ -216,7 +216,7 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     conflicts: List[SignalConflict] = []
     for field, rule in _COMPARED:
         a, b = getattr(ours, field), getattr(theirs, field)
-        medium = (_runtime_medium(ours, theirs),) if field == "runtime" else ()
+        medium = (_shared_medium(ours, theirs),) if field in ("year", "runtime") else ()
         if disagree(rule, a, b, *medium):
             if field == "title" and _vouched_subtitle(ours, theirs):
                 continue
@@ -264,7 +264,7 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     score = 1.0
     if local.title and candidate.title:
         score *= title_score(local.title, candidate.title)
-    if disagree("year", local.year, candidate.year):
+    if disagree("year", local.year, candidate.year, _shared_medium(local, candidate)):
         score *= 0.5
     if disagree("media_type", local.medium, candidate.medium):
         score *= 0.5
