@@ -2242,6 +2242,10 @@ counts only when the rest of the two titles is equal. A year, a number with a
 leading zero and a number in brackets are no sequel numbers.
 
 Two titles that are equal apart from a different year at the end do not agree.
+Two titles that end in the same number after a word for a volume ("volume",
+"vol.", "v.", "tome", "band", "nº", "#"), or both after a word for a part
+("part", "pt."), agree when what stands before agrees. A part and a volume are
+not one.
 For a book or music, a title with a subtitle on one side only does not agree
 either, unless
 `compare_signals` has the year and the artist on both sides and these agree.

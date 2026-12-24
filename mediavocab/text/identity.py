@@ -108,9 +108,33 @@ def _other_number(a: str, b: str) -> bool:
     return bool(year_a and year_b and year_a[1] == year_b[1] and year_a[2] != year_b[2])
 
 
+# A title that ends in a numbered part: what stands before, the word, the number.
+_NUMBERED = re.compile(
+    r"(.*?[^\s,:;\u2013\u2014-])[\s,:;\u2013\u2014-]*(?<![^\W_])"
+    r"(?:(volume|vol\.?|v\.|tome|band|n[º°]\.?|#)|(part|pt\.?))\s*([0-9]{1,3}|[ivxl]+)$",
+    re.IGNORECASE)
+
+
+def _numbered(title: str) -> Optional[Tuple[str, bool, int]]:
+    """(what stands before, whether it counts parts and not volumes, number)."""
+    found = _NUMBERED.match(title.rstrip())
+    if not found:
+        return None
+    before, _, part, last = found.groups()
+    number = int(last) if last.isdigit() else _ROMAN.get(last.lower())
+    return None if number is None else (before, bool(part), number)
+
+
+def _one_form(a: str, b: str) -> Tuple[str, str]:
+    """When both titles end in one number of one kind, what stands before it:
+    "Vol. 3" and "Volume 3" are one, "Part 3" and "Volume 3" are not."""
+    x, y = _numbered(a), _numbered(b)
+    return (x[0], y[0]) if x and y and x[1:] == y[1:] else (a, b)
+
+
 def title_score(a: str, b: str) -> float:
     """title_ratio, and 0 for the title of another sequel or year."""
-    return 0.0 if _other_number(a, b) else title_ratio(a, b)
+    return 0.0 if _other_number(a, b) else title_ratio(*_one_form(a, b))
 
 
 _SUBTITLE_MARK = re.compile(r":\s| [-\u2013\u2014]\s")
@@ -146,6 +170,9 @@ def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
     # "Taxi" is "Taxi 1", and "Rocky II" is "Rocky 2".
     if not _may_number(a, b):
         return False
+    before = _one_form(a, b)
+    if before != (a, b) and title_ratio(*before) >= TITLE_MIN:
+        return True
     rest_a, number_a, letter_a = _sequel(a)
     rest_b, number_b, letter_b = _sequel(b)
     if (letter_a or letter_b) and rest_a != rest_b:
@@ -181,6 +208,7 @@ class _Known(NamedTuple):
     whole: int
     rest: int             # without a sequel number
     heads: set
+    numbered: bool        # ends in a numbered volume or part
 
 
 def _known(titles: List[str], medium: Optional[MediaType], places: dict) -> List[_Known]:
@@ -191,7 +219,7 @@ def _known(titles: List[str], medium: Optional[MediaType], places: dict) -> List
             whole = _characters(text, places)
             rest = _characters(_sequel(title)[0], places) if _MAY_NUMBER.search(text) else whole
             heads = _heads(title) if medium in _SUBTITLE_MEDIA else set()
-            out.append(_Known(title, text, whole, rest, heads))
+            out.append(_Known(title, text, whole, rest, heads, bool(_numbered(title))))
     return out
 
 
@@ -209,7 +237,8 @@ def any_title_agrees(ours: List[str], theirs: List[str], medium: Optional[MediaT
     for x in _known(ours, medium, places):
         for y in others:
             # The shared characters rule out most pairs before the costly ratio.
-            if ((_may_reach(x.whole, y.whole)
+            if ((x.numbered and y.numbered
+                 or _may_reach(x.whole, y.whole)
                  or (x.rest, y.rest) != (x.whole, y.whole) and _may_reach(x.rest, y.rest))
                     and _same_title(x.title, y.title, medium)):
                 return True

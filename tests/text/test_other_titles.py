@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 from mediavocab import (
     Credit, EntityKind, EntityRef, LocalizedTitle, MediaType, RelationRole,
-    Signals, Work, compare_signals, merge_signals, signal_hash, signals_from,
+    Signals, Work, compare_signals, match_quality, merge_signals, signal_hash, signals_from,
 )
 from mediavocab.text import match_keys
 
@@ -119,3 +119,30 @@ def test_twenty_titles_on_both_sides_stay_fast():
         compare_signals(a, b)
         best = min(best, time.perf_counter() - start)
     assert best < 0.01
+
+
+# --- the word before a volume or part number -----------------------------------
+
+@pytest.mark.parametrize("a,b", [
+    ("Fullmetal Alchemist, Volume 3", "Fullmetal Alchemist, Vol. 3"),
+    ("Akira, Vol 3", "Akira, Tome 3"),
+    ("Akira #3", "Akira, Band 3"),
+    ("Akira v. 3", "Akira nº 3"),
+    ("Akira, Volume III", "Akira Vol. 3"),
+    ("Dune, Part 2", "Dune, Pt. 2"),
+])
+def test_one_form_of_the_word_before_a_number(a, b):
+    assert _conflicts(a, b, medium=MediaType.BOOK) == []
+    assert match_quality(Signals(title=a), Signals(title=b)) == 1.0
+    assert _conflicts("Kira", "Other", [a], [b], MediaType.BOOK) == []
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Akira, Part 2", "Akira, Volume 2"),
+    ("Akira, Vol. 2", "Akira, Volume 3"),
+    ("Akira, Vol. 3", "Monster, Volume 3"),
+    ("Husband 3", "Hus, Volume 3"),
+    ("Vol. 3", "Tome 3"),
+])
+def test_other_numbers_words_and_titles_stay_different(a, b):
+    assert _conflicts(a, b, medium=MediaType.BOOK) == ["title"]

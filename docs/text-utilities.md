@@ -65,6 +65,10 @@ agree. One Roman letter counts only when the rest of the two titles is equal.
 A year, a number with a leading zero and a number in brackets are no sequel
 numbers.
 
+One number can follow different words. "Vol. 3", "Volume 3", "v. 3", "Tome 3",
+"Band 3", "nº 3" and "#3" are one form, and so are "Part 2" and "Pt. 2". A
+volume and a part stay different.
+
 Two titles that are equal apart from a different year at the end, such as
 "annual 2009" and "annual 2010", do not agree. `score` and `match_quality` give
 0 for them. A year in brackets is not part of the title.
