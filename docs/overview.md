@@ -11,7 +11,7 @@ This page gives the modules of mediavocab, the design rules, and the packages th
 
 ## What's in the box
 
-The runtime dependencies are `pydantic>=2` and `ovos-spec-tools>=0.6.0a1`. The
+The runtime dependencies are `pydantic>=2.12.0` and `ovos-spec-tools>=0.6.0a1`. The
 modules in `taxonomy/` import only the standard library and each other. An
 import of any subpackage loads the whole package, so it needs both
 dependencies.
