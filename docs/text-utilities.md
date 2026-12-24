@@ -50,7 +50,8 @@ read a value differently: two values can agree and give two hashes.
 
 | Medium | Two runtimes agree when |
 | :--- | :--- |
-| `MOVIE`, `SHORT_FILM`, no medium | they differ by 10 % of the longer one at most |
+| `MOVIE`, `SHORT_FILM` | they differ by 10 % of the longer one at most |
+| no medium on either side | they differ by 5 seconds at most |
 | `EPISODIC_SERIES`, `PLAYLIST` | always: the runtime is not compared |
 | all others | they differ by `RUNTIME_HASH_QUANTUM_S[medium]` seconds at most |
 
@@ -62,6 +63,13 @@ up to XXXIX, or C. `score` and `match_quality` give 0 for the title of another
 sequel. A title without a number is the same as number 1, so "Taxi"
 and "Taxi 1" agree and "Taxi" and "Taxi 2" do not. "Rocky II" and "Rocky 2"
 agree. One Roman letter counts only when the rest of the two titles is equal.
+When only one title has a number, the two differ by it only when the other title
+is the rest of the numbered one.
+
+One to ten are numbers after a word such as "part", "volume", "chapter",
+"book" or "season", in English, Danish, Portuguese, Spanish, French, German and
+Italian: "Part Two" is "Part 2". Two titles that differ in spaces and signs only
+agree: "Area 51" and "Area51".
 A year, a number with a leading zero and a number in brackets are no sequel
 numbers.
 
@@ -75,9 +83,10 @@ Two titles that are equal apart from a different year at the end, such as
 
 For a book or music, a title with a subtitle on one side only, such as "Dune"
 and "Dune: Part One",
-is a conflict. `compare_signals` lets the two agree when both sides have the
-year and the artist, and these agree. `compare` reads no creator, so for it the
-pair always conflicts.
+is a conflict. A tail that names a release or a binding ("A Novel", "EP",
+"Single", "TB", "Remastered") is no subtitle. `compare_signals` lets the two
+agree when both sides have the year and the artist, and these agree. `compare`
+reads no creator, so for it the pair always conflicts.
 
 `Signals.aka` holds other titles. `compare_signals` lets the title agree when
 any known title of one side agrees with any of the other. `compare` reads the
@@ -85,7 +94,8 @@ main title only. `match_keys(record)` gives the candidate keys of a `Work` or
 `Signals`: the medium and each known title without a leading article.
 
 One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
-"feat.". "A & B" agrees with "A". A leading "The" does not count. A name that
+"feat.". "A & B" agrees with "A". A leading "The", "Dr", "Sir" and such, and a
+trailing "CBE", "OBE" or "MBE", do not count. A name that
 is only a part of another name is another artist: "Prince" is not "Prince
 Royce".
 
