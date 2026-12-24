@@ -161,7 +161,7 @@ def _numbered_episode_re() -> re.Pattern:
     caller.
     """
     from mediavocab.locale import voc_set
-    locales = [d.name for d in (Path(__file__).parents[1] / "locale").iterdir() if d.is_dir()]
+    locales = [p.parent.name for p in (Path(__file__).parents[1] / "locale").glob("*/episode_words.voc")]
     words = set().union(*(voc_set("episode_words", lang) for lang in locales))
     words = "|".join(map(re.escape, sorted(words, key=len, reverse=True)))
     # "Saison 1", "episode #3", "1ª Temporada", "2. Staffel"
