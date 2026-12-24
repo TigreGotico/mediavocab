@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import dataclass
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -35,12 +35,12 @@ class IdentityConflict(ValueError):
     keep upstream.
     """
 
-    def __init__(self, field: str, values: List[Any]):
+    def __init__(self, field: str, values: List[Any], fields: Optional[List[str]] = None):
         self.field = field
-        self.values = values
-        super().__init__(
-            f"identity conflict on {field!r}: {values!r}"
-        )
+        self.values = values  # the two values of `field`
+        self.fields = fields or [field]
+        names = ", ".join(map(repr, self.fields))
+        super().__init__(f"identity conflict on {names}: {values!r}")
 
 
 class MergeStrategy(BaseModel):
@@ -99,7 +99,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     Absence is never a conflict (A2 — it is unknown).
 
     Compared (only when both sides have a value):
-        title (fuzzy), year, runtime (within tolerance), media_type, language,
+        title, year, runtime (by medium), media_type, language,
         season, episode, series_title, country (one of the three slots),
         variant_kind, edition, source_format, content_form.
 
@@ -139,7 +139,7 @@ class ScoreBreakdown:
     year: float       # 0.5 if mismatch beyond YEAR_WINDOW, else 1.0
     media_type: float # 0.5 if mismatch, else 1.0
     content_form: float
-    runtime: float    # 0.5 if outside quantum tolerance, else 1.0
+    runtime: float    # 0.5 if the runtimes disagree for the medium, else 1.0
     country: float    # 0.5 if mismatch, else 1.0
     language: float   # 0.5 if mismatch, else 1.0
     series: float     # combined season/episode/series_title penalties
@@ -209,23 +209,20 @@ def _pick_title(base: str, new: str, strategy: str) -> str:
 
 
 def _check_identity_agreement(works):
-    """Raise IdentityConflict if any work_hash input disagrees across inputs.
-    Per spec §6.6 rule 1."""
-    if len(works) <= 1:
-        return
+    """Raise IdentityConflict if two inputs have different work_hash values
+    (spec: §6.6 rule 1). It names the fields that compare() reports, or the
+    hash inputs that differ when compare() reports none."""
     base = works[0]
-    # work_hash field set (matches §6.3); we compare via canonical hash.
-    base_hash = work_hash(base)
     for w in works[1:]:
-        if work_hash(w) != base_hash:
-            # Report the first field whose text differs.
-            for f in ("title", "year", "media_type", "content_form",
-                      "language", "season", "episode", "series_title",
-                      "variant_kind", "edition", "source_format", *_COUNTRY_SLOTS):
-                if getattr(base, f) != getattr(w, f):
-                    raise IdentityConflict(f, [getattr(base, f), getattr(w, f)])
-            # Fallback (runtime quantum etc.)
-            raise IdentityConflict("work_hash", [base_hash, work_hash(w)])
+        if work_hash(w) == work_hash(base):
+            continue
+        fields = [c.field for c in compare(base, w)] or [
+            next(slot for x in (base, w) for slot in _COUNTRY_SLOTS if getattr(x, slot))
+            if name == "country" else name
+            for name, ours, theirs in zip(_HASHED, _hash_keys(base), _hash_keys(w))
+            if ours != theirs]
+        name = "country" if fields[0] in _COUNTRY_SLOTS else fields[0]
+        raise IdentityConflict(fields[0], [getattr(base, name), getattr(w, name)], fields)
 
 
 def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
@@ -388,6 +385,18 @@ def merge_releases(*releases: Release,
     return base
 
 
+# The work_hash inputs. The order is part of the stable hash contract.
+_HASHED = (
+    "title", "media_type", "content_form", "year", "country", "language", "runtime",
+    "season", "episode", "series_title", "variant_kind", "edition", "source_format",
+)
+
+
+def _hash_keys(w: Work) -> List[str]:
+    return [FIELDS[name].key(getattr(w, name), *((w.media_type,) if name == "runtime" else ()))
+            for name in _HASHED]
+
+
 def work_hash(w: Work) -> str:
     """Stable SHA-256 over identity fields. 64 hex chars (spec: §6.3, A6).
 
@@ -398,16 +407,7 @@ def work_hash(w: Work) -> str:
         raise ValueError(
             f"work_hash: cannot hash pipeline-sentinel MediaType {w.media_type.value!r}"
         )
-    # The order is part of the stable hash contract.
-    values = (
-        ("title", w.title), ("media_type", w.media_type), ("content_form", w.content_form),
-        ("year", w.year), ("country", w.country), ("language", w.language),
-        ("runtime", w.runtime, w.media_type), ("season", w.season), ("episode", w.episode),
-        ("series_title", w.series_title), ("variant_kind", w.variant_kind),
-        ("edition", w.edition), ("source_format", w.source_format),
-    )
-    parts = [FIELDS[rule].key(*value) for rule, *value in values]
-    blob = "\x1f".join(parts).encode("utf-8")
+    blob = "\x1f".join(_hash_keys(w)).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()
 
 
