@@ -9,18 +9,20 @@ constant (A7 — disagreeing identity is a *different record*, never a merge).
 from __future__ import annotations
 
 import hashlib
-import unicodedata
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from mediavocab.taxonomy import MediaType, PIPELINE_SENTINELS, ReleaseStatus
 from mediavocab.models.work import Work, Release
 from mediavocab.models.conflict import Conflict
-from mediavocab.text._iso_data import COUNTRY_KEYS
+from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
+    ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
+    TITLE_MIN, YEAR_WINDOW, disagree, title_ratio,
+)
 from mediavocab.text.normalize import (
-    fuzzy_ratio, normalise_language, normalize, token_sort_ratio,
+    normalise_codec, normalise_container, normalise_format, normalize,
 )
 
 
@@ -63,77 +65,24 @@ class MergeStrategy(BaseModel):
 DEFAULT_STRATEGY = MergeStrategy()
 
 
-TITLE_MIN = 0.92
-ARTIST_MIN = 0.90
-YEAR_WINDOW = 1
-
-
-# Runtime quantum table (spec: §6.2, A1(c)). The quantum equals the identity
-# tolerance, codifying A1's tolerance-divergence clause per MediaType:
-#   0          — include runtime at second precision
-#   N > 0      — round to nearest multiple of N seconds before hashing
-#   QUANTUM_SKIP — exclude runtime from the hash for this MediaType
-QUANTUM_SKIP = -1
-
-RUNTIME_HASH_QUANTUM_S: Dict[MediaType, int] = {
-    MediaType.MOVIE:               120,
-    MediaType.SHORT_FILM:            5,
-    MediaType.EPISODIC_SERIES:      30,
-    MediaType.TV:                    0,
-    MediaType.MUSIC:                 3,
-    MediaType.MUSIC_VIDEO:          30,
-    MediaType.PODCAST:              60,
-    MediaType.AUDIOBOOK:            60,
-    MediaType.AUDIO_DRAMA:          60,
-    MediaType.RADIO:                 0,
-    MediaType.BOOK:                  0,
-    MediaType.COMIC:                 0,
-    MediaType.GAME:                  0,
-    MediaType.INTERACTIVE_FICTION:   0,
-    MediaType.SOUND_EFFECT:          0,
-    MediaType.PROCEDURAL_AMBIENT:    0,
-    MediaType.PLAYLIST:              QUANTUM_SKIP,
-}
-
-# The quantum *is* the tolerance (§6.2/§6.5, A1(c)): the per-MediaType runtime
-# quantum that work_hash rounds to (§6.2) is also the compare tolerance (§6.5).
-# Same dict, alias for clarity at call sites that mean "tolerance".
-RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S
-
-
 _EPISODIC_MEDIA = frozenset({
     MediaType.EPISODIC_SERIES, MediaType.PODCAST, MediaType.RADIO,
     MediaType.AUDIO_DRAMA, MediaType.TV,
 })
 
-# Fields that, when they disagree, constitute an identity conflict.
-# These are the work_hash inputs (§6.3) — disagreement means two different Works.
-# Used by _check_identity_agreement and documented for downstream consumers.
-IDENTITY_FIELDS: frozenset = frozenset({
-    "title",
-    "media_type",
-    "content_form",
-    "year",
-    "production_country",
-    "publication_country",
-    "broadcaster_country",
-    "language",
-    "runtime",
-    "season",
-    "episode",
-    "series_title",
-    "variant_kind",
-    "edition",
-    "source_format",
-})
+_COUNTRY_SLOTS = ("production_country", "publication_country", "broadcaster_country")
 
+# (Work field, entry of identity.FIELDS), in the order of the reported conflicts.
+_COMPARED = (
+    ("title", "title"), ("year", "year"), ("media_type", "media_type"), ("runtime", "runtime"),
+    *((slot, "country") for slot in _COUNTRY_SLOTS),
+    ("language", "language"), ("season", "season"), ("episode", "episode"),
+    ("series_title", "series_title"), ("variant_kind", "variant_kind"), ("edition", "edition"),
+    ("source_format", "source_format"), ("content_form", "content_form"),
+)
 
-def _both_set(a: Any, b: Any) -> bool:
-    if a is None or b is None:
-        return False
-    if a == "" or b == "":
-        return False
-    return True
+# The work_hash inputs (§6.3): disagreement means two different Works.
+IDENTITY_FIELDS: frozenset = frozenset(field for field, _ in _COMPARED)
 
 
 def country_slot(w: Work) -> str:
@@ -141,21 +90,8 @@ def country_slot(w: Work) -> str:
     return w.country
 
 
-def _runtime_quantum(media_type: MediaType) -> int:
-    return RUNTIME_HASH_QUANTUM_S.get(media_type, 0)
-
-
-def _round_runtime(runtime: Optional[float], media_type: MediaType) -> str:
-    """Format runtime for hashing per the per-MediaType quantum. `""` if SKIP / None."""
-    if runtime is None:
-        return ""
-    q = _runtime_quantum(media_type)
-    if q == QUANTUM_SKIP:
-        return ""
-    if q == 0:
-        return f"{float(runtime):.3f}"
-    rounded = round(float(runtime) / q) * q
-    return str(int(rounded))
+def _runtime_medium(a: Work, b: Work) -> MediaType:
+    return a.media_type if a.media_type not in PIPELINE_SENTINELS else b.media_type
 
 
 def compare(a: Work, b: Work) -> List[Conflict]:
@@ -174,111 +110,19 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     Absence is NOT a conflict.
     """
     conflicts: List[Conflict] = []
-
-    if _both_set(a.title, b.title) and max(fuzzy_ratio(a.title, b.title), token_sort_ratio(a.title, b.title)) < TITLE_MIN:
-        conflicts.append(Conflict(field="title", ours=a.title, theirs=b.title))
-
-    if _both_set(a.year, b.year) and abs(int(a.year) - int(b.year)) > YEAR_WINDOW:
-        conflicts.append(Conflict(field="year", ours=a.year, theirs=b.year))
-
-    if _both_set(a.media_type, b.media_type) and a.media_type != b.media_type:
-        conflicts.append(
-            Conflict(field="media_type", ours=a.media_type, theirs=b.media_type)
-        )
-
-    if _both_set(a.runtime, b.runtime):
-        # Pick a representative MediaType; the validator guarantees one or both is concrete.
-        mt = a.media_type if a.media_type not in PIPELINE_SENTINELS else b.media_type
-        tol = RUNTIME_TOLERANCE_S.get(mt, 0)
-        if tol != QUANTUM_SKIP and abs(float(a.runtime) - float(b.runtime)) > tol:
-            conflicts.append(
-                Conflict(field="runtime", ours=a.runtime, theirs=b.runtime)
-            )
-
-    # Country: comparable only on the same slot (per A1, MediaType-specific).
-    for slot in ("production_country", "publication_country", "broadcaster_country"):
-        av, bv = getattr(a, slot), getattr(b, slot)
-        if _both_set(av, bv) and _country_key(av) != _country_key(bv):
-            conflicts.append(Conflict(field=slot, ours=av, theirs=bv))
-            break  # at most one slot per Work, so one conflict suffices
-
-    for f in (
-        "language", "season", "episode", "series_title",
-        "variant_kind", "edition", "source_format", "content_form",
-    ):
-        av, bv = getattr(a, f), getattr(b, f)
-        key = _language_key if f == "language" else (lambda value: value)
-        if _both_set(av, bv) and key(av) != key(bv):
-            conflicts.append(Conflict(field=f, ours=av, theirs=bv))
-
+    for field, rule in _COMPARED:
+        ours, theirs = getattr(a, field), getattr(b, field)
+        medium = (_runtime_medium(a, b),) if rule == "runtime" else ()
+        if rule == "country" and any(c.field in _COUNTRY_SLOTS for c in conflicts):
+            continue
+        if disagree(rule, ours, theirs, *medium):
+            conflicts.append(Conflict(field=field, ours=ours, theirs=theirs))
     return conflicts
 
 
 def score(query: Work, candidate: Work) -> float:
     """[0.0, 1.0] match quality (spec: §6.5, A2 — missing fields don't penalise)."""
-    titles_to_try = (
-        [candidate.title]
-        + list(candidate.aka or [])
-        + [lt.title for lt in (candidate.localized_titles or [])]
-    )
-    title_score = max(
-        (max(fuzzy_ratio(query.title, t), token_sort_ratio(query.title, t))
-         for t in titles_to_try if t),
-        default=0.0,
-    )
-    s = title_score
-
-    if _both_set(query.year, candidate.year):
-        if abs(int(query.year) - int(candidate.year)) > YEAR_WINDOW:
-            s *= 0.5
-
-    if _both_set(query.media_type, candidate.media_type):
-        if query.media_type != candidate.media_type:
-            s *= 0.5
-
-    if _both_set(query.content_form, candidate.content_form):
-        if query.content_form != candidate.content_form:
-            s *= 0.5
-
-    is_episodic = (
-        query.media_type in _EPISODIC_MEDIA
-        or candidate.media_type in _EPISODIC_MEDIA
-    )
-    if is_episodic:
-        if _both_set(query.series_title, candidate.series_title):
-            if fuzzy_ratio(query.series_title, candidate.series_title) < TITLE_MIN:
-                s *= 0.5
-        if _both_set(query.season, candidate.season):
-            if int(query.season) != int(candidate.season):
-                s *= 0.5
-        if _both_set(query.episode, candidate.episode):
-            if int(query.episode) != int(candidate.episode):
-                s *= 0.5
-
-    # Country: compare same slot
-    qc, cc = country_slot(query), country_slot(candidate)
-    if _both_set(qc, cc) and qc != cc:
-        s *= 0.5
-
-    if _both_set(query.language, candidate.language):
-        if query.language != candidate.language:
-            s *= 0.5
-
-    # Bonuses
-    if _both_set(query.variant_kind, candidate.variant_kind):
-        if query.variant_kind == candidate.variant_kind:
-            s = min(1.0, s + 0.02)
-
-    if query.content_genres and candidate.content_genres:
-        overlap = set(query.content_genres) & set(candidate.content_genres)
-        if overlap:
-            s = min(1.0, s + 0.01 * len(overlap))
-
-    if _both_set(query.programme_format, candidate.programme_format):
-        if query.programme_format == candidate.programme_format:
-            s = min(1.0, s + 0.02)
-
-    return max(0.0, min(1.0, s))
+    return score_breakdown(query, candidate).total
 
 
 @dataclass
@@ -303,90 +147,40 @@ class ScoreBreakdown:
     total: float      # == score(query, candidate)
 
 
+def _factor(rule: str, ours: Any, theirs: Any, *medium: MediaType) -> float:
+    return 0.5 if disagree(rule, ours, theirs, *medium) else 1.0
+
+
 def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
     """Decompose `score()` into per-field contributions for debugging."""
-    titles_to_try = (
-        [candidate.title]
-        + list(candidate.aka or [])
-        + [lt.title for lt in (candidate.localized_titles or [])]
+    titles = [candidate.title, *candidate.aka, *(lt.title for lt in candidate.localized_titles)]
+    title = max((title_ratio(query.title, t) for t in titles if t), default=0.0)
+
+    year = _factor("year", query.year, candidate.year)
+    media_type = _factor("media_type", query.media_type, candidate.media_type)
+    content_form = _factor("content_form", query.content_form, candidate.content_form)
+    runtime = _factor("runtime", query.runtime, candidate.runtime, _runtime_medium(query, candidate))
+    country = _factor("country", query.country, candidate.country)
+    language = _factor("language", query.language, candidate.language)
+    series = 1.0
+    if query.media_type in _EPISODIC_MEDIA or candidate.media_type in _EPISODIC_MEDIA:
+        series *= _factor("series_title_score", query.series_title, candidate.series_title)
+        series *= _factor("season", query.season, candidate.season)
+        series *= _factor("episode", query.episode, candidate.episode)
+
+    earned = (
+        0.02 if query.variant_kind and query.variant_kind == candidate.variant_kind else 0.0,
+        0.01 * len(set(query.content_genres) & set(candidate.content_genres)),
+        0.02 if query.programme_format and query.programme_format == candidate.programme_format else 0.0,
     )
-    title_s = max(
-        (max(fuzzy_ratio(query.title, t), token_sort_ratio(query.title, t))
-         for t in titles_to_try if t),
-        default=0.0,
-    )
-    s = title_s
-
-    year_s = 1.0
-    if _both_set(query.year, candidate.year):
-        if abs(int(query.year) - int(candidate.year)) > YEAR_WINDOW:
-            year_s = 0.5
-    s *= year_s
-
-    mt_s = 1.0
-    if _both_set(query.media_type, candidate.media_type):
-        if query.media_type != candidate.media_type:
-            mt_s = 0.5
-    s *= mt_s
-
-    cf_s = 1.0
-    if _both_set(query.content_form, candidate.content_form):
-        if query.content_form != candidate.content_form:
-            cf_s = 0.5
-    s *= cf_s
-
-    rt_s = 1.0
-    if _both_set(query.runtime, candidate.runtime):
-        mt = query.media_type if query.media_type not in PIPELINE_SENTINELS else candidate.media_type
-        tol = RUNTIME_TOLERANCE_S.get(mt, 0)
-        if tol != QUANTUM_SKIP and abs(float(query.runtime) - float(candidate.runtime)) > tol:
-            rt_s = 0.5
-
-    country_s = 1.0
-    qc, cc = country_slot(query), country_slot(candidate)
-    if _both_set(qc, cc) and qc != cc:
-        country_s = 0.5
-    s *= country_s
-
-    lang_s = 1.0
-    if _both_set(query.language, candidate.language):
-        if query.language != candidate.language:
-            lang_s = 0.5
-    s *= lang_s
-
-    series_s = 1.0
-    is_episodic = (
-        query.media_type in _EPISODIC_MEDIA
-        or candidate.media_type in _EPISODIC_MEDIA
-    )
-    if is_episodic:
-        if _both_set(query.series_title, candidate.series_title):
-            if fuzzy_ratio(query.series_title, candidate.series_title) < TITLE_MIN:
-                series_s *= 0.5
-        if _both_set(query.season, candidate.season):
-            if int(query.season) != int(candidate.season):
-                series_s *= 0.5
-        if _both_set(query.episode, candidate.episode):
-            if int(query.episode) != int(candidate.episode):
-                series_s *= 0.5
-    s *= series_s
-
-    bonus = 0.0
-    if _both_set(query.variant_kind, candidate.variant_kind):
-        if query.variant_kind == candidate.variant_kind:
-            bonus += 0.02
-    if query.content_genres and candidate.content_genres:
-        overlap = set(query.content_genres) & set(candidate.content_genres)
-        bonus += 0.01 * len(overlap)
-    if _both_set(query.programme_format, candidate.programme_format):
-        if query.programme_format == candidate.programme_format:
-            bonus += 0.02
-    total = max(0.0, min(1.0, s + bonus))
+    total = title * year * media_type * content_form * country * language * series
+    for amount in earned:
+        total = min(1.0, total + amount)
 
     return ScoreBreakdown(
-        title=title_s, year=year_s, media_type=mt_s, content_form=cf_s,
-        runtime=rt_s, country=country_s, language=lang_s, series=series_s,
-        bonus=bonus, total=total,
+        title=title, year=year, media_type=media_type, content_form=content_form,
+        runtime=runtime, country=country, language=language, series=series,
+        bonus=sum(earned), total=total,
     )
 
 
@@ -423,21 +217,12 @@ def _check_identity_agreement(works):
     base_hash = work_hash(base)
     for w in works[1:]:
         if work_hash(w) != base_hash:
-            # Find a representative conflict field for the error.
+            # Report the first field whose text differs.
             for f in ("title", "year", "media_type", "content_form",
                       "language", "season", "episode", "series_title",
-                      "variant_kind", "edition", "source_format"):
+                      "variant_kind", "edition", "source_format", *_COUNTRY_SLOTS):
                 if getattr(base, f) != getattr(w, f):
-                    raise IdentityConflict(
-                        f, [getattr(base, f), getattr(w, f)]
-                    )
-            # Country slot disagreement
-            for slot in ("production_country", "publication_country",
-                         "broadcaster_country"):
-                if getattr(base, slot) != getattr(w, slot):
-                    raise IdentityConflict(
-                        slot, [getattr(base, slot), getattr(w, slot)]
-                    )
+                    raise IdentityConflict(f, [getattr(base, f), getattr(w, f)])
             # Fallback (runtime quantum etc.)
             raise IdentityConflict("work_hash", [base_hash, work_hash(w)])
 
@@ -476,8 +261,7 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
             if name in LIST_FIELDS:
                 continue
             # A Work holds one country slot; a filled one closes the others.
-            if name in ("production_country", "publication_country",
-                        "broadcaster_country") and base.country:
+            if name in _COUNTRY_SLOTS and base.country:
                 continue
             cur = getattr(base, name)
             new = getattr(w, name)
@@ -603,41 +387,6 @@ def merge_releases(*releases: Release,
     return base
 
 
-def _language_key(value: Optional[str]) -> str:
-    """The language as a hash input: ISO 639-1 for a known code or name, and
-    the lower-case text for all other values (a regional tag such as "pt-BR")."""
-    try:
-        return normalise_language(value)
-    except ValueError:
-        return value.lower()
-
-
-def _country_key(value: Optional[str]) -> str:
-    """The country as a hash input: ISO 3166-1 alpha-2 for a known code or name,
-    and the upper-case text for all other values (a former country)."""
-    value = value or ""
-    key = unicodedata.normalize("NFC", value.strip().lower())
-    return COUNTRY_KEYS.get(key) or value.upper()
-
-
-# Order is part of the stable hash contract (§6.3).
-_WORK_HASH_FIELDS = (
-    "title",           # normalise_title
-    "media_type",      # enum value
-    "content_form",    # enum value (A8b)
-    "year",
-    "country_slot",    # one of three slots; computed
-    "language",        # normalise_language
-    "runtime",         # quantum-rounded per MediaType
-    "season",
-    "episode",
-    "series_title",    # normalise_title
-    "variant_kind",
-    "edition",         # normalise_edition
-    "source_format",   # normalise_edition
-)
-
-
 def work_hash(w: Work) -> str:
     """Stable SHA-256 over identity fields. 64 hex chars (spec: §6.3, A6).
 
@@ -648,32 +397,15 @@ def work_hash(w: Work) -> str:
         raise ValueError(
             f"work_hash: cannot hash pipeline-sentinel MediaType {w.media_type.value!r}"
         )
-    parts = []
-    for f in _WORK_HASH_FIELDS:
-        if f == "title":
-            v = normalize(w.title or "")
-        elif f == "media_type":
-            v = w.media_type.value
-        elif f == "content_form":
-            v = w.content_form.value
-        elif f == "country_slot":
-            v = _country_key(country_slot(w))
-        elif f == "language":
-            v = _language_key(w.language)
-        elif f == "runtime":
-            v = _round_runtime(w.runtime, w.media_type)
-        elif f == "series_title":
-            v = normalize(w.series_title or "")
-        elif f == "variant_kind":
-            v = w.variant_kind.value if w.variant_kind else ""
-        elif f == "edition":
-            v = normalize(w.edition or "")
-        elif f == "source_format":
-            v = normalize(w.source_format or "")
-        else:
-            v = getattr(w, f, None)
-            v = "" if v is None else str(v)
-        parts.append(str(v))
+    # The order is part of the stable hash contract.
+    values = (
+        ("title", w.title), ("media_type", w.media_type), ("content_form", w.content_form),
+        ("year", w.year), ("country", w.country), ("language", w.language),
+        ("runtime", w.runtime, w.media_type), ("season", w.season), ("episode", w.episode),
+        ("series_title", w.series_title), ("variant_kind", w.variant_kind),
+        ("edition", w.edition), ("source_format", w.source_format),
+    )
+    parts = [FIELDS[rule].key(*value) for rule, *value in values]
     blob = "\x1f".join(parts).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()
 
@@ -696,24 +428,19 @@ def release_hash(r: Release) -> str:
     Digests work_hash + format identity (region/container/codec/bitrate/
     platform/resolution/audio_language); packaging, quality, availability,
     accessibility, and chapters are description-family, excluded by A6."""
-    from mediavocab.text.normalize import (
-        normalise_format as _fmt,
-        normalise_codec as _codec,
-        normalise_container as _container,
-    )
     parts = [work_hash(r.work)]
     for f in _RELEASE_HASH_FIELDS:
         v = getattr(r, f, "")
         if f == "region":
-            v = _country_key(v)
+            v = FIELDS["country"].key(v)
         elif f == "audio_language":
-            v = _language_key(v)
+            v = FIELDS["language"].key(v)
         elif f == "codec":
-            v = _codec(v)
+            v = normalise_codec(v)
         elif f == "container":
-            v = _container(v)
+            v = normalise_container(v)
         else:
-            v = _fmt(v)
+            v = normalise_format(v)
         parts.append(str(v))
     blob = "\x1f".join(parts).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()

@@ -149,7 +149,7 @@ def test_mandarin_stays_apart(name):
 
 def test_a_table_key_reads_the_same_composed_and_decomposed():
     from mediavocab.text import _iso_data as d
-    from mediavocab.text.compare import _country_key
+    from mediavocab.text.identity import _country_key
 
     for lookup, table in ((normalize_language, d.LANGUAGE_NAME_TO_CODE),
                           (_country_key, d.COUNTRY_KEYS)):

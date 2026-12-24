@@ -1,0 +1,142 @@
+"""The identity fields of ``Work`` and ``Signals`` (spec: §6).
+
+``FIELDS`` holds each rule once: ``key`` gives the form of a value that is
+hashed, ``agree`` says whether two values name the same thing. A field with two
+entries is one that the operations treat differently.
+"""
+from __future__ import annotations
+
+import operator
+import unicodedata
+from typing import Any, Callable, Dict, NamedTuple, Optional
+
+from mediavocab.taxonomy import MediaType
+from mediavocab.text._iso_data import COUNTRY_KEYS
+from mediavocab.text.normalize import (
+    fuzzy_ratio, normalise_language, normalize, token_sort_ratio,
+)
+
+TITLE_MIN = 0.92
+ARTIST_MIN = 0.90
+YEAR_WINDOW = 1
+
+# Runtime quantum (spec: §6.2, A1(c)). The quantum equals the identity tolerance:
+#   0            — include runtime at second precision
+#   N > 0        — round to nearest multiple of N seconds before hashing
+#   QUANTUM_SKIP — exclude runtime from the hash for this MediaType
+QUANTUM_SKIP = -1
+
+RUNTIME_HASH_QUANTUM_S: Dict[MediaType, int] = {
+    MediaType.MOVIE:               120,
+    MediaType.SHORT_FILM:            5,
+    MediaType.EPISODIC_SERIES:      30,
+    MediaType.TV:                    0,
+    MediaType.MUSIC:                 3,
+    MediaType.MUSIC_VIDEO:          30,
+    MediaType.PODCAST:              60,
+    MediaType.AUDIOBOOK:            60,
+    MediaType.AUDIO_DRAMA:          60,
+    MediaType.RADIO:                 0,
+    MediaType.BOOK:                  0,
+    MediaType.COMIC:                 0,
+    MediaType.GAME:                  0,
+    MediaType.INTERACTIVE_FICTION:   0,
+    MediaType.SOUND_EFFECT:          0,
+    MediaType.PROCEDURAL_AMBIENT:    0,
+    MediaType.PLAYLIST:              QUANTUM_SKIP,
+}
+RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S
+
+# For Signals with no medium.
+SIGNAL_RUNTIME_TOLERANCE_S = 5.0
+
+
+def title_ratio(a: str, b: str) -> float:
+    return max(fuzzy_ratio(a, b), token_sort_ratio(a, b))
+
+
+def _text(value: Any) -> str:
+    return "" if value is None else str(value)
+
+
+def _enum_value(value: Any) -> str:
+    return value.value if value else ""
+
+
+def _language_key(value: Optional[str]) -> str:
+    """ISO 639-1 for a known code or name, and the lower-case text for all other
+    values (a regional tag such as "pt-BR")."""
+    try:
+        return normalise_language(value)
+    except ValueError:
+        return value.lower()
+
+
+def _country_key(value: Optional[str]) -> str:
+    """ISO 3166-1 alpha-2 for a known code or name, and the upper-case text for
+    all other values (a former country)."""
+    value = value or ""
+    key = unicodedata.normalize("NFC", value.strip().lower())
+    return COUNTRY_KEYS.get(key) or value.upper()
+
+
+def _runtime_key(runtime: Optional[float], media_type: MediaType) -> str:
+    quantum = RUNTIME_HASH_QUANTUM_S.get(media_type, 0)
+    if runtime is None or quantum == QUANTUM_SKIP:
+        return ""
+    if quantum == 0:
+        return f"{float(runtime):.3f}"
+    return str(int(round(float(runtime) / quantum) * quantum))
+
+
+def _runtime_agrees(a: float, b: float, media_type: MediaType) -> bool:
+    tolerance = RUNTIME_HASH_QUANTUM_S.get(media_type, 0)
+    # "not >": a NaN runtime is no conflict between two Works.
+    return tolerance == QUANTUM_SKIP or not abs(float(a) - float(b)) > tolerance
+
+
+def _signal_runtime_agrees(a: float, b: float, medium: Optional[MediaType]) -> bool:
+    tolerance = (RUNTIME_HASH_QUANTUM_S.get(medium, SIGNAL_RUNTIME_TOLERANCE_S)
+                 if medium else SIGNAL_RUNTIME_TOLERANCE_S)
+    return abs(float(a) - float(b)) <= tolerance
+
+
+def _same_ignoring_case(a: str, b: str) -> bool:
+    return a.lower() == b.lower()
+
+
+class Rule(NamedTuple):
+    key: Callable
+    agree: Callable
+
+
+FIELDS: Dict[str, Rule] = {
+    "title":                 Rule(normalize, lambda a, b: title_ratio(a, b) >= TITLE_MIN),
+    "title_signals":         Rule(normalize, lambda a, b: fuzzy_ratio(a, b) >= TITLE_MIN),
+    "artist":                Rule(normalize, lambda a, b: fuzzy_ratio(a, b) >= ARTIST_MIN),
+    "year":                  Rule(_text, lambda a, b: abs(int(a) - int(b)) <= YEAR_WINDOW),
+    "media_type":            Rule(_enum_value, operator.eq),
+    "content_form":          Rule(_enum_value, operator.eq),
+    "variant_kind":          Rule(_enum_value, operator.eq),
+    "country":               Rule(_country_key, lambda a, b: _country_key(a) == _country_key(b)),
+    "language":              Rule(_language_key, lambda a, b: _language_key(a) == _language_key(b)),
+    "runtime":               Rule(_runtime_key, _runtime_agrees),
+    "runtime_signals":       Rule(lambda v: "" if v is None else f"{round(v):d}", _signal_runtime_agrees),
+    "season":                Rule(_text, operator.eq),
+    "episode":               Rule(_text, operator.eq),
+    "series_title":          Rule(normalize, operator.eq),
+    "series_title_score":    Rule(normalize, lambda a, b: fuzzy_ratio(a, b) >= TITLE_MIN),
+    "edition":               Rule(normalize, operator.eq),
+    "edition_signals":       Rule(normalize, _same_ignoring_case),
+    "source_format":         Rule(normalize, operator.eq),
+    "source_format_signals": Rule(normalize, _same_ignoring_case),
+    "fanedit_subtype":       Rule(lambda v: (v or "").lower(), _same_ignoring_case),
+}
+
+
+def disagree(rule: str, a: Any, b: Any, *medium: Optional[MediaType]) -> bool:
+    """True when both values are set and ``FIELDS[rule]`` does not let them agree.
+    Absence is never a conflict (A2). The runtime rules also take the medium."""
+    if a is None or b is None or a == "" or b == "":
+        return False
+    return not FIELDS[rule].agree(a, b, *medium)
