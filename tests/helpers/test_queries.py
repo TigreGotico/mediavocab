@@ -1,8 +1,11 @@
+import pytest
+
 from mediavocab import (
     Credit, EntityKind, EntityRef, MediaType, RelationRole, Work,
 )
 from mediavocab.helpers import (
     primary_credit, director, author, performers, credits_with_role,
+    is_available,
 )
 
 
@@ -110,3 +113,20 @@ def test_episodes_of_with_pilot_episode_zero():
     eps = episodes_of(series, [series, ep1, pilot])
     assert eps[0].episode == 0
     assert eps[1].episode == 1
+
+
+@pytest.mark.parametrize("start, end, at, expected", [
+    ("2025-01", "2025-12", "2025-12-15", True),
+    ("2025-01", "2025-12", "2025-12-31T23:59:00Z", True),
+    ("2025-01", "2025-12", "2026-01-01", False),
+    ("2025", "2025", "2025-06-01", True),
+    ("2025", "2025", "2025-12-31", True),
+    ("2025", "2025", "2026-01-01", False),
+    (None, "2025-02", "2025-02-28", True),
+    (None, "2025-02", "2025-03-01", False),
+])
+def test_is_available_a_year_or_month_end_is_the_whole_period(start, end, at, expected):
+    from mediavocab import AvailabilityWindow, MediaType, Release, Work
+    release = Release(work=Work(title="A", media_type=MediaType.MOVIE),
+                      availability_windows=[AvailabilityWindow(start=start, end=end)])
+    assert is_available(release, at=at) is expected
