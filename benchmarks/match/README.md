@@ -12,8 +12,8 @@ The script measures the mediavocab that Python imports, and prints its path.
 
 | Line in `results.json` | Precision | Recall | F1 |
 | :--- | ---: | ---: | ---: |
-| `headline` | 0.927 | 0.772 | 0.843 |
-| `headline_without_one_side_lacks` | 0.807 | 0.539 | 0.646 |
+| `headline` | 0.927 | 0.785 | 0.850 |
+| `headline_without_one_side_lacks` | 0.807 | 0.559 | 0.660 |
 | `headline_without_hard` | 0.974 | 0.794 | 0.875 |
 | `headline_without_hard_or_one_side_lacks` | 0.923 | 0.571 | 0.706 |
 
@@ -155,7 +155,9 @@ source shows one film in two cuts.
 
 `volume_spelling` shows what a rule on volume numbers costs. It takes a Wikidata
 item of a series with an Open Library work id, where the two titles give one
-number in two forms, for example "Volume 1" and "Vol. 1". Most are manga volumes.
+number in two forms, for example "Volume 1" and "Vol. 1". It takes at most four
+books of one series, chosen by the seed. Most are manga volumes, and most
+differ only as "Volume N" and "Vol. N".
 The sources give fewer pairs than wanted for some kinds:
 
 - `name_inside_name`: 6 music pairs, from 18 answered searches, one for each of

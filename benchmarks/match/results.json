@@ -1,23 +1,23 @@
 {
  "mediavocab": "3.0.2a3",
  "headline": {
-  "positive": 953,
+  "positive": 937,
   "negative": 1142,
   "precision": 0.927,
-  "recall": 0.7723,
-  "f1": 0.8426,
-  "signal_hash_equal": 0.0283,
-  "match_key_equal": 0.8751,
+  "recall": 0.7855,
+  "f1": 0.8504,
+  "signal_hash_equal": 0.0288,
+  "match_key_equal": 0.8901,
   "match_key_collision": 0.4842
  },
  "headline_without_one_side_lacks": {
-  "positive": 449,
+  "positive": 433,
   "negative": 1142,
   "precision": 0.8067,
-  "recall": 0.539,
-  "f1": 0.6462,
-  "signal_hash_equal": 0.0601,
-  "match_key_equal": 0.735,
+  "recall": 0.5589,
+  "f1": 0.6603,
+  "signal_hash_equal": 0.0624,
+  "match_key_equal": 0.7621,
   "match_key_collision": 0.4842
  },
  "headline_without_hard": {
@@ -41,13 +41,13 @@
   "match_key_collision": 0.5276
  },
  "all_pairs": {
-  "positive": 1101,
+  "positive": 1085,
   "negative": 1142,
   "precision": 0.927,
-  "recall": 0.6694,
-  "f1": 0.7774,
-  "signal_hash_equal": 0.0245,
-  "match_key_equal": 0.7575,
+  "recall": 0.6793,
+  "f1": 0.784,
+  "signal_hash_equal": 0.0249,
+  "match_key_equal": 0.7687,
   "match_key_collision": 0.4842
  },
  "false_matches": {
@@ -168,13 +168,13 @@
    "match_key_collision": 0.1236
   },
   "book": {
-   "positive": 146,
+   "positive": 130,
    "negative": 217,
    "precision": 0.6807,
-   "recall": 0.5548,
-   "f1": 0.6113,
-   "signal_hash_equal": 0.0205,
-   "match_key_equal": 0.6849,
+   "recall": 0.6231,
+   "f1": 0.6506,
+   "signal_hash_equal": 0.0231,
+   "match_key_equal": 0.7692,
    "match_key_collision": 0.5899
   },
   "episode": {
@@ -230,13 +230,13 @@
    "match_key_collision": 0.1236
   },
   "book": {
-   "positive": 142,
+   "positive": 126,
    "negative": 217,
    "precision": 0.6696,
-   "recall": 0.5423,
-   "f1": 0.5992,
-   "signal_hash_equal": 0.0211,
-   "match_key_equal": 0.6761,
+   "recall": 0.6111,
+   "f1": 0.639,
+   "signal_hash_equal": 0.0238,
+   "match_key_equal": 0.7619,
    "match_key_collision": 0.5899
   },
   "episode": {
@@ -416,70 +416,70 @@
   },
   "positive/different_title": {
    "pairs": 148,
-   "share_of_side": 0.1344,
+   "share_of_side": 0.1364,
    "compare_signals_match": 0.0068,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "positive/one_side_lacks": {
    "pairs": 504,
-   "share_of_side": 0.4578,
+   "share_of_side": 0.4645,
    "compare_signals_match": 0.9802,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "positive/other_language": {
    "pairs": 80,
-   "share_of_side": 0.0727,
+   "share_of_side": 0.0737,
    "compare_signals_match": 0.7875,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.9
   },
   "positive/runtime_differs": {
    "pairs": 52,
-   "share_of_side": 0.0472,
+   "share_of_side": 0.0479,
    "compare_signals_match": 0.0769,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "positive/same_title": {
    "pairs": 158,
-   "share_of_side": 0.1435,
+   "share_of_side": 0.1456,
    "compare_signals_match": 0.8924,
    "signal_hash_equal": 0.1646,
    "match_key_equal": 1.0
   },
   "positive/subtitle_or_article": {
    "pairs": 32,
-   "share_of_side": 0.0291,
+   "share_of_side": 0.0295,
    "compare_signals_match": 0.2188,
    "signal_hash_equal": 0.0312,
    "match_key_equal": 0.2188
   },
   "positive/title_variant": {
    "pairs": 59,
-   "share_of_side": 0.0536,
+   "share_of_side": 0.0544,
    "compare_signals_match": 0.1356,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0339
   },
   "positive/volume_spelling": {
-   "pairs": 29,
-   "share_of_side": 0.0263,
-   "compare_signals_match": 0.069,
+   "pairs": 13,
+   "share_of_side": 0.012,
+   "compare_signals_match": 0.1538,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "positive/year_differs_more": {
    "pairs": 21,
-   "share_of_side": 0.0191,
+   "share_of_side": 0.0194,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "positive/year_off_by_one": {
    "pairs": 18,
-   "share_of_side": 0.0163,
+   "share_of_side": 0.0166,
    "compare_signals_match": 0.9444,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0

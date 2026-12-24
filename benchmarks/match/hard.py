@@ -119,7 +119,11 @@ def volume_spelling(f, pairs, data, cache):
             if found and found[1] == number and found[0] != written and len(row["authors"] or []) == 1:
                 local[row["olid"]] = row
     wd = kit.wikidata(f, "P648", sorted(local), "openlibrary_work", who="P50", language_prop="P407")
-    for olid in kit.take(set(local) & set(wd), 40, str):
+    series = {}
+    for olid in set(local) & set(wd):
+        series.setdefault(kit.fold(re.split(VOLUME, local[olid]["title"])[0]), []).append(olid)
+    # At most four books of one series, or two long series would be most of the kind.
+    for olid in sorted(o for ids in series.values() for o in kit.take(ids, 4, str)):
         row = local[olid]
         other = kit.record("openlibrary", olid, {"openlibrary_work": olid}, title=row["title"],
                            artist=row["authors"][0], medium="book",
