@@ -2248,6 +2248,16 @@ either, unless
 The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
 a name that is only a part of another name is another artist.
 
+`Signals.aka` holds the other titles of a work. In `compare_signals` the title
+agrees when any known title of one side agrees with any of the other, by the
+same rules. When the two main titles are two numbers of one title, no other
+title joins them. `signals_from(work)` fills `aka` from `Work.aka` and
+`Work.localized_titles`. No hash reads `aka`.
+
+`match_keys(record)` gives candidate keys for a `Work` or `Signals`: the medium
+and each known title, normalised, without a leading article. A shared key names
+a candidate, and `compare_signals` decides.
+
 The runtime tolerance of `compare` is a rule of the comparison. It is not the
 rounding of `work_hash`. Two films of 5400 s and 6000 s agree, and have two
 hashes.

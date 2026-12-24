@@ -9,8 +9,9 @@ constant (A7 — disagreeing identity is a *different record*, never a merge).
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -118,6 +119,21 @@ def compare(a: Work, b: Work) -> List[Conflict]:
         if disagree(rule, ours, theirs, *medium):
             conflicts.append(Conflict(field=field, ours=ours, theirs=theirs))
     return conflicts
+
+
+_LEADING_ARTICLE = re.compile(r"^(?:the|an?) (?=.)")
+
+
+def match_keys(record: Any) -> Set[str]:
+    """Candidate keys of a ``Work`` or ``Signals``: the medium and the normalised
+    title without its leading article, one for each known title. Records of one
+    work share a key when they share a title; ``compare_signals`` then decides."""
+    if isinstance(record, Work):
+        medium, titles = record.media_type, record._known_titles()
+    else:
+        medium, titles = record.medium, [record.title or "", *record.aka]
+    prefix = medium.value if medium else ""
+    return {f"{prefix}:{_LEADING_ARTICLE.sub('', text)}" for text in map(normalize, titles) if text}
 
 
 def score(query: Work, candidate: Work) -> float:

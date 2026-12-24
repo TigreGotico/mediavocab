@@ -8,7 +8,7 @@ from __future__ import annotations
 import operator
 import re
 import unicodedata
-from typing import Any, Callable, Dict, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from mediavocab.taxonomy import PIPELINE_SENTINELS, MediaType
 from mediavocab.text._iso_data import COUNTRY_KEYS
@@ -126,11 +126,16 @@ def one_sided_subtitle(a: str, b: str, medium: Optional[MediaType]) -> bool:
     subtitle: "Dune" and "Dune: Part One"."""
     if medium not in _SUBTITLE_MEDIA:
         return False
-    for short, long in ((a, b), (b, a)):
-        for mark in _SUBTITLE_MARK.finditer(long):
-            if normalize(long[:mark.start()]) == normalize(short) != normalize(long):
-                return True
-    return False
+    heads_a, heads_b = _heads(a), _heads(b)
+    return bool(heads_b and normalize(a) in heads_b or heads_a and normalize(b) in heads_a)
+
+
+def _heads(title: str) -> set:
+    """What stands before each subtitle mark of a title."""
+    heads = {normalize(title[:mark.start()]) for mark in _SUBTITLE_MARK.finditer(title)}
+    if heads:
+        heads.discard(normalize(title))
+    return heads
 
 
 def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
@@ -146,6 +151,71 @@ def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
     if (letter_a or letter_b) and rest_a != rest_b:
         return False
     return bool(number_a or number_b) and title_ratio(rest_a, rest_b) >= TITLE_MIN
+
+
+def _stem(title: str) -> str:
+    """The title without its sequel number or the year at its end."""
+    rest, number, _ = _sequel(title)
+    year = None if number else _YEAR_AT_END.fullmatch(rest)
+    return year[1] if year else rest
+
+
+def _characters(text: str, places: dict) -> int:
+    """One bit for each character of a text and its count so far, so two texts
+    share as many characters as their numbers share bits."""
+    out = 0
+    for char in set(text):
+        # 128 bits for one character: no title repeats one more often.
+        out |= ((1 << min(text.count(char), 128)) - 1) << places.setdefault(char, 128 * len(places))
+    return out
+
+
+def _may_reach(a: int, b: int) -> bool:
+    # title_ratio is never above twice the shared characters over both lengths.
+    return 2 * (a & b).bit_count() >= TITLE_MIN * (a.bit_count() + b.bit_count())
+
+
+class _Known(NamedTuple):
+    title: str
+    text: str             # normalize(title)
+    whole: int
+    rest: int             # without a sequel number
+    heads: set
+
+
+def _known(titles: List[str], medium: Optional[MediaType], places: dict) -> List[_Known]:
+    out = []
+    for title in titles:
+        text = normalize(title)
+        if text:
+            whole = _characters(text, places)
+            rest = _characters(_sequel(title)[0], places) if _MAY_NUMBER.search(text) else whole
+            heads = _heads(title) if medium in _SUBTITLE_MEDIA else set()
+            out.append(_Known(title, text, whole, rest, heads))
+    return out
+
+
+def any_title_agrees(ours: List[str], theirs: List[str], medium: Optional[MediaType],
+                     vouched: bool) -> bool:
+    """True when a known title of one side agrees with one of the other. The
+    first title of each list is the main one: when those two are two numbers of
+    one title, no other title joins them. With ``vouched`` (year and creator
+    agree) a subtitle on one side is no difference."""
+    a, b = ours[0], theirs[0]
+    if _other_number(a, b) and title_ratio(_stem(a), _stem(b)) >= TITLE_MIN:
+        return False
+    places: dict = {}
+    others = _known(theirs, medium, places)
+    for x in _known(ours, medium, places):
+        for y in others:
+            # The shared characters rule out most pairs before the costly ratio.
+            if ((_may_reach(x.whole, y.whole)
+                 or (x.rest, y.rest) != (x.whole, y.whole) and _may_reach(x.rest, y.rest))
+                    and _same_title(x.title, y.title, medium)):
+                return True
+            if vouched and (x.text in y.heads or y.text in x.heads):
+                return True
+    return False
 
 
 def _text(value: Any) -> str:

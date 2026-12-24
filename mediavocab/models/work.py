@@ -295,6 +295,10 @@ class Work(BaseModel):
             )
         return self
 
+    def _known_titles(self) -> List[str]:
+        """The title, then each other title: ``aka`` and ``localized_titles``."""
+        return [self.title, *self.aka, *(t.title for t in self.localized_titles)]
+
     @property
     def country(self) -> str:
         """The one non-empty country slot, or `""` (§6.3 country_slot).
@@ -364,6 +368,8 @@ class Work(BaseModel):
                 kwargs[dst] = v
         if signals.content_genres:
             kwargs["content_genres"] = list(signals.content_genres)
+        if signals.aka:
+            kwargs["aka"] = list(signals.aka)
         if signals.artist:
             # artist is a display-level hint; store it in structured signals_meta
             kwargs.setdefault("extra", {}).setdefault("signals_meta", {})["artist"] = signals.artist

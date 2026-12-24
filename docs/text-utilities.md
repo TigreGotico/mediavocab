@@ -75,6 +75,11 @@ is a conflict. `compare_signals` lets the two agree when both sides have the
 year and the artist, and these agree. `compare` reads no creator, so for it the
 pair always conflicts.
 
+`Signals.aka` holds other titles. `compare_signals` lets the title agree when
+any known title of one side agrees with any of the other. `compare` reads the
+main title only. `match_keys(record)` gives the candidate keys of a `Work` or
+`Signals`: the medium and each known title without a leading article.
+
 One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
 "feat.". "A & B" agrees with "A". A leading "The" does not count. A name that
 is only a part of another name is another artist: "Prince" is not "Prince
@@ -96,6 +101,7 @@ RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S   # not read; goes in the next majo
 
 compare(a, b) -> List[Conflict]   # only overlapping disagreements
 score(query, candidate) -> float  # [0, 1] match quality
+match_keys(record) -> set[str]    # candidate keys of a Work or Signals
 merge(*works) -> Work             # longest title, else first non-empty value; aka unioned
 work_hash(w) -> str               # stable SHA-256 over Work identity fields
 release_hash(r) -> str            # stable SHA-256 over Release identity fields
