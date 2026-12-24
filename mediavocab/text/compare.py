@@ -20,7 +20,7 @@ from mediavocab.models.work import Work, Release
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
-    TITLE_MIN, YEAR_WINDOW, disagree, title_score,
+    TITLE_MIN, YEAR_WINDOW, disagree, other_version, title_score,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -116,7 +116,8 @@ def compare(a: Work, b: Work) -> List[Conflict]:
         medium = (_shared_medium(a, b),) if rule in ("title", "year", "runtime") else ()
         if rule == "country" and any(c.field in _COUNTRY_SLOTS for c in conflicts):
             continue
-        if disagree(rule, ours, theirs, *medium):
+        if (disagree(rule, ours, theirs, *medium)
+                or field == "title" and other_version(a, b, medium[0])):
             conflicts.append(Conflict(field=field, ours=ours, theirs=theirs))
     return conflicts
 
@@ -183,6 +184,8 @@ def _factors(query: Work, candidate: Work) -> tuple:
     total): what `score` multiplies and adds."""
     titles = [candidate.title, *candidate.aka, *(lt.title for lt in candidate.localized_titles)]
     title = max((title_score(query.title, t) for t in titles if t), default=0.0)
+    if other_version(query, candidate, _shared_medium(query, candidate)):
+        title = 0.0
 
     year = _factor("year", query.year, candidate.year, _shared_medium(query, candidate))
     media_type = _factor("media_type", query.media_type, candidate.media_type)

@@ -2260,6 +2260,10 @@ a name that is only a part of another name is another artist. A title of a
 person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that
 names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
 
+For music, a "live" or "remix" mark in a trailing bracket or " - " tail of one
+title only is a title conflict, unless the `edition` of the other record says
+the same. No other title removes this conflict.
+
 `Signals.aka` holds the other titles of a work. In `compare_signals` the title
 agrees when any known title of one side agrees with any of the other, by the
 same rules. When the two main titles are two numbers of one title, no other

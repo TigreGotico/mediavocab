@@ -9,8 +9,10 @@ import operator
 import re
 import unicodedata
 from difflib import SequenceMatcher
+from functools import lru_cache
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
+from mediavocab.locale import voc_all
 from mediavocab.taxonomy import PIPELINE_SENTINELS, MediaType
 from mediavocab.text._iso_data import COUNTRY_KEYS
 from mediavocab.text.normalize import (
@@ -215,6 +217,53 @@ def _heads(title: str) -> set:
     if heads:
         heads.discard(normalize(title))
     return heads
+
+
+_TAIL = re.compile(r"\s*(?:[(\[]([^()\[\]]*)[)\]]|\s[-\u2013\u2014]\s([^()\[\]]*?))\s*$")
+
+
+def _alternation(name: str) -> str:
+    return "|".join(map(re.escape, sorted(voc_all(name), key=len, reverse=True)))
+
+
+@lru_cache(maxsize=None)
+def _version_patterns() -> Tuple[Tuple[re.Pattern, re.Pattern], ...]:
+    """(the mark in a bracket or tail, the word in an edition) for live and remix."""
+    live, start = _alternation("version_live"), _alternation("version_live_start")
+    remix = _alternation("version_remix")
+    patterns = (
+        # A year or a place after "live" at the start; "live" alone or at the end.
+        (rf"^(?:{start})\s+\S|^(?:{live})(?:$|\s+\d)|\b(?:{live})$", live),
+        (rf"^(?:{remix})\b|\b(?:{remix})$", remix))
+    return tuple((re.compile(mark, re.IGNORECASE), re.compile(rf"\b(?:{word})\b", re.IGNORECASE))
+                 for mark, word in patterns)
+
+
+def _tails(title: str) -> List[str]:
+    """The brackets and " - " tails at the end of a title, the last one first."""
+    tails = []
+    # The expression is costly, so ask first whether the title can have a tail.
+    if title.rstrip()[-1:] not in (")", "]") and not ("-" in title or "–" in title or "—" in title):
+        return tails
+    while found := _TAIL.search(title):
+        tails.append((found[1] if found[1] is not None else found[2]).strip())
+        title = title[:found.start()]
+    return tails
+
+
+def other_version(a: Any, b: Any, medium: Optional[MediaType]) -> bool:
+    """True when the title of one piece of music is marked as live or as a remix
+    and the other record says so neither in its title nor in its edition."""
+    if medium is not MediaType.MUSIC or not a.title or not b.title:
+        return False
+    tails_a, tails_b = _tails(a.title), _tails(b.title)
+    if not (tails_a or tails_b):
+        return False
+    for mark, word in _version_patterns():
+        in_a, in_b = any(map(mark.search, tails_a)), any(map(mark.search, tails_b))
+        if in_a != in_b and not word.search((b if in_a else a).edition or ""):
+            return True
+    return False
 
 
 def _reaches(a: str, b: str) -> bool:

@@ -3,9 +3,9 @@
  "headline": {
   "positive": 924,
   "negative": 868,
-  "precision": 0.9792,
-  "recall": 0.868,
-  "f1": 0.9203,
+  "precision": 0.9877,
+  "recall": 0.8669,
+  "f1": 0.9233,
   "signal_hash_equal": 0.0292,
   "match_key_equal": 0.9026,
   "match_key_collision": 0.5276
@@ -13,9 +13,9 @@
  "headline_without_one_side_lacks": {
   "positive": 420,
   "negative": 868,
-  "precision": 0.9477,
-  "recall": 0.7333,
-  "f1": 0.8268,
+  "precision": 0.9685,
+  "recall": 0.731,
+  "f1": 0.8331,
   "signal_hash_equal": 0.0643,
   "match_key_equal": 0.7857,
   "match_key_collision": 0.5276
@@ -23,9 +23,9 @@
  "all_pairs": {
   "positive": 1072,
   "negative": 868,
-  "precision": 0.9793,
-  "recall": 0.7491,
-  "f1": 0.8488,
+  "precision": 0.9877,
+  "recall": 0.7481,
+  "f1": 0.8514,
   "signal_hash_equal": 0.0252,
   "match_key_equal": 0.778,
   "match_key_collision": 0.5276
@@ -74,9 +74,9 @@
   "music": {
    "positive": 110,
    "negative": 165,
-   "precision": 0.8571,
-   "recall": 0.7636,
-   "f1": 0.8077,
+   "precision": 0.9222,
+   "recall": 0.7545,
+   "f1": 0.83,
    "signal_hash_equal": 0.1091,
    "match_key_equal": 0.9273,
    "match_key_collision": 0.6727
@@ -136,9 +136,9 @@
   "music": {
    "positive": 76,
    "negative": 165,
-   "precision": 0.7971,
-   "recall": 0.7237,
-   "f1": 0.7586,
+   "precision": 0.8852,
+   "recall": 0.7105,
+   "f1": 0.7883,
    "signal_hash_equal": 0.1579,
    "match_key_equal": 0.8947,
    "match_key_collision": 0.6727
@@ -165,7 +165,7 @@
   "negative/edition_or_namesake": {
    "pairs": 60,
    "share_of_side": 0.0691,
-   "compare_signals_match": 0.2333,
+   "compare_signals_match": 0.1167,
    "signal_hash_equal": 0.0833,
    "match_key_equal": 0.4167
   },
@@ -284,7 +284,7 @@
   "positive/subtitle_or_article": {
    "pairs": 32,
    "share_of_side": 0.0299,
-   "compare_signals_match": 0.4062,
+   "compare_signals_match": 0.375,
    "signal_hash_equal": 0.0312,
    "match_key_equal": 0.2188
   },

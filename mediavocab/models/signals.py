@@ -58,7 +58,7 @@ from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
     FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, any_title_agrees, best_title_score,
     disagree,
-    one_sided_subtitle, title_score,
+    one_sided_subtitle, other_version, title_score,
 )
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
@@ -237,8 +237,10 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     for field, rule in _COMPARED:
         a, b = getattr(ours, field), getattr(theirs, field)
         medium = (_shared_medium(ours, theirs),) if field in ("title", "year", "runtime") else ()
-        if disagree(rule, a, b, *medium):
-            if field == "title" and _same_work_title(ours, theirs):
+        # Before the title rule: normalize drops the brackets that hold a mark.
+        version = field == "title" and other_version(ours, theirs, medium[0])
+        if version or disagree(rule, a, b, *medium):
+            if not version and field == "title" and _same_work_title(ours, theirs):
                 continue
             if isinstance(a, Enum):
                 a, b = a.value, b.value
@@ -317,7 +319,9 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     """
     score = 1.0
     if local.title and candidate.title:
-        if local.aka or candidate.aka:
+        if other_version(local, candidate, _shared_medium(local, candidate)):
+            score = 0.0
+        elif local.aka or candidate.aka:
             score *= best_title_score([local.title, *local.aka], [candidate.title, *candidate.aka])
         else:
             score *= title_score(local.title, candidate.title)
