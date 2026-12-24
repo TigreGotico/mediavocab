@@ -37,9 +37,9 @@ _EPISODE_END = "\x01"
 # Most marks are also words of names ("HD Remix", "Dub Side of the Moon"). Such
 # a mark counts only in a bracket, at the end, before a separator or before
 # another mark that counts.
-_SEPARATOR_RE = re.compile(r"[-–—:|,;/()\[\]{}\x00\x01]|\.(?!\S)")
+_SEPARATOR_RE = re.compile(r"[-–—:|,;/()\[\]{}【】\x00\x01]|\.(?!\S)")
 _SPACE_RE = re.compile(r"\s*")
-_BRACKET_RE = re.compile(r"\([^()]*\)|\[[^\[\]]*\]")
+_BRACKET_RE = re.compile(r"\([^()]*\)|\[[^\[\]]*\]|【[^【】]*】")
 
 _YEAR_RE = re.compile(r"[\(\[\{]\s*(\d{4})\s*[\)\]\}]")
 # "(Deep Throat, EUA, 1972)": original title, country, year.
@@ -59,7 +59,7 @@ _AKA_PARENS_RE = re.compile(r"\(([^()]{3,60})\)")
 # "Name: The <cut>": the colon or dash and the article belong to the cut.
 _BEFORE_CUT = r"\s*[:\-–—]\s*(?:the\s+)?"
 # A final dash is part of the name when no space precedes it: "咲-Saki-".
-_CLEANUP_RE = re.compile(r"(?:[\s,;:\[\(\{]|(?<=\s)[-–—])+$")
+_CLEANUP_RE = re.compile(r"(?:[\s,;:\[\(\{【]|(?<=\s)[-–—])+$")
 _LEADING_RE = re.compile(r"^[\s,;:\]\)\}\-–—]+")
 _OTHER_SCRIPT_RE = re.compile(r"[\u0600-\u06ff\u3040-\u30ff\u3400-\u9fff]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
@@ -266,7 +266,7 @@ def _find_marks(text: str, lang: Optional[str]) -> List[_Mark]:
 
 
 def _clean(text: str) -> str:
-    text = re.sub(r"\[\s*\]|\(\s*\)|\{\s*\}", "", text)
+    text = re.sub(r"\[\s*\]|\(\s*\)|\{\s*\}|【\s*】", "", text)
     text = _CLEANUP_RE.sub("", _LEADING_RE.sub("", text))
     return re.sub(r"\s{2,}", " ", text).strip()
 

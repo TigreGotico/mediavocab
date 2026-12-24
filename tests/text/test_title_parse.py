@@ -366,6 +366,21 @@ def test_nothing_of_a_mark_stays_behind(raw):
     assert parse_title(raw).title == "Some Name"
 
 
+@pytest.mark.parametrize("raw,title", [
+    ("Transformers - The Movie HD", "Transformers - The Movie"),
+    ("Playmobil - The Movie (Trailer HD)", "Playmobil - The Movie"),
+    ("Hannah Montana - O Filme Dublado", "Hannah Montana - O Filme"),
+    ("Sex and the City - O Filme (PT-BR)", "Sex and the City - O Filme"),
+])
+def test_the_movie_is_part_of_the_name(raw, title):
+    assert parse_title(raw).title == title
+
+
+def test_a_mark_before_a_japanese_bracket():
+    r = parse_title("Thor: Amor e Trovão Filme Completo Dublado 【em PORTUGUÊS】")
+    assert (r.title, r.language_hint) == ("Thor: Amor e Trovão", "dubbed")
+
+
 @pytest.mark.parametrize("raw, lang", [
     ("Some Name Dubbet", None),
     ("Some Name Dublado", "da-dk"),
