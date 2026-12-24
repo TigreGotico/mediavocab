@@ -38,8 +38,8 @@ and a licence.
   the right answer is "unknown", and each guess is an error.
 - `form_said` is true when the name itself says the content form.
 
-A release file name says its medium with a season and episode mark or with the
-word "movie". A picture size or a disc source alone does not separate a film
+A release file name says its medium with a season and episode mark, or with the
+word "movie" or "miniseries". A picture size or a disc source alone does not separate a film
 from a series. "feat." marks music.
 
 | Source | Names | Licence or terms |
@@ -63,32 +63,31 @@ their medium, so a classifier that always answers "unknown" scores 0.63.
 
 | Classifier | Right | Precision | Recall | Unknown |
 | :--- | ---: | ---: | ---: | ---: |
-| `classify_video` | 0.17 | 0.17 | 0.46 | 0.00 |
-| `classify_video`, confidence 0.65 or more | 0.78 | 0.98 | 0.42 | 0.84 |
+| `classify_video` | 0.81 | 0.98 | 0.51 | 0.81 |
 | `ovos-media-classifier` 0.2.10a1 | 0.81 | 0.91 | 0.56 | 0.77 |
 
-`classify_video` always gives a media type, or none for a trailer. Its default is
-`episodic_series` with confidence 0.3. The second row drops the answers below
-0.65, which is what metadatarr does.
+`classify_video` gives no media type and a confidence of 0.0 when a name holds
+no evidence. On these names, each media type that it gives has a confidence of
+0.65 or more, so the threshold of metadatarr removes no answer.
 
-| Class (precision / recall) | `classify_video`, 0.65 | `ovos-media-classifier` |
+| Class (precision / recall) | `classify_video` | `ovos-media-classifier` |
 | :--- | :--- | :--- |
 | movie (one name says it) | no answer / 0.00 | 0.50 / 1.00 |
-| series | 1.00 / 0.80 | 0.50 / 0.04 |
+| series | 1.00 / 0.96 | 0.50 / 0.04 |
 | music | 1.00 / 0.59 | 0.91 / 0.59 |
-| radio (see Limits) | no answer / 0.00 | 0.91 / 0.87 |
+| radio (see Limits) | 1.00 / 0.30 | 0.91 / 0.87 |
 | podcast | 0.92 / 0.80 | 1.00 / 1.00 |
 | TV channel (see Limits) | no answer / 0.00 | 1.00 / 0.70 |
 | audiobook | 1.00 / 1.00 | no answer / 0.00 |
 | game | no answer / 0.00 | 1.00 / 0.50 |
 | trailer | 1.00 / 1.00 | 1.00 / 1.00 |
-| clip | no answer / 0.00 | 1.00 / 0.39 |
+| clip | 1.00 / 0.82 | 1.00 / 0.39 |
 
 `results.json` has all the numbers, by class and by language, and ten mistakes of
 each classifier.
 
-On one laptop, `classify_video` takes 0.05 ms for a name and
-`ovos-media-classifier` takes 11 ms. The import takes 0.27 s and 0.41 s.
+On one laptop, `classify_video` takes 0.08 ms for a name and
+`ovos-media-classifier` takes 11 ms. The import takes 0.26 s and 0.31 s.
 `ovos-media-classifier` and its dependencies add 18 MB to an environment that
 has mediavocab.
 
@@ -100,13 +99,13 @@ has mediavocab.
   recall of 1.00 for audiobooks means that the classifier knows that phrase, not
   the class. The recall of 0.59 for music is one of the two phrases.
 - Only one film name says that it is a film.
-- `classify_video` reads its radio and television rules only with `is_live=True`,
-  which the script does not pass. Its zeros for radio and television come from
-  this. The flag gives a part of the label away, so the tables have no run with
-  it.
-  With it, the answer is `radio` for 21 of the 23 radio names that say it, and
-  `tv` for 23 of the 23 television names that say it. It is also `tv`, with
-  confidence 0.70, for all 34 radio and television names that do not say it.
+- Without `is_live=True`, `classify_video` reads a station only from a
+  frequency, or from "Rádio" with a station word, and it reads no television
+  channel. The script does not pass the flag, because the flag gives a part of
+  the label away. With it, the answer is `radio` for the 23 radio names that say
+  it, and `tv` for the 23 television names that say it, 22 of them with
+  confidence 0.70. It is `tv` with confidence 0.50 for all 34 radio and
+  television names that do not say it.
 - The two flags are set by hand from the name alone, and checked against a word
   pattern. They are a judgement.
 - The names test a video title, not a spoken command. The scores say nothing
