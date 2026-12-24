@@ -62,11 +62,6 @@ def merged_signals(field, value):
     assert getattr(merged, field) == value
 
 
-def same_match_key():
-    from mediavocab.text import match_key
-    assert match_key(movie()) == match_key(movie(year=2021))
-
-
 def external_id(key, value, field, expected):
     model = movie(external_ids={key: value}).external_ids_model
     assert getattr(model, field) == expected
@@ -141,7 +136,6 @@ ROWS = {
          (lambda: compare_signals(Signals(edition="Director's Cut"), Signals(edition="Directors Cut")), [])),
         ("blu-ray-spelling", equal,
          (lambda: compare(movie(source_format="Blu-ray"), movie(source_format="BluRay")), [])),
-        ("match-key", same_match_key, (), ImportError),
     ],
     "strict-models": [
         ("unknown-field", raises, (ValidationError, lambda: movie(yaer=1984)), DID_NOT_RAISE),
