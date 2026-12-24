@@ -39,9 +39,9 @@ def test_runtime_agrees_by_medium(medium, a, b, agrees):
         assert (_signals("runtime", first, second, medium) == []) is agrees
 
 
-@pytest.mark.parametrize("b,agrees", [(6000, True), (6100, False)])
-def test_a_runtime_without_a_medium_is_read_as_a_film(b, agrees):
-    assert (compare_signals(Signals(runtime=5400), Signals(runtime=b)) == []) is agrees
+def test_a_runtime_without_a_medium_on_either_side_keeps_five_seconds():
+    assert _signals("runtime", 275.0, 280.0, None) == []
+    assert _signals("runtime", 275.0, 290.0, None) == ["runtime"]
 
 
 # --- sequel numbers -----------------------------------------------------------
@@ -156,7 +156,7 @@ def test_values_that_now_agree_keep_their_hashes():
     x = Work(title="Heat", media_type=MediaType.MOVIE, runtime=5400.0)
     y = x.model_copy(update={"runtime": 6000.0})
     assert compare(x, y) == [] and work_hash(x) != work_hash(y)
-    a, b = Signals(title="Heat", runtime=5400.0), Signals(title="Heat", runtime=6000.0)
+    a, b = (Signals(title="Heat", medium=MediaType.MOVIE, runtime=r) for r in (5400.0, 6000.0))
     assert compare_signals(a, b) == [] and signal_hash(a) != signal_hash(b)
 
 
