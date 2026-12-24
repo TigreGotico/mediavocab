@@ -178,3 +178,146 @@ def test_pipe_splitter():
     """Anything after a pipe is treated as a secondary title and dropped."""
     r = parse_title("Main Title | Subtitle Junk")
     assert "Subtitle Junk" not in r.title
+
+
+# ---------------------------------------------------------------------------
+# Numbers that belong to the name
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", [
+    "Blade Runner 2049",                # a year in the future
+    "2001 A Space Odyssey",             # a number that starts the name
+    "1917",                             # a number that is the name
+    "The Godfather Part 2",
+    "Harry Potter and the Deathly Hallows – Part 2",
+    "Lou Bega Mambo No. 5",
+    "咲-Saki-",
+])
+def test_number_or_mark_of_the_name_stays(name):
+    r = parse_title(name)
+    assert (r.title, r.year, r.episode) == (name, None, None)
+
+
+@pytest.mark.parametrize("raw, title, year", [
+    ("The Third Man. 1949. Dubbed", "The Third Man", 1949),
+    ("Metropolis ( 1927) Official Trailer", "Metropolis", 1927),
+    ("Metrópolis (Metropolis, Alemanha, 1927)", "Metrópolis", 1927),
+])
+def test_year_forms(raw, title, year):
+    r = parse_title(raw)
+    assert (r.title, r.year) == (title, year)
+
+
+# ---------------------------------------------------------------------------
+# Language marks
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("raw, title, hint", [
+    ("Cidade de Deus Dublado 720p", "Cidade de Deus", "dubbed"),
+    ("Cidade de Deus - LEGENDADO PT-BR", "Cidade de Deus", "subbed"),
+    ("Cidade de Deus Dublado e Legendado", "Cidade de Deus", "multi"),
+    ("Cidade de Deus [Dual Audio]", "Cidade de Deus", "multi"),
+    ("Cidade de Deus (PT-PT)", "Cidade de Deus", "pt"),
+    ("Cidade de Deus Korean Dubbing", "Cidade de Deus Korean", "dubbed"),
+])
+def test_language_marks(raw, title, hint):
+    r = parse_title(raw)
+    assert (r.title, r.language_hint, r.aka) == (title, hint, [])
+
+
+def test_a_disc_image_mark_is_not_a_language():
+    r = parse_title("Cidade de Deus [ISO]")
+    assert (r.title, r.language_hint) == ("Cidade de Deus", None)
+
+
+# ---------------------------------------------------------------------------
+# Upload marks and brackets
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("raw, title", [
+    ("Artist - Song (Official Music Video)", "Artist - Song"),
+    ("Artist Song ( Official Video) 1080p", "Artist Song"),
+    ("Artist - Song Official Video (Explicit)", "Artist - Song"),
+    ("Some Film Official Trailer( 480p)", "Some Film"),
+    ("Some Film 4K Official Trailer - x265", "Some Film"),
+    ("Some Show - Single Episodes", "Some Show"),
+    ("Some Show 57 episodes", "Some Show"),
+    ("Some Film FILME COMPLETO 480p", "Some Film"),
+])
+def test_upload_marks_leave_the_title(raw, title):
+    r = parse_title(raw)
+    assert (r.title, r.aka) == (title, [])
+
+
+@pytest.mark.parametrize("name", [
+    "Artist - Song (From The Film)",
+    "Artist - Song (feat. Someone)",
+])
+def test_bracket_that_describes_the_name_stays(name):
+    r = parse_title(f"{name} [Official Music Video]")
+    assert (r.title, r.aka) == (name, [])
+
+
+@pytest.mark.parametrize("raw, field, value", [
+    ("Some Film Blu Ray 1080p", "source_format", "Blu-ray"),
+    ("Some Film DVDRip", "source_format", "DVD"),
+    ("Some Film WEB-DL", "source_format", "WEB"),
+    ("Some Show HDTV", "source_format", "HDTV"),
+    ("Some Film (VHS)", "source_format", "VHS"),
+    ("Some Film (IMAX Open-Matte)", "edition", "IMAX Open-Matte"),
+])
+def test_source_and_edition_marks(raw, field, value):
+    r = parse_title(raw)
+    assert getattr(r, field) == value
+    assert r.title in ("Some Film", "Some Show")
+
+
+# ---------------------------------------------------------------------------
+# Season and episode marks
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("raw, title, season, episode", [
+    ("Some Show Episode 13: The Return", "Some Show", None, 13),
+    ("Some Show. Episode 2 - The Return", "Some Show", None, 2),
+    ("Some Show Episode 204 (A Film)", "Some Show", None, 204),
+    ("Some Show #128 - The Return", "Some Show", None, 128),
+    ("Some Show S02E03 The Return", "Some Show", 2, 3),
+    ("Some Show 1ª Temporada Completa", "Some Show", 1, None),
+    ("Some Show series 4", "Some Show", 4, None),
+])
+def test_the_name_ends_at_a_season_or_episode_mark(raw, title, season, episode):
+    r = parse_title(raw)
+    assert (r.title, r.season, r.episode, r.aka) == (title, season, episode, [])
+
+
+# ---------------------------------------------------------------------------
+# Names in two scripts
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("raw, title, aka", [
+    ("となりのトトロ My Neighbor Totoro", "となりのトトロ", ["My Neighbor Totoro"]),
+    ("Totoro (Tonari no Totoro となりのトトロ)", "Totoro", ["Tonari no Totoro", "となりのトトロ"]),
+    ("機動戦士ガンダム THE ORIGIN", "機動戦士ガンダム THE ORIGIN", []),
+])
+def test_names_in_two_scripts(raw, title, aka):
+    r = parse_title(raw)
+    assert (r.title, r.aka) == (title, aka)
+
+
+# ---------------------------------------------------------------------------
+# A cut after a colon or a dash
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("raw, edition", [
+    ("Some Film: The Director's Cut", "Director's Cut"),
+    ("Some Film - The Extended Edition", "Extended Edition"),
+    ("Some Film - The Final Cut", "Final Cut"),
+])
+def test_the_article_leaves_with_the_cut(raw, edition):
+    r = parse_title(raw)
+    assert (r.title, r.edition) == ("Some Film", edition)
+
+
+def test_final_cut_alone_is_a_name():
+    r = parse_title("The Final Cut")
+    assert (r.title, r.edition) == ("The Final Cut", None)
