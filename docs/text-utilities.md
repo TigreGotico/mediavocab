@@ -91,6 +91,13 @@ like `"Blade Runner (1982) [Director's Cut] [4K UHD]"`. The
 `lang` parameter selects the locale vocabulary: see
 `mediavocab.locale` and `docs/patterns/...` for available languages.
 
+The input is a title as a person writes it: a search result, a page or an
+upload name. Names of files belong to [guessit](https://github.com/guessit-io/guessit),
+for example `guessit.guessit("Show.Name.S01E02.720p.WEB-DL.x264-GRP.mkv")`.
+
+The title ends at the first upload mark: a language, a picture size, a codec,
+a season or an episode. The words of these marks are in `mediavocab/locale`.
+
 ## `mediavocab.text.classify`
 
 ```python
