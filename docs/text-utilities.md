@@ -79,12 +79,14 @@ Two titles that are equal apart from a different year at the end, such as
 
 For a book or music, a title with a subtitle on one side only, such as "Dune"
 and "Dune: Part One",
-is a conflict. `compare_signals` lets the two agree when both sides have the
-year and the artist, and these agree. `compare` reads no creator, so for it the
-pair always conflicts.
+is a conflict. A tail that names a release or a binding ("A Novel", "EP",
+"Single", "TB", "Remastered") is no subtitle. `compare_signals` lets the two
+agree when both sides have the year and the artist, and these agree. `compare`
+reads no creator, so for it the pair always conflicts.
 
 One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
-"feat.". "A & B" agrees with "A". A leading "The" does not count. A name that
+"feat.". "A & B" agrees with "A". A leading "The", "Dr", "Sir" and such, and a
+trailing "CBE", "OBE" or "MBE", do not count. A name that
 is only a part of another name is another artist: "Prince" is not "Prince
 Royce".
 

@@ -156,6 +156,9 @@ def title_score(a: str, b: str) -> float:
 
 
 _SUBTITLE_MARK = re.compile(r":\s| [-\u2013\u2014]\s")
+# What follows a mark and names no other work: a kind of release or of binding.
+_FORMAT_TAIL = re.compile(
+    r"a novel|a memoir|ep|single|tb|(?:(?:19|20)\d\d )?remaster(?:ed)?(?: (?:19|20)\d\d)?")
 
 
 # For a film or a series a subtitle more often names another work, and the
@@ -170,7 +173,8 @@ def one_sided_subtitle(a: str, b: str, medium: Optional[MediaType]) -> bool:
         return False
     for short, long in ((a, b), (b, a)):
         for mark in _SUBTITLE_MARK.finditer(long):
-            if normalize(long[:mark.start()]) == normalize(short) != normalize(long):
+            if (normalize(long[:mark.start()]) == normalize(short) != normalize(long)
+                    and not _FORMAT_TAIL.fullmatch(normalize(long[mark.end():]))):
                 return True
     return False
 
@@ -254,8 +258,16 @@ def _runtime_agrees(a: float, b: float, medium: Optional[MediaType]) -> bool:
 _BETWEEN_NAMES = re.compile(r"[,;&+]|\b(?:and|feat|featuring|ft)\b\.?", re.IGNORECASE)
 
 
+# A title of a person, or letters after the name, as normalize() writes them.
+_HONORIFICS = re.compile(r"^(?:(?:the|dr|prof|sir|dame) )+|(?: (?:cbe|obe|mbe))+$")
+
+
+def _person(artist: str) -> str:
+    return _HONORIFICS.sub("", normalize(artist))
+
+
 def _names(artist: str) -> set:
-    return {name.removeprefix("the ") for name in map(normalize, _BETWEEN_NAMES.split(artist)) if name}
+    return {name for name in map(_person, _BETWEEN_NAMES.split(artist)) if name}
 
 
 def _same_artist(a: str, b: str) -> bool:
@@ -264,7 +276,7 @@ def _same_artist(a: str, b: str) -> bool:
     names_a, names_b = _names(a), _names(b)
     if names_a and names_b and (names_a <= names_b or names_b <= names_a):
         return True
-    whole_a, whole_b = normalize(a), normalize(b)
+    whole_a, whole_b = _person(a), _person(b)
     if whole_a != whole_b and (f" {whole_a} " in f" {whole_b} " or f" {whole_b} " in f" {whole_a} "):
         return False
     return fuzzy_ratio(a, b) >= ARTIST_MIN

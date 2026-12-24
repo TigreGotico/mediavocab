@@ -2251,7 +2251,9 @@ For a book or music, a title with a subtitle on one side only does not agree
 either, unless
 `compare_signals` has the year and the artist on both sides and these agree.
 The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
-a name that is only a part of another name is another artist.
+a name that is only a part of another name is another artist. A title of a
+person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that
+names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
 
 The runtime tolerance of `compare` is a rule of the comparison. It is not the
 rounding of `work_hash`. Two films of 5400 s and 6000 s agree, and have two
