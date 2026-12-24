@@ -153,6 +153,23 @@ assert provider_matches(LocalIndex(), Signals(medium=MediaType.MUSIC))
   comparing in your provider.** The consolidator handles runtime
   tolerance. Your `lookup` just emits a number.
 
+## The name of your service in a request
+
+A request can name the service: "queen on spotify". `service_queries` gives
+the texts to compare with a result, best first. Give it the title, the bare
+name of the service and the phrases with a preposition in the language of the
+request. The function reads no word files, so your provider keeps them and
+selects the language.
+
+```python
+from mediavocab.text import service_queries
+
+phrases = ["on spotify", "at spotify"]
+assert service_queries("queen on spotify", "spotify", phrases) == ["queen"]
+assert service_queries("spotify sessions", "spotify", phrases) == ["spotify sessions", "sessions"]
+assert service_queries("spotify", "spotify", phrases) == []
+```
+
 ## Testing
 
 See `tests/models/test_protocols.py` for the canonical three-axis-gate
