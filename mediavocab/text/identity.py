@@ -93,13 +93,9 @@ _COUNTED = frozenset(
 # An ASCII title with no digit, no free Roman letter and no number word at its
 # end has no number that matters. These checks cost far less than normalize().
 _MAY_NUMBER = re.compile(r"[0-9]|(?<![a-z])[ivxc]+(?![a-z])", re.IGNORECASE)
-# Without the words for one: no number is the same as 1.
-_LATER_WORDS = frozenset(word for word, number in _NUMBER_WORDS.items() if number > 1)
-
-
 def _ends_in_word(title: str) -> bool:
     end = title.rstrip(" .,:;!?)]'\"")
-    return end[max(end.rfind(" "), end.rfind("-")) + 1:].lower() in _LATER_WORDS
+    return end[max(end.rfind(" "), end.rfind("-")) + 1:].lower() in _NUMBER_WORDS
 
 
 def _may_number(a: str, b: str) -> bool:
@@ -135,8 +131,8 @@ def _sequels(a: str, b: str, na: str, nb: str) -> Optional[tuple]:
 
 def _other_number(x: tuple, y: tuple) -> bool:
     """True when two titles end in different sequel numbers, or are equal apart
-    from the year at their end. No sequel number is the same as 1. A number on
-    one side only differs when the other title is the rest of the numbered one."""
+    from the year at their end. A number on one side only differs when it is not
+    1 and the other title is the rest of the numbered one."""
     (rest_a, number_a, _), (rest_b, number_b, _) = x, y
     if number_a and number_b:
         return number_a != number_b
@@ -198,12 +194,16 @@ def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
     # "Area 51" is "Area51": equal without spaces and signs.
     if na.replace(" ", "") == nb.replace(" ", ""):
         return True
-    # "Taxi" is "Taxi 1", and "Rocky II" is "Rocky 2".
+    # "Rocky II" is "Rocky 2".
     if not pair:
         return False
     (rest_a, number_a, _), (rest_b, number_b, _) = pair
-    return (bool(number_a or number_b) and (number_a or 1) == (number_b or 1)
-            and _reaches(rest_a, rest_b))
+    if number_a and number_b:
+        return number_a == number_b and _reaches(rest_a, rest_b)
+    # "Dune: Part One" is "Dune": no number is 1 only after a word such as "part".
+    numbered, other = (rest_a, rest_b) if number_a else (rest_b, rest_a)
+    before, _, word = numbered.rpartition(" ")
+    return (number_a or number_b) == 1 and word in _COUNTED and _reaches(before, other)
 
 
 def _text(value: Any) -> str:

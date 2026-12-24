@@ -68,6 +68,7 @@ def test_another_sequel_number_is_another_title(a, b):
     ("The Terminator", "The Terminator 1"),
     ("The Terminator I", "The Terminator"),
     ("The Terminator I", "The Terminator 1"),
+    ("Final Fantasy", "Final Fantasy I"),
     ("Casablanca", "Casablanca (1942)"),
     ("Agent of the Secret Service 007", "Agent of the Secret Service"),
     ("Henry V", "Henry 5"),
@@ -77,6 +78,20 @@ def test_another_sequel_number_is_another_title(a, b):
 def test_these_numbers_are_no_sequel_conflict(a, b):
     assert _works("title", a, b) == []
     assert _signals("title", a, b) == []
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Dune", "Dune: Part One"), ("Dune", "Dune, Vol. 1"),
+])
+def test_number_one_after_a_part_word_is_no_number(a, b):
+    assert _works("title", a, b) == []
+    assert _signals("title", a, b) == []
+
+
+@pytest.mark.parametrize("a,b", [("Taxi", "Taxi 1"), ("Formula", "Formula 1"), ("Interlude", "Interlude 1")])
+def test_a_bare_one_is_left_to_the_title_ratio(a, b):
+    assert _works("title", a, b) == ["title"]
+    assert _signals("title", a, b) == ["title"]
 
 
 # --- title, edition, source format, series title -----------------------------
