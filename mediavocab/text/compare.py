@@ -160,8 +160,11 @@ def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
     media_type = _factor("media_type", query.media_type, candidate.media_type)
     content_form = _factor("content_form", query.content_form, candidate.content_form)
     runtime = _factor("runtime", query.runtime, candidate.runtime, _shared_medium(query, candidate))
-    country = min(_factor("country", getattr(query, slot), getattr(candidate, slot))
-                  for slot in _COUNTRY_SLOTS)
+    country = 1.0
+    for slot in _COUNTRY_SLOTS:
+        ours, theirs = getattr(query, slot), getattr(candidate, slot)
+        if ours and theirs:  # a Work fills one slot, so one pass at most gets here
+            country = _factor("country", ours, theirs)
     language = _factor("language", query.language, candidate.language)
     series = 1.0
     if query.media_type in _EPISODIC_MEDIA or candidate.media_type in _EPISODIC_MEDIA:
