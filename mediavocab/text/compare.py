@@ -122,7 +122,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
 
 def score(query: Work, candidate: Work) -> float:
     """[0.0, 1.0] match quality (spec: §6.5, A2 — missing fields don't penalise)."""
-    return score_breakdown(query, candidate).total
+    return _factors(query, candidate)[-1]
 
 
 @dataclass
@@ -153,13 +153,24 @@ def _factor(rule: str, ours: Any, theirs: Any, *medium: MediaType) -> float:
 
 def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
     """Decompose `score()` into per-field contributions for debugging."""
+    title, year, media_type, content_form, country, language, series, bonus, total = (
+        _factors(query, candidate))
+    return ScoreBreakdown(
+        title=title, year=year, media_type=media_type, content_form=content_form,
+        runtime=_factor("runtime", query.runtime, candidate.runtime, _runtime_medium(query, candidate)),
+        country=country, language=language, series=series, bonus=bonus, total=total,
+    )
+
+
+def _factors(query: Work, candidate: Work) -> tuple:
+    """(title, year, media_type, content_form, country, language, series, bonus,
+    total): what `score` multiplies and adds."""
     titles = [candidate.title, *candidate.aka, *(lt.title for lt in candidate.localized_titles)]
     title = max((title_score(query.title, t) for t in titles if t), default=0.0)
 
     year = _factor("year", query.year, candidate.year)
     media_type = _factor("media_type", query.media_type, candidate.media_type)
     content_form = _factor("content_form", query.content_form, candidate.content_form)
-    runtime = _factor("runtime", query.runtime, candidate.runtime, _runtime_medium(query, candidate))
     country = min(_factor("country", getattr(query, slot), getattr(candidate, slot))
                   for slot in _COUNTRY_SLOTS)
     language = _factor("language", query.language, candidate.language)
@@ -178,11 +189,7 @@ def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
     for amount in earned:
         total = min(1.0, total + amount)
 
-    return ScoreBreakdown(
-        title=title, year=year, media_type=media_type, content_form=content_form,
-        runtime=runtime, country=country, language=language, series=series,
-        bonus=sum(earned), total=total,
-    )
+    return title, year, media_type, content_form, country, language, series, sum(earned), total
 
 
 # Release-status confidence ordering for merge() collapse (spec §6.6 rule 5).

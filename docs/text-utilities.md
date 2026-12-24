@@ -50,7 +50,8 @@ read a value differently: two values can agree and give two hashes.
 
 | Medium | Two runtimes agree when |
 | :--- | :--- |
-| `MOVIE`, `SHORT_FILM`, no medium | they differ by 10 % of the longer one at most |
+| `MOVIE`, `SHORT_FILM` | they differ by 10 % of the longer one at most |
+| no medium on either side | they differ by 5 seconds at most |
 | `EPISODIC_SERIES`, `PLAYLIST` | always: the runtime is not compared |
 | all others | they differ by `RUNTIME_HASH_QUANTUM_S[medium]` seconds at most |
 
@@ -62,6 +63,13 @@ up to XXXIX, or C. `score` and `match_quality` give 0 for the title of another
 sequel. A title without a number is the same as number 1, so "Taxi"
 and "Taxi 1" agree and "Taxi" and "Taxi 2" do not. "Rocky II" and "Rocky 2"
 agree. One Roman letter counts only when the rest of the two titles is equal.
+When only one title has a number, the two differ by it only when the other title
+is the rest of the numbered one.
+
+One to ten are numbers after a word such as "part", "volume", "chapter",
+"book" or "season", in English, Danish, Portuguese, Spanish, French, German and
+Italian: "Part Two" is "Part 2". Two titles that differ in spaces and signs only
+agree: "Area 51" and "Area51".
 A year, a number with a leading zero and a number in brackets are no sequel
 numbers.
 
