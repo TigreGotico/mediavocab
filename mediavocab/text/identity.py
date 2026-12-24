@@ -103,8 +103,8 @@ _ORDINALS = {word: number for words in (
 _ORDINALS["second"] = 2
 # "2eme", "2nd" and "2a" (from "2\u00aa").
 _DIGIT_ORDINAL = re.compile(r"([0-9]{1,2})(?:st|nd|rd|th|e|er|ere|eme|de|a|o)")
-# A tag of the picture or the sound at the end of a title.
-_TAGS = re.compile(r"(?: (?:hd|uhd|4k|3d|720p|1080p|2160p|[57] 1))+$")
+# Tags of the picture at the end of a title; "5 1" and "7 1" are tags of the sound.
+_TAGS = frozenset("hd uhd 4k 3d 720p 1080p 2160p".split())
 _COUNTED = frozenset(
     "part parts parte partie teil volume volumen vol band bind tome book livro libro "
     "livre buch bog chapter chapitre capitulo capitolo kapitel season temporada "
@@ -115,8 +115,8 @@ _COUNTED = frozenset(
 _MAY_NUMBER = re.compile(r"[0-9]|(?<![a-z])[ivxc]+(?![a-z])", re.IGNORECASE)
 def _ends_in_word(title: str) -> bool:
     """True when a number word or an ordinal is one of the last two words."""
-    end = title.rstrip(" .,:;!?)]'\"").lower().replace("-", " ")
-    return any(word in _NUMBER_WORDS or word in _ORDINALS for word in end.rsplit(None, 2)[-2:])
+    words = title.rstrip(" .,:;!?)]'\"").replace("-", " ").rsplit(None, 2)
+    return any(word.lower() in _NUMBER_WORDS or word.lower() in _ORDINALS for word in words[-2:])
 
 
 def _may_number(a: str, b: str) -> bool:
@@ -140,12 +140,24 @@ def _number_at(words: List[str], i: int) -> Optional[int]:
     return _ROMAN.get(word) if len(word) > 1 else None
 
 
+def _untagged(normalized: str) -> List[str]:
+    words = normalized.split()
+    while words:
+        if words[-1] in _TAGS:
+            del words[-1]
+        elif words[-1] == "1" and words[-2:-1] in (["5"], ["7"]):
+            del words[-2:]
+        else:
+            break
+    return words
+
+
 def _other_inner_number(na: str, nb: str) -> bool:
     """True when two normalized titles are equal apart from one number at the
     same place: "Iron Man 2 HD" and "Iron Man 3 HD"."""
     if na == nb:
         return False
-    x, y = _TAGS.sub("", na).split(), _TAGS.sub("", nb).split()
+    x, y = _untagged(na), _untagged(nb)
     if len(x) != len(y):
         return False
     differ = [i for i, (p, q) in enumerate(zip(x, y)) if p != q]
