@@ -174,6 +174,26 @@ def _runtime_agrees(a: float, b: float, medium: Optional[MediaType]) -> bool:
     return not abs(a - b) > tolerance
 
 
+# What stands between two names of one artist field: "A & B", "A feat. B".
+_BETWEEN_NAMES = re.compile(r"[,;&+]|\b(?:and|feat|featuring|ft)\b\.?", re.IGNORECASE)
+
+
+def _names(artist: str) -> set:
+    return {name.removeprefix("the ") for name in map(normalize, _BETWEEN_NAMES.split(artist)) if name}
+
+
+def _same_artist(a: str, b: str) -> bool:
+    """One side can name fewer of the artists than the other, each name whole.
+    A name that is only a part of a name ("Prince" in "Prince Royce") differs."""
+    names_a, names_b = _names(a), _names(b)
+    if names_a and names_b and (names_a <= names_b or names_b <= names_a):
+        return True
+    whole_a, whole_b = normalize(a), normalize(b)
+    if whole_a != whole_b and (f" {whole_a} " in f" {whole_b} " or f" {whole_b} " in f" {whole_a} "):
+        return False
+    return fuzzy_ratio(a, b) >= ARTIST_MIN
+
+
 def _same_ignoring_case(a: str, b: str) -> bool:
     return a.lower() == b.lower()
 
@@ -186,7 +206,7 @@ class Rule(NamedTuple):
 # runtime_signals has another hash form than runtime.
 FIELDS: Dict[str, Rule] = {
     "title":                 Rule(normalize, _same_title),
-    "artist":                Rule(normalize, lambda a, b: fuzzy_ratio(a, b) >= ARTIST_MIN),
+    "artist":                Rule(normalize, _same_artist),
     "year":                  Rule(_text, lambda a, b: abs(int(a) - int(b)) <= YEAR_WINDOW),
     "media_type":            Rule(_enum_value, operator.eq),
     "content_form":          Rule(_enum_value, operator.eq),
