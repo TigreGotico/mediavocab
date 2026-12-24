@@ -221,7 +221,7 @@ def _same_work_title(ours: Signals, theirs: Signals) -> bool:
     medium, vouched = _shared_medium(ours, theirs), _vouched(ours, theirs)
     if vouched and one_sided_subtitle(ours.title, theirs.title, medium):
         return True
-    if not (ours.aka or theirs.aka):
+    if not ours.aka and not theirs.aka:
         return False
     return any_title_agrees([ours.title, *ours.aka], [theirs.title, *theirs.aka], medium, vouched)
 

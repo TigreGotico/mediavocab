@@ -157,7 +157,14 @@ _NUMBERED = re.compile(
 
 def _numbered(title: str) -> Optional[Tuple[str, bool, int]]:
     """(what stands before, whether it counts parts and not volumes, number)."""
-    found = _NUMBERED.match(title.rstrip())
+    end = title.rstrip()
+    if not end:
+        return None
+    # The expression is costly, so ask first whether the title can end in a number.
+    word = end.rsplit(None, 1)[-1].rsplit(".", 1)[-1].lower()
+    if not (end[-1].isdigit() or word in _ROMAN or word in _NUMBER_WORDS or not word.isascii()):
+        return None
+    found = _NUMBERED.match(end)
     if not found:
         return None
     before, _, part, last = found.groups()
@@ -171,8 +178,9 @@ def _numbered(title: str) -> Optional[Tuple[str, bool, int]]:
 def _one_form(a: str, b: str) -> Tuple[str, str]:
     """When both titles end in one number of one kind, what stands before it:
     "Vol. 3" and "Volume 3" are one, "Part 3" and "Volume 3" are not."""
-    x, y = _numbered(a), _numbered(b)
-    return (x[0], y[0]) if x and y and x[1:] == y[1:] else (a, b)
+    x = _numbered(a)
+    y = _numbered(b) if x else None
+    return (x[0], y[0]) if y and x[1:] == y[1:] else (a, b)
 
 
 def title_score(a: str, b: str) -> float:
