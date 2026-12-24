@@ -117,6 +117,16 @@ valid. `extract_tags` returns orthogonal genre / era / format labels
 (horror, full-album, narrated, silent-era, …). Both are locale-aware
 via the optional `lang` parameter.
 
+`classify_video` answers only when the input holds evidence:
+
+- With no evidence, `media_type` is `None` and `confidence` is 0.0.
+- A `length` is evidence: up to one hour gives `short_film`, more gives `movie`.
+- A season or episode word with a number in the title gives `episodic_series`.
+  The words of all locales are read, because the language of a title is not the
+  language of the caller: "Saison 1", "2. Staffel", "1ª Temporada".
+- "Movie CLIP" and "Movieclips" in the title give the content form `excerpt`.
+- "Rádio", or "FM" with a station frequency, gives `radio`.
+
 ## `mediavocab.text.isbn`
 
 ```python
