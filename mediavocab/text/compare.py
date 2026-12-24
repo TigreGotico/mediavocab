@@ -393,8 +393,21 @@ _HASHED = (
 
 
 def _hash_keys(w: Work) -> List[str]:
-    return [FIELDS[name].key(getattr(w, name), *((w.media_type,) if name == "runtime" else ()))
-            for name in _HASHED]
+    return [
+        FIELDS["title"].key(w.title),
+        FIELDS["media_type"].key(w.media_type),
+        FIELDS["content_form"].key(w.content_form),
+        FIELDS["year"].key(w.year),
+        FIELDS["country"].key(w.country),
+        FIELDS["language"].key(w.language),
+        FIELDS["runtime"].key(w.runtime, w.media_type),
+        FIELDS["season"].key(w.season),
+        FIELDS["episode"].key(w.episode),
+        FIELDS["series_title"].key(w.series_title),
+        FIELDS["variant_kind"].key(w.variant_kind),
+        FIELDS["edition"].key(w.edition),
+        FIELDS["source_format"].key(w.source_format),
+    ]
 
 
 def work_hash(w: Work) -> str:

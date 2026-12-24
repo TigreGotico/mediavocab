@@ -1,8 +1,7 @@
 """The identity fields of ``Work`` and ``Signals`` (spec: §6).
 
-``FIELDS`` holds each rule once: ``key`` gives the form of a value that is
-hashed, ``agree`` says whether two values name the same thing. A field with two
-entries is one that the operations treat differently.
+``FIELDS`` says when two values of a field agree (``agree``) and which form of
+a value ``work_hash`` and ``signal_hash`` read (``key``).
 """
 from __future__ import annotations
 
@@ -166,6 +165,7 @@ class Rule(NamedTuple):
     agree: Callable
 
 
+# runtime_signals has another hash form than runtime.
 FIELDS: Dict[str, Rule] = {
     "title":                 Rule(normalize, _same_title),
     "artist":                Rule(normalize, lambda a, b: fuzzy_ratio(a, b) >= ARTIST_MIN),
@@ -190,5 +190,7 @@ def disagree(rule: str, a: Any, b: Any, *medium: Optional[MediaType]) -> bool:
     """True when both values are set and ``FIELDS[rule]`` does not let them agree.
     Absence is never a conflict (A2). The runtime rules also take the medium."""
     if a is None or b is None or a == "" or b == "":
+        return False
+    if a == b:
         return False
     return not FIELDS[rule].agree(a, b, *medium)
