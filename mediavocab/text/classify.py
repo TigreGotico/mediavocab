@@ -80,11 +80,17 @@ _RADIO_NAME_RE = re.compile(r"(?<!\b[dn][oa] )(?<!\b[oa] )\brádio\b", re.IGNORE
 _STATION_WORD_RE = re.compile(
     r"\b(?:fm|web|online|digital|ao vivo|emissora|(?:8[7-9]|9\d|10[0-8])[.,]\d)\b",
     re.IGNORECASE)
+# Beside these words "ao vivo" is a live record.
+_RECORD_WORD_RE = re.compile(r"\b(?:álbum|show|dvd)\b", re.IGNORECASE)
+_AO_VIVO_RE = re.compile(r"\bao vivo\b", re.IGNORECASE)
 
-# A live stream is a TV channel when its name says so.
+# A live stream is a TV channel when its name says so. "channel" needs a number,
+# or a capitalised name before it.
 _TV_NAME_RE = re.compile(
     r"(?<!\w)(?:tv ?\d{0,2}|television|televisión|televisão|télévision|fernsehen"
-    r"|channel(?: ?\d{1,3})?|canal\+|(?:canal|chaîne|kanal) ?\d{1,3})(?!\w)",
+    r"|channel ?\d{1,3}"
+    r"|(?!(?:my|our|your|the|this|his|her|their|an?|new)\b)(?-i:[^\W_a-zà-ÿ])[\w&.+'’-]* (?-i:Channel)"
+    r"|canal\+|(?:canal|chaîne|kanal) ?\d{1,3})(?!\w)",
     re.IGNORECASE,
 )
 
@@ -169,17 +175,35 @@ def _match(voc_name: str, text: str, lang: Optional[str]) -> bool:
     return bool(rx and rx.search(text))
 
 
+def _words_of_all_locales(voc_name: str) -> str:
+    """A regex alternation of one vocabulary of every locale: the language of a
+    title is not the language of the caller."""
+    from mediavocab.locale import voc_set
+    locales = [p.parent.name for p in (Path(__file__).parents[1] / "locale").glob(f"*/{voc_name}.voc")]
+    words = set().union(*(voc_set(voc_name, lang) for lang in locales))
+    return "|".join(map(re.escape, sorted(words, key=len, reverse=True)))
+
+
+@lru_cache(maxsize=1)
+def _trailer_re() -> re.Pattern:
+    return re.compile(rf"\b(?:{_words_of_all_locales('trailer_keywords')})\b", re.IGNORECASE)
+
+
+def _is_avance(title: str, season: Optional[re.Match]) -> bool:
+    """"avance" is also a plain word: it is a trailer beside a season."""
+    return bool(season) and bool(
+        re.search(r"(?i)\bavance\W*$", title[:season.start()])
+        or re.match(r"(?i)\W*avance\b", title[season.end():])
+    )
+
+
 @lru_cache(maxsize=1)
 def _numbered_season_re() -> re.Pattern:
     """A season word of any locale with its number.
 
-    All locales are read: the language of a title is not the language of the
-    caller. An episode word alone numbers an instalment of any medium.
+    An episode word alone numbers an instalment of any medium.
     """
-    from mediavocab.locale import voc_set
-    locales = [p.parent.name for p in (Path(__file__).parents[1] / "locale").glob("*/season_words.voc")]
-    words = set().union(*(voc_set("season_words", lang) for lang in locales))
-    words = "|".join(map(re.escape, sorted(words, key=len, reverse=True)))
+    words = _words_of_all_locales("season_words")
     # "Saison 1", "1ª Temporada", "2. Staffel". A year is no season number.
     return re.compile(
         rf"\b(?:{words})\s?#?\d{{1,2}}\b(?![/-]\d)"
@@ -331,7 +355,8 @@ def classify_video(
     # 7. Trailer / teaser
     # ------------------------------------------------------------------
     # "Trailer Park Boys" is the name of a series.
-    if _match("trailer_keywords", re.sub(r"(?i)\btrailer park boys\b", "", combined), lang):
+    if (_trailer_re().search(re.sub(r"(?i)\btrailer park boys\b", "", combined))
+            or _is_avance(title, season)):
         result.content_form = ContentForm.TRAILER
         # Keep whatever media_type was already set (or leave None)
         result.confidence = 0.88
@@ -439,8 +464,9 @@ def classify_video(
     # ------------------------------------------------------------------
     # 18. A station name, or nothing
     # ------------------------------------------------------------------
+    named = _AO_VIVO_RE.sub("", title) if _RECORD_WORD_RE.search(title) else title
     if (_FM_STATION_RE.search(title)
-            or _RADIO_NAME_RE.search(title) and _STATION_WORD_RE.search(title)
+            or _RADIO_NAME_RE.search(title) and _STATION_WORD_RE.search(named)
             or _AM_STATION_RE.search(_TIME_RE.sub("", title))):
         result.media_type = MediaType.RADIO
         result.confidence = 0.75
