@@ -28,6 +28,7 @@ from pathlib import Path
 import pytest
 
 import mediavocab
+import mediavocab.models
 from mediavocab import Work, Release, Entity, Signals
 from mediavocab.taxonomy import PIPELINE_SENTINELS
 from mediavocab.models.signals import signal_hash
@@ -49,15 +50,21 @@ def _installed(package: str) -> bool:
         return True
 
 
-def _mediavocab_imports(package: str):
-    """Each ``(file, module, name)`` that ``package`` imports from mediavocab."""
+def _sources(package: str):
+    """Each ``(file name, syntax tree)`` of the installed ``package``."""
     spec = importlib.util.find_spec(package)
     if spec.submodule_search_locations:
         files = [f for d in spec.submodule_search_locations for f in Path(d).rglob("*.py")]
     else:
         files = [Path(spec.origin)]
     for file in files:
-        for node in ast.walk(ast.parse(file.read_bytes())):
+        yield file.name, ast.parse(file.read_bytes())
+
+
+def _mediavocab_imports(package: str):
+    """Each ``(file, module, name)`` that ``package`` imports from mediavocab."""
+    for file, tree in _sources(package):
+        for node in ast.walk(tree):
             if isinstance(node, ast.ImportFrom) and not node.level:
                 imports = [(node.module, alias.name) for alias in node.names]
             elif isinstance(node, ast.Import):
@@ -66,7 +73,31 @@ def _mediavocab_imports(package: str):
                 continue
             for module, name in imports:
                 if module.split(".")[0] == "mediavocab":
-                    yield file.name, module, name
+                    yield file, module, name
+
+
+_CALLED_MODELS = ("Work", "Release", "Signals", "Credit", "ExternalIds", "EntityRef")
+
+
+def _unknown_keywords(package: str):
+    """Keywords in a direct model call that are not fields of the model.
+
+    A call with ``**kwargs`` gives no names, so this does not see its fields.
+    """
+    for file, tree in _sources(package):
+        nodes = list(ast.walk(tree))
+        local = {alias.asname or alias.name: alias.name
+                 for node in nodes if isinstance(node, ast.ImportFrom) and not node.level
+                 and node.module.split(".")[0] == "mediavocab"
+                 for alias in node.names if alias.name in _CALLED_MODELS}
+        for node in nodes:
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                    and node.func.id in local:
+                model = getattr(mediavocab.models, local[node.func.id])
+                fields = set(model.model_fields) | {f.alias for f in model.model_fields.values()}
+                for keyword in node.keywords:
+                    if keyword.arg and keyword.arg not in fields:
+                        yield f"{file}:{node.lineno}: {model.__name__}({keyword.arg}=)"
 
 
 def _resolves(module: str, name: str) -> bool:
@@ -163,6 +194,14 @@ def test_consumer_names_resolve(consumer):
                for file, module, name in _mediavocab_imports(consumer.package)
                if not _resolves(module, name)]
     assert not missing
+
+
+@pytest.mark.parametrize("consumer", CONSUMERS, ids=lambda c: c.name)
+def test_consumer_keywords_are_fields(consumer):
+    """A renamed field goes unseen by the models in code that no builder runs."""
+    if not _installed(consumer.package):
+        pytest.skip(f"{consumer.package} not installed")
+    assert not list(_unknown_keywords(consumer.package))
 
 
 @pytest.mark.parametrize("enum_name", STORED_VALUES)

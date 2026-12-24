@@ -15,13 +15,15 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-pin_status = runpy.run_path(str(ROOT / "scripts" / "consumer_contract.py"))["pin_status"]
+SCRIPT = runpy.run_path(str(ROOT / "scripts" / "consumer_contract.py"))
+pin_status, verdicts = SCRIPT["pin_status"], SCRIPT["verdicts"]
 
 # change: (files under mediavocab/, pattern, replacement)
 CHANGES = {
     "none": ("*.py", "$^", ""),
     "renamed field Release.stream_mode": ("**/*.py", r"\bstream_mode\b", "stream_mode_2"),
     "renamed field Work.external_ids": ("models/work.py", r"\bexternal_ids:", "external_ids_2:"),
+    "renamed field Work.tracklist": ("**/*.py", r"\btracklist\b", "tracklist_2"),
     "removed name compare_signals": ("**/*.py", r"\bcompare_signals\b", "compare_signals_2"),
     "changed enum value MediaType.MOVIE": ("taxonomy/media_type.py", 'MOVIE = "movie"', 'MOVIE = "film"'),
     "changed default Release.stream_mode": ("models/work.py", r"= StreamMode\.ON_DEMAND", "= StreamMode.LIVE"),
@@ -39,6 +41,24 @@ CHANGES = {
 ])
 def test_pin_status(requirement, expected):
     assert pin_status(requirement, "2.0.1a3") == expected
+
+
+def test_a_test_that_fails_on_both_is_not_cleared():
+    # tunein is broken by its own release, and the change renames Release.audio_channels.
+    name = "test_consumer_conversion_is_valid[tunein]"
+    other = "test_consumer_conversion_is_valid[radiosoma]"
+    text = verdicts({name: "audio_channels: Extra inputs are not permitted", other: "x", "ok": None},
+                    {name: "KeyError: 'stream'", other: None}, "1.0")
+    assert f"- {name}: also fails with the release; this change can still be at fault" in text
+    assert "this change: `audio_channels: Extra inputs are not permitted`" in text
+    assert "release: `KeyError: 'stream'`" in text
+    assert f"- {other}: passes with the release" in text
+    assert "- ok:" not in text and "not this change" not in text
+
+
+def test_a_release_that_cannot_collect_the_tests_clears_nothing():
+    text = verdicts({"test_a[x]": "boom"}, {"contract.test_consumer_contract": "ImportError"}, "1.0")
+    assert "not run with the release" in text and "passes" not in text
 
 
 @pytest.mark.skipif("CONTRACT_VENV" not in os.environ, reason="needs the consumer venv")

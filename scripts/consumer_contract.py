@@ -38,10 +38,34 @@ def newest(distribution: str) -> str:
                    if any(not f["yanked"] for f in files)))
 
 
-def failed_tests(junit: Path) -> set:
-    """The names of the tests that a junit report gives as failed."""
-    return {case.get("name") for case in ET.parse(junit).iter("testcase")
-            if case.find("failure") is not None or case.find("error") is not None}
+def test_results(junit: Path) -> dict:
+    """``{test name: first line of its failure, or None}`` from a junit report."""
+    results = {}
+    for case in ET.parse(junit).iter("testcase") if junit.exists() else ():
+        failure = case.find("failure")
+        if failure is None:
+            failure = case.find("error")
+        results[case.get("name")] = (
+            None if failure is None else failure.get("message", "").partition("\n")[0][:300])
+    return results
+
+
+def verdicts(head: dict, release: dict, released: str) -> str:
+    """What the released mediavocab does with each test that the checkout fails."""
+    rows = [f"\nFailed tests, compared with mediavocab {released}:\n"]
+    for name, message in sorted(head.items()):
+        if message is None:
+            continue
+        if name not in release:
+            rows.append(f"- {name}: not run with the release, "
+                        "the contract tests could not be collected")
+        elif release[name] is None:
+            rows.append(f"- {name}: passes with the release")
+        else:
+            rows.append(f"- {name}: also fails with the release; this change can still be at fault\n"
+                        f"  - this change: `{message}`\n"
+                        f"  - release: `{release[name]}`")
+    return "\n".join(rows)
 
 
 def summarise(text: str) -> None:
@@ -99,7 +123,8 @@ def main(venv: Path) -> int:
         # The override lifts every consumer's own mediavocab requirement.
         override = Path(scratch) / "override.txt"
         override.write_text(f"mediavocab @ {ROOT.as_uri()}\n")
-        install("--override", str(override),
+        # --refresh: a cached index can miss the newest release of a consumer.
+        install("--refresh", "--override", str(override),
                 *(c.pypi for c in CONSUMERS if c.pypi))
         install("--no-deps", "--reinstall-package", "mediavocab", "-e", ".")
         # Consumers read and write user files: give them an empty home.
@@ -110,27 +135,21 @@ def main(venv: Path) -> int:
         head = Path(scratch) / "head.xml"
         code = subprocess.run([str(python), "-m", "pytest", "tests/contract", "-rf",
                                f"--junitxml={head}"], cwd=ROOT, env=env).returncode
-        if code and head.exists() and (failed := failed_tests(head)):
-            compare_with_release(install, python, failed, Path(scratch), env)
+        if code:
+            compare_with_release(install, python, test_results(head), Path(scratch), env)
         return code
 
 
-def compare_with_release(install, python: Path, failed: set, scratch: Path, env: dict) -> None:
-    """Run the failed tests with the released mediavocab and say which fail there too."""
+def compare_with_release(install, python: Path, head: dict, scratch: Path, env: dict) -> None:
+    """Run the contract tests with the released mediavocab and compare the failures."""
     released = newest("mediavocab")
     install("--no-deps", "--reinstall-package", "mediavocab", f"mediavocab=={released}")
     # A copy, so that the checkout is not on sys.path.
     shutil.copytree(ROOT / "tests" / "contract", scratch / "release" / "contract")
     junit = scratch / "release.xml"
-    names = [name.partition("[")[2].rstrip("]") for name in failed]
-    subprocess.run([str(python), "-m", "pytest", "contract", "-q", f"--junitxml={junit}",
-                    "-k", " or ".join(sorted(set(names)))], cwd=scratch / "release", env=env)
-    also = failed & failed_tests(junit)
-    summarise(f"\nFailed tests, compared with mediavocab {released}:\n")
-    for name in sorted(failed):
-        verdict = ("also fails with the release: not this change" if name in also
-                   else "passes with the release")
-        summarise(f"- {name}: {verdict}")
+    subprocess.run([str(python), "-m", "pytest", "contract", "-q", f"--junitxml={junit}"],
+                   cwd=scratch / "release", env=env)
+    summarise(verdicts(head, test_results(junit), released))
 
 
 if __name__ == "__main__":
