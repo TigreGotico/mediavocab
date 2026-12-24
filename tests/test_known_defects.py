@@ -1,10 +1,5 @@
 """Known defects, one row each. A row is strict: when its defect is repaired,
 it turns red until the test moves to the file of the repaired code."""
-import re
-import subprocess
-import sys
-from pathlib import Path
-
 import pytest
 from pydantic import ValidationError
 
@@ -20,7 +15,6 @@ from mediavocab.text import (
 )
 from mediavocab.text.compare import IdentityConflict
 
-ROOT = Path(__file__).resolve().parent.parent
 DID_NOT_RAISE = pytest.fail.Exception
 
 
@@ -35,28 +29,6 @@ def release(**kwargs):
 def song(artist):
     return Work(title="Intro", media_type=MediaType.MUSIC, credits=[
         Credit(entity=EntityRef(name=artist, kind=EntityKind.PERSON), role="Performer")])
-
-
-def run_example(name):
-    done = subprocess.run([sys.executable, str(ROOT / "examples" / name)],
-                          capture_output=True, text=True, cwd=ROOT)
-    assert done.returncode == 0, done.stderr
-
-
-def python_floor():
-    assert 'requires-python = ">=3.11"' in (ROOT / "pyproject.toml").read_text()
-
-
-def pydantic_floor():
-    # Below 2.9, Work has no JSON schema.
-    minor = re.search(r'"pydantic>=2(?:\.(\d+))?', (ROOT / "pyproject.toml").read_text())[1]
-    assert int(minor or 0) >= 9
-
-
-def no_editor_folder():
-    tracked = subprocess.run(["git", "ls-files", ".idea"], cwd=ROOT,
-                             capture_output=True, text=True, check=True).stdout
-    assert tracked == ""
 
 
 def raises(error, call):
@@ -127,16 +99,6 @@ def normalised(raw, expected):
 
 
 ROWS = {
-    # examples and repository
-    "examples": [
-        ("example-10", run_example, ("10_box_set_and_quality.py",)),
-        ("example-11", run_example, ("11_license_and_rights.py",)),
-        ("idea-folder", no_editor_folder, ()),
-    ],
-    "floors": [
-        ("python-floor", python_floor, ()),
-        ("pydantic-floor", pydantic_floor, ()),
-    ],
     "merge-identity": [
         ("merge-two-years", raises,
          (IdentityConflict, lambda: merge(movie(year=1984), movie(year=2021))), DID_NOT_RAISE),
@@ -224,8 +186,6 @@ ROWS = {
 }
 
 ISSUE = {
-    "examples": "#38",
-    "floors": "#48",
     "merge-identity": "#39",
     "merge-loses": "#40",
     "hash-compare": "#41",
