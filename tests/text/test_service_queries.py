@@ -74,3 +74,10 @@ def test_the_order_of_the_words(lang, title, expected):
 def test_no_phrases():
     assert service_queries("queen on spotify", "spotify", []) == ["queen on spotify", "queen on"]
     assert service_queries("spotify", "spotify", []) == []
+
+
+def test_a_capital_letter_in_the_name_or_the_phrases():
+    voc = ["on Spotify", "at Spotify", "Spotify"]
+    assert service_queries("queen on spotify", "Spotify", voc) == ["queen"]
+    assert service_queries("Queen on Spotify", "spotify", voc) == ["Queen"]
+    assert service_queries("Spotify Sessions", "Spotify", voc) == ["Spotify Sessions", "Sessions"]

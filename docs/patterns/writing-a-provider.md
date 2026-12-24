@@ -159,7 +159,8 @@ A request can name the service: "queen on spotify". `service_queries` gives
 the texts to compare with a result, best first. Give it the title, the bare
 name of the service and the phrases with a preposition in the language of the
 request. The function reads no word files, so your provider keeps them and
-selects the language.
+selects the language. Capital letters make no difference. Another spelling that
+is also a common phrase, such as "sound cloud", goes in with a preposition only.
 
 ```python
 from mediavocab.text import service_queries

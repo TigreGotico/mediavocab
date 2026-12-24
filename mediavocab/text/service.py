@@ -19,7 +19,7 @@ def service_queries(title: str, name: str, phrases: Sequence[str]) -> list[str]:
     """
     title = " ".join(title.split())
     short = " ".join(strip_samples(title, [name, *phrases]).split())
-    endings = tuple(f" {phrase}" for phrase in phrases if phrase != name)
+    endings = tuple(f" {p.lower()}" for p in phrases if p.lower() != name.lower())
     if not short or title.lower().endswith(endings):
         return [short] if short else []
     return list(dict.fromkeys((title, short)))
