@@ -22,13 +22,28 @@ def test_a_length_is_evidence(length, expected):
 
 @pytest.mark.parametrize("title", [
     "Quand l'histoire fait dates, Saison 1", "Der Bergdoktor, Staffel 17",
-    "Dark Folge 3", "La casa de papel Temporada 2", "Rick y Morty capítulo 7",
-    "Os Maias episódio 4", "He-Man 1ª Temporada", "Dix pour cent - épisode 6",
-    "Tatort 2. Staffel", "Merlí episodio 9",
+    "La casa de papel Temporada 2", "He-Man 1ª Temporada", "Tatort 2. Staffel",
+    "The Bear Season 2 Episode 6",
 ])
 @pytest.mark.parametrize("lang", [None, "en-us", "pt-pt", "de-de"])
-def test_season_and_episode_words_of_all_locales(title, lang):
+def test_season_words_of_all_locales(title, lang):
     assert classify_video(title, lang=lang).media_type is MediaType.EPISODIC_SERIES
+
+
+@pytest.mark.parametrize("title", [
+    "Dark Folge 3", "Rick y Morty capítulo 7", "Os Maias episódio 4",
+    "Dix pour cent - épisode 6", "Merlí episodio 9",
+])
+def test_an_instalment_number_names_no_medium(title):
+    assert classify_video(title).media_type is None
+
+
+@pytest.mark.parametrize("title", [
+    "Bundesliga Saison 2023/24", "Real Madrid Temporada 2022", "Ligue 1 Saison 23/24",
+    "Orchestra Season 2024",
+])
+def test_a_year_is_no_season_number(title):
+    assert classify_video(title).media_type is None
 
 
 @pytest.mark.parametrize("title", [
@@ -53,7 +68,7 @@ def test_a_trailer_of_movieclips_is_a_trailer():
 
 
 @pytest.mark.parametrize("title", [
-    "Trailer Park Boys S01E01", "Trailer Park Boys episode 3", "One Piece episode 5",
+    "Trailer Park Boys S01E01", "Severance S01E01",
 ])
 def test_an_episode_of_a_series(title):
     result = classify_video(title)
@@ -63,6 +78,7 @@ def test_an_episode_of_a_series(title):
 @pytest.mark.parametrize("title", [
     "Trailer Park Boys S01E01 Official Trailer", "Severance S01E01 Trailer",
     "Trailer: Severance S01E01", "Severance Season 2 Trailer", "Teaser - Dark 1x01",
+    "Trailer La Casa de Papel Temporada 5", "The Boys Teaser Season 4",
 ])
 def test_a_trailer_of_an_episode_is_a_trailer(title):
     assert classify_video(title).content_form is ContentForm.TRAILER
@@ -74,7 +90,7 @@ def test_a_time_in_words_is_not_a_radio_station(title):
 
 
 @pytest.mark.parametrize("title", [
-    "M80 Rádio – Indie", "Sucesso FM 88,3", "Radio FG 98.2 FM", "La Ke Buena 92.9 FM",
+    "Web Rádio Saudade", "Rádio Renascença 103,4", "Sucesso FM 88,3", "Radio FG 98.2 FM", "La Ke Buena 92.9 FM",
     "FM 104.9 Mexico",
 ])
 def test_a_name_that_says_radio(title):
@@ -100,3 +116,15 @@ def test_an_am_station_name_needs_no_live_flag(title):
 
 def test_a_radio_name_in_a_live_stream():
     assert classify_video("Rádio Comercial", is_live=True).media_type is MediaType.RADIO
+
+
+@pytest.mark.parametrize("title", ["Rádio Táxi - Eva", "I Woke Up at 430 AM"])
+def test_a_song_or_a_time_is_no_station(title):
+    assert classify_video(title).media_type is None
+
+
+@pytest.mark.parametrize("title", ["TV Costa Brava", "Canal 5 Creativo", "Televisión de Galicia",
+                                   "The Needham Channel", "Canal+ Kids"])
+def test_a_live_stream_with_a_tv_word_is_a_channel(title):
+    result = classify_video(title, is_live=True)
+    assert (result.media_type, result.confidence) == (MediaType.TV, 0.70)
