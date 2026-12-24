@@ -89,6 +89,10 @@ def parsed(raw, title):
     assert (result.title, result.episode) == (title, None)
 
 
+def no_other_title(raw):
+    assert parse_title(raw).aka == []
+
+
 def normalised(raw, expected):
     assert normalise_title(raw) == expected
 
@@ -168,6 +172,11 @@ ROWS = {
         ("final-cut", parsed, ("Blade Runner - The Final Cut (1982)", "Blade Runner")),
         ("dotted-release-name", parsed, ("Dune.Part.Two.2024.1080p.BluRay.x264-GROUP", "Dune Part Two")),
     ],
+    "version-marks": [
+        ("remix-as-aka", no_other_title, ("Some Name (Foo Remix)",)),
+        ("live-as-aka", no_other_title, ("Some Name (Live)",)),
+        ("live-from-as-aka", no_other_title, ("Some Name (Live from Paris)",)),
+    ],
     "norm-credits": [
         ("fort-bragg", normalised, ("Hello, Ft. Bragg", "hello ft bragg")),
         ("fort-lauderdale", normalised, ("Spring Break in Ft. Lauderdale", "spring break in ft lauderdale")),
@@ -186,6 +195,7 @@ ISSUE = {
     "parse-numbers": "#45",
     "#33": "#33",
     "norm-credits": "#46",
+    "version-marks": "#72",
 }
 
 CASES = [
