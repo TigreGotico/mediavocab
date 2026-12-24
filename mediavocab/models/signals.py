@@ -50,7 +50,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mediavocab.taxonomy import (
     MediaType, VariantKind, ContentForm, PictureFormat,
-    ProgrammeFormat, AccessibilityKind,
+    ProgrammeFormat, AccessibilityKind, PIPELINE_SENTINELS,
 )
 from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
@@ -191,6 +191,12 @@ class SignalConflict(BaseModel):
     theirs: Any
 
 
+def _runtime_medium(ours: Signals, theirs: Signals) -> Optional[MediaType]:
+    if ours.medium is None or ours.medium in PIPELINE_SENTINELS:
+        return theirs.medium
+    return ours.medium
+
+
 def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     """Return overlapping fields that disagree. Empty list ⇒ matched.
 
@@ -200,7 +206,7 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     conflicts: List[SignalConflict] = []
     for field, rule in _COMPARED:
         a, b = getattr(ours, field), getattr(theirs, field)
-        medium = (ours.medium or theirs.medium,) if field == "runtime" else ()
+        medium = (_runtime_medium(ours, theirs),) if field == "runtime" else ()
         if disagree(rule, a, b, *medium):
             if isinstance(a, Enum):
                 a, b = a.value, b.value

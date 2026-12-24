@@ -10,7 +10,7 @@ import operator
 import unicodedata
 from typing import Any, Callable, Dict, NamedTuple, Optional
 
-from mediavocab.taxonomy import MediaType
+from mediavocab.taxonomy import PIPELINE_SENTINELS, MediaType
 from mediavocab.text._iso_data import COUNTRY_KEYS
 from mediavocab.text.normalize import (
     fuzzy_ratio, normalise_language, normalize, token_sort_ratio,
@@ -20,7 +20,7 @@ TITLE_MIN = 0.92
 ARTIST_MIN = 0.90
 YEAR_WINDOW = 1
 
-# Runtime quantum (spec: §6.2, A1(c)). The quantum equals the identity tolerance:
+# Runtime quantum (spec: §6.2, A1(c)):
 #   0            — include runtime at second precision
 #   N > 0        — round to nearest multiple of N seconds before hashing
 #   QUANTUM_SKIP — exclude runtime from the hash for this MediaType
@@ -47,8 +47,13 @@ RUNTIME_HASH_QUANTUM_S: Dict[MediaType, int] = {
 }
 RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S
 
-# For Signals with no medium.
+# No comparison reads it. Consumers import it.
 SIGNAL_RUNTIME_TOLERANCE_S = 5.0
+
+# Catalogues disagree on the length of a film and of a series (spec: §6.5).
+FILM_RUNTIME_SHARE = 10   # two films agree within 1/10 of the longer one
+_FILMS = {MediaType.MOVIE, MediaType.SHORT_FILM}
+_NO_RUNTIME_COMPARISON = {MediaType.EPISODIC_SERIES, MediaType.PLAYLIST}
 
 
 def title_ratio(a: str, b: str) -> float:
@@ -89,16 +94,16 @@ def _runtime_key(runtime: Optional[float], media_type: MediaType) -> str:
     return str(int(round(float(runtime) / quantum) * quantum))
 
 
-def _runtime_agrees(a: float, b: float, media_type: MediaType) -> bool:
-    tolerance = RUNTIME_HASH_QUANTUM_S.get(media_type, 0)
-    # "not >": a NaN runtime is no conflict between two Works.
-    return tolerance == QUANTUM_SKIP or not abs(float(a) - float(b)) > tolerance
-
-
-def _signal_runtime_agrees(a: float, b: float, medium: Optional[MediaType]) -> bool:
-    tolerance = (RUNTIME_HASH_QUANTUM_S.get(medium, SIGNAL_RUNTIME_TOLERANCE_S)
-                 if medium else SIGNAL_RUNTIME_TOLERANCE_S)
-    return abs(float(a) - float(b)) <= tolerance
+def _runtime_agrees(a: float, b: float, medium: Optional[MediaType]) -> bool:
+    a, b = float(a), float(b)
+    if medium in _NO_RUNTIME_COMPARISON:
+        return True
+    if medium is None or medium in PIPELINE_SENTINELS or medium in _FILMS:
+        tolerance = max(a, b) / FILM_RUNTIME_SHARE
+    else:
+        tolerance = RUNTIME_HASH_QUANTUM_S[medium]
+    # "not >": a NaN runtime is no conflict.
+    return not abs(a - b) > tolerance
 
 
 def _same_ignoring_case(a: str, b: str) -> bool:
@@ -121,7 +126,7 @@ FIELDS: Dict[str, Rule] = {
     "country":               Rule(_country_key, lambda a, b: _country_key(a) == _country_key(b)),
     "language":              Rule(_language_key, lambda a, b: _language_key(a) == _language_key(b)),
     "runtime":               Rule(_runtime_key, _runtime_agrees),
-    "runtime_signals":       Rule(lambda v: "" if v is None else f"{round(v):d}", _signal_runtime_agrees),
+    "runtime_signals":       Rule(lambda v: "" if v is None else f"{round(v):d}", _runtime_agrees),
     "season":                Rule(_text, operator.eq),
     "episode":               Rule(_text, operator.eq),
     "series_title":          Rule(normalize, operator.eq),
