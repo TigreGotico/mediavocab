@@ -67,7 +67,8 @@ set, or `""`.
 | Resolver | `match_confidence: float`, `external_ids`, `extra` |
 
 The model validator enforces (a) ordered, non-overlapping
-`availability_windows` with at most one open-ended (must be last). And
+`availability_windows` with at most one open-ended (must be last). Windows that
+clash only in real time (mixed time zones) load with a warning. And
 (b) `region_locked=False → regions_available` must be empty.
 
 Each cut (theatrical / director's / extended / remaster) is its own

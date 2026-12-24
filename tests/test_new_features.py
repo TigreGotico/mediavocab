@@ -288,6 +288,16 @@ def test_token_sort_ratio_handles_article_reordering():
     assert token_sort_ratio("Completely Different", "Nothing Similar") < 0.5
 
 
+def test_score_breakdown_total_equals_score_with_a_runtime_mismatch():
+    from mediavocab.text import score, score_breakdown
+    a = Work(title="Blade Runner", media_type=MediaType.MOVIE, runtime=100)
+    b = Work(title="Blade Runner", media_type=MediaType.MOVIE, runtime=9000)
+    bd = score_breakdown(a, b)
+    assert score(a, b) == 1.0
+    assert bd.total == 1.0
+    assert bd.runtime == 0.5
+
+
 def test_score_breakdown_total_matches_score():
     from mediavocab.text import score, score_breakdown
     a = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982)

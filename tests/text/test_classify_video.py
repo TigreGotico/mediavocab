@@ -211,3 +211,58 @@ def test_channel_tag_overrides_heuristic():
     r = classify_video("Untitled", channel_tags=["documentary"])
     assert r.media_type == MediaType.MOVIE
     assert r.programme_format == ProgrammeFormat.DOCUMENTARY
+
+
+def test_gaming_adds_no_empty_genre():
+    r = classify_video("Minecraft gameplay walkthrough")
+    assert r.media_type == MediaType.GAME
+    assert r.content_genres == []
+
+
+@pytest.mark.parametrize("title, genres", [
+    ("Therapy session official music video", []),
+    ("Popular official music video", []),
+    ("Trap official music video", ["hip_hop"]),
+    ("Pop rock anthem official music video", ["rock", "pop"]),
+    ("Rap and hip-hop official music video", ["hip_hop"]),
+    ("Britpop official music video", ["pop"]),
+    ("Electropop official music video", ["pop"]),
+    ("Kpop official music video", ["pop"]),
+    ("Synthpop official music video", ["pop"]),
+    ("indie_pop official music video", ["pop", "indie"]),
+    ("Latino official music video", ["latin"]),
+    ("Latina official music video", ["latin"]),
+    ("Metalcore official music video", ["metal"]),
+    ("Rockabilly official music video", ["rock"]),
+    ("Electronica official music video", ["electronic"]),
+    ("Reggaeton official music video", ["reggae"]),
+    ("Funky official music video", ["funk"]),
+])
+def test_music_genres_are_whole_words(title, genres):
+    assert classify_video(title).content_genres == genres
+
+
+@pytest.mark.parametrize("title", [
+    "I am live right now", "I AM LIVE", "Join us at 7 AM live", "I am live",
+    "Mass 10:30 AM", "MASS 10:30 AM", "Mass at 10 am", "WHERE AM WE GOING",
+    "WHAT AM I DOING", "Who AM I", "This is who I am", "Live am Brandenburger Tor",
+    "LIVE AM BRANDENBURGER TOR", "Guys am live",
+])
+def test_the_word_am_is_not_a_radio_station(title):
+    assert classify_video(title, is_live=True).media_type == MediaType.TV
+
+
+@pytest.mark.parametrize("title", [
+    "WABC AM", "KNX-AM live", "Newstalk 1010 AM", "AM 640 Toronto",
+    "Itatiaia AM live", "Jazz FM", "Radio Clube",
+    "XEW-AM", "DZMM AM", "ITATIAIA AM", "JOVEM PAN AM", "ITATIAIA AM AO VIVO",
+    "WXYZ am", "WXYZ am live", "Cadena SER am", "Itatiaia am", "ITATIAIA AM | FUTEBOL",
+    "jovem pan am ao vivo", "Cadena SER am en directo", "CFRB AM TORONTO", "LRA1 AM", "COPE AM DIRECTO",
+])
+def test_station_names_are_radio(title):
+    assert classify_video(title, is_live=True).media_type == MediaType.RADIO
+
+
+def test_a_station_name_in_the_title_is_read_apart_from_the_description():
+    r = classify_video("JOVEM PAN AM", description="Programa da manhã", is_live=True)
+    assert r.media_type == MediaType.RADIO

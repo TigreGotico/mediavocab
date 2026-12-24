@@ -64,6 +64,32 @@ _TV_EPISODE_RE = re.compile(
 )
 
 
+# "am" is also an English verb and a time of day. These name an AM station: a
+# frequency, a dash ("XEW-AM"), or call letters (US, Canada, Mexico, Philippines).
+_AM_STATION_RE = re.compile(
+    r'(?i:\b\d{3,4}\s?am\b|\bam\s?\d{3,4}\b)'
+    r'|\b[A-Z]{3,5}-AM\b'
+    r'|\b(?:[KW][A-Z]{2,3}|C[F-K][A-Z]{2}|D[W-Z][A-Z]{2}|XE[A-Z]{1,4})[ -](?:AM|am)\b(?!(?i: (?:I|we|you)\b))'
+)
+# Upper case inside mixed-case text ("Itatiaia AM").
+_UPPER_AM_RE = re.compile(r'(?<!\bI )(?<!\d )\bAM\b(?! I\b)')
+# A name, then "am" at the end of the title or before a separator ("Cadena SER am").
+_NAME_AM_RE = re.compile(
+    r'(?<![^\W_])(?!(?i:the|who)\b)[^\W\d_]{2,}\d* '
+    r'(?:(?:AM|am)(?=\s*(?:$|[|,:()\[\]–—-])| (?i:ao vivo|en vivo|en direct|(?:en )?directo)\b)|AM(?= LIVE\b))'
+)
+
+
+def _is_am_station(text: str) -> bool:
+    if _AM_STATION_RE.search(text):
+        return True
+    if not text.isupper() and _UPPER_AM_RE.search(text):
+        return True
+    name = _NAME_AM_RE.search(text)
+    # "I" before it makes "am" the verb: "this is who I really am".
+    return bool(name and not re.search(r'\bI\b', text[:name.end()], re.IGNORECASE))
+
+
 # ---------------------------------------------------------------------------
 # Result type
 # ---------------------------------------------------------------------------
@@ -157,7 +183,8 @@ def classify_video(
             return result
 
         # Check for radio keywords (station name patterns) before sport
-        if re.search(r'\b(fm|am|mhz|radio)\b', combined, re.IGNORECASE):
+        if re.search(r'\b(fm|mhz|radio)\b', combined, re.IGNORECASE) or any(
+                map(_is_am_station, (title, description))):
             result.media_type = MediaType.RADIO
             result.confidence = 0.75
             return result
@@ -291,7 +318,6 @@ def classify_video(
     # ------------------------------------------------------------------
     if _match("gaming_keywords", combined, lang) or "gaming" in channel_set or "games" in channel_set:
         result.media_type = MediaType.GAME
-        result.add_genre("gaming" if "gaming" in result.content_genres else "")
         result.confidence = 0.78
         return result
 
@@ -349,23 +375,51 @@ def classify_video(
 # Genre helpers
 # ---------------------------------------------------------------------------
 
+# Genre -> the words that name it. A word such as "Therapy" must not match "rap",
+# so compounds are listed.
 _MUSIC_GENRE_WORDS = {
-    "rock": "rock", "metal": "metal", "jazz": "jazz", "classical": "classical",
-    "hip hop": "hip_hop", "hip-hop": "hip_hop", "rap": "hip_hop",
-    "r&b": "rnb", "soul": "soul", "funk": "funk", "disco": "disco",
-    "pop": "pop", "indie": "indie", "folk": "folk", "blues": "blues",
-    "country": "country", "reggae": "reggae", "latin": "latin",
-    "electronic": "electronic", "house": "house", "techno": "techno",
-    "trance": "trance", "dubstep": "dubstep", "drum and bass": "drum_and_bass",
-    "punk": "punk", "ambient": "ambient",
+    "rock": ("rock", "rockabilly", "glamrock", "hardrock", "indierock", "krautrock",
+             "poprock", "postrock", "punkrock", "rocknroll"),
+    "metal": ("metal", "metalcore", "blackmetal", "deathmetal", "heavymetal", "numetal",
+              "powermetal"),
+    "jazz": ("jazz", "jazzy", "acidjazz", "nujazz"),
+    "classical": ("classical",),
+    "hip_hop": ("hip hop", "hip-hop", "hip_hop", "rap", "rapper", "rappers", "rapping",
+                "trap"),
+    "rnb": ("r&b",),
+    "soul": ("soul", "soulful", "neosoul"),
+    "funk": ("funk", "funky", "afrofunk", "electrofunk"),
+    "disco": ("disco", "eurodisco", "italodisco", "nudisco"),
+    "pop": ("pop", "afropop", "britpop", "cpop", "dancepop", "dreampop", "electropop", "europop",
+            "indiepop", "jpop", "kpop", "poppunk", "poprock", "synthpop",
+            "technopop"),
+    "indie": ("indie", "indiepop", "indierock", "indietronica"),
+    "folk": ("folk", "folktronica", "neofolk", "turbofolk"),
+    "blues": ("blues", "bluesy"),
+    "country": ("country",),
+    "reggae": ("reggae", "reggaeton"),
+    "latin": ("latin", "latina", "latinas", "latino", "latinos"),
+    "electronic": ("electronic", "electronica"),
+    "house": ("house", "deephouse", "microhouse", "techhouse"),
+    "techno": ("techno", "hardtechno", "technopop"),
+    "trance": ("trance", "psytrance"),
+    "dubstep": ("dubstep",),
+    "drum_and_bass": ("drum and bass",),
+    "punk": ("punk", "poppunk", "postpunk", "punkrock"),
+    "ambient": ("ambient",),
+}
+_MUSIC_GENRE_RES = {
+    # "_" separates words here: "indie_pop".
+    genre: re.compile(rf"(?<![^\W_])(?:{'|'.join(map(re.escape, words))})(?![^\W_])")
+    for genre, words in _MUSIC_GENRE_WORDS.items()
 }
 
 
 def _detect_music_genres(text: str, result: ClassificationResult,
                           lang: Optional[str]) -> None:
     low = text.lower()
-    for keyword, genre in _MUSIC_GENRE_WORDS.items():
-        if keyword in low:
+    for genre, words_re in _MUSIC_GENRE_RES.items():
+        if words_re.search(low):
             result.add_genre(genre)
 
 
