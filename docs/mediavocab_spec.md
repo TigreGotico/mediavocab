@@ -1478,6 +1478,9 @@ class Work(BaseModel):
         return self
 ```
 
+`country` is an input of the constructor, which puts it in the slot of the
+media type, and a read-only property of the slot that is set.
+
 **Country slots.** Per MediaType:
 
 | MediaType                                                      | Slot                  |
@@ -1495,6 +1498,10 @@ all three slots to be empty (international productions, PLAYLIST, SOUND_EFFECT).
 The validator does NOT enforce which slot matches the MediaType. The table
 is editorial guidance for canonical records. Ingestion code may populate
 the slot that best fits the source metadata.
+
+A country value is an ISO 3166-1 alpha-2 code, `XK` for Kosovo, the name or
+code of a former state as written, or `""`. A name or a known spelling becomes
+the code. Another value becomes `""` with one warning, and it never raises.
 
 **Edition, packaging, and variant disambiguation.**
 
@@ -2114,8 +2121,8 @@ def work_hash(w: Work) -> str:
       ISO 639-1 code; another value is taken in lower case;
     - a known alpha-2 or alpha-3 code or English name of a current country,
       or an everyday spelling of it in `COUNTRY_KEYS` ("UK", "Holland",
-      "St. Lucia") is the alpha-2 code; another value, such as "USSR" or
-      "England", is taken in upper case.
+      "St. Lucia") is the alpha-2 code; another value, such as "USSR", is
+      taken in upper case.
 
     Notes:
     - `content_form` is included by A8: a trailer and the primary work share

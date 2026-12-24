@@ -175,8 +175,9 @@ normalize_country(v)       # 'United States' → 'US'
 ```
 
 Validation is strict: these helpers raise `ValueError` on unknown
-input. Models do not auto-validate `language` / `country` fields. Call
-these helpers explicitly at consumer boundaries.
+input. Models do not validate `language` fields. `Work` and `Signals` never
+raise on a country: see [models](models.md). Call these helpers at consumer
+boundaries when an unknown value must be an error.
 
 The embedded ISO data was generated from `pycountry` once at build
 time. `pycountry` is **not** a runtime dependency.

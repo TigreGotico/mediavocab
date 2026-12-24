@@ -97,6 +97,7 @@ def _unknown_keywords(package: str):
                     and node.func.id in local:
                 model = getattr(mediavocab.models, local[node.func.id])
                 fields = set(model.model_fields) | {f.alias for f in model.model_fields.values()}
+                fields |= set(model.model_computed_fields)
                 for keyword in node.keywords:
                     if keyword.arg and keyword.arg not in fields:
                         yield f"{file}:{node.lineno}: {model.__name__}({keyword.arg}=)"
