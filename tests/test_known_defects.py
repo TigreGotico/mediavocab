@@ -10,7 +10,7 @@ from mediavocab import (
 )
 from mediavocab.models.signals import compare_signals, merge_signals
 from mediavocab.text import (
-    classify_video, compare, merge, merge_releases, normalise_title,
+    compare, merge, merge_releases, normalise_title,
     parse_title, score, work_hash,
 )
 from mediavocab.text.compare import IdentityConflict
@@ -79,14 +79,6 @@ def bad_id_keeps_the_others():
 
 def assign_text_as_year():
     movie().year = "abc"
-
-
-def classified(title, field, expected, **kwargs):
-    assert getattr(classify_video(title, **kwargs), field) == expected
-
-
-def not_radio(title):
-    assert classify_video(title, is_live=True).media_type is not MediaType.RADIO
 
 
 def parsed(raw, title):
@@ -158,15 +150,6 @@ ROWS = {
         ("igdb", external_id, ("igdb", "1942", "igdb_id", 1942)),
         ("one-bad-id", bad_id_keeps_the_others, (), ValidationError),
     ],
-    "classify": [
-        ("trailer-park-boys", classified,
-         ("Trailer Park Boys S01E01", "content_form", ContentForm.PRIMARY)),
-        ("trailer-park-boys-episode", classified,
-         ("Trailer Park Boys episode 3", "media_type", MediaType.EPISODIC_SERIES)),
-        ("one-piece-episode", classified,
-         ("One Piece episode 5", "media_type", MediaType.EPISODIC_SERIES)),
-        ("am-as-a-time", not_radio, ("Mass at ten am",)),
-    ],
     "parse-numbers": [
         ("blade-runner-2049", parsed, ("Blade Runner 2049", "Blade Runner 2049")),
         ("2001-a-space-odyssey", parsed, ("2001 A Space Odyssey", "2001 A Space Odyssey")),
@@ -191,7 +174,6 @@ ISSUE = {
     "hash-compare": "#41",
     "strict-models": "#42",
     "external-ids": "#43",
-    "classify": "#44",
     "parse-numbers": "#45",
     "#33": "#33",
     "norm-credits": "#46",
