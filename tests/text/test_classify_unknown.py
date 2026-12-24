@@ -84,3 +84,19 @@ def test_a_name_that_says_radio(title):
 @pytest.mark.parametrize("title", ["FM 24 career mode", "Fullmetal Alchemist FM", "Classic FM Calm"])
 def test_fm_without_a_station_frequency_is_no_evidence(title):
     assert classify_video(title).media_type is not MediaType.RADIO
+
+
+@pytest.mark.parametrize("title", ["Coldplay at Glastonbury", "Lofi beats to study to"])
+def test_a_live_stream_with_no_other_evidence_is_a_weak_guess(title):
+    result = classify_video(title, is_live=True)
+    assert result.media_type is MediaType.TV
+    assert result.confidence < 0.65
+
+
+@pytest.mark.parametrize("title", ["WXYZ AM", "Newstalk 1010 AM", "XEW-AM"])
+def test_an_am_station_name_needs_no_live_flag(title):
+    assert classify_video(title).media_type is MediaType.RADIO
+
+
+def test_a_radio_name_in_a_live_stream():
+    assert classify_video("Rádio Comercial", is_live=True).media_type is MediaType.RADIO

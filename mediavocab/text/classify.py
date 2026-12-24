@@ -14,7 +14,8 @@ same filenames; no Python changes required.
 mediavocab types. Nothing domain-specific leaks out.
 
 **Priority order** (first matching rule wins):
-  1. Live stream → RADIO or TV (is_live=True)
+  1. Live stream → RADIO or TV (is_live=True); TV with no other evidence has a
+     confidence of 0.5
   2. Podcast flag → PODCAST
   3. News keywords → TV + ProgrammeFormat.NEWS
   4. Sport keywords → TV + ProgrammeFormat.SPORTS
@@ -31,7 +32,7 @@ mediavocab types. Nothing domain-specific leaks out.
  14. Audiobook keywords → AUDIOBOOK
  15. Short film keywords or short duration → SHORT_FILM
  16. Full-movie keywords or long duration → MOVIE
- 17. Station name ("Rádio", "FM" with a frequency) → RADIO
+ 17. Station name ("Rádio", "FM" with a frequency, an AM station) → RADIO
  18. No evidence → media_type None, confidence 0.0
 """
 from __future__ import annotations
@@ -243,7 +244,8 @@ def classify_video(
             return result
 
         # Check for radio keywords (station name patterns) before sport
-        if re.search(r'\b(fm|mhz|radio)\b', combined, re.IGNORECASE) or any(
+        if (_STATION_NAME_RE.search(title)
+                or re.search(r'\b(fm|mhz|radio)\b', combined, re.IGNORECASE)) or any(
                 map(_is_am_station, (title, description))):
             result.media_type = MediaType.RADIO
             result.confidence = 0.75
@@ -255,9 +257,9 @@ def classify_video(
             result.confidence = 0.80
             return result
 
-        # Generic live → TV
+        # A live stream is not by itself a TV channel: a weak guess.
         result.media_type = MediaType.TV
-        result.confidence = 0.70
+        result.confidence = 0.50
         return result
 
     # ------------------------------------------------------------------
@@ -431,7 +433,7 @@ def classify_video(
     # ------------------------------------------------------------------
     # 18. A station name, or nothing
     # ------------------------------------------------------------------
-    if _STATION_NAME_RE.search(title):
+    if _STATION_NAME_RE.search(title) or _AM_STATION_RE.search(title):
         result.media_type = MediaType.RADIO
         result.confidence = 0.75
         return result

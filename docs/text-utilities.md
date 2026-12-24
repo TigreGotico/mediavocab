@@ -125,7 +125,9 @@ via the optional `lang` parameter.
   The words of all locales are read, because the language of a title is not the
   language of the caller: "Saison 1", "2. Staffel", "1ª Temporada".
 - "Movie CLIP" and "Movieclips" in the title give the content form `excerpt`.
-- "Rádio", or "FM" with a station frequency, gives `radio`.
+- "Rádio", "FM" with a station frequency, or an AM station gives `radio`.
+- With `is_live=True` and no other evidence, the answer is `tv` with confidence
+  0.5. A live stream is often not a television channel.
 
 ## `mediavocab.text.isbn`
 
