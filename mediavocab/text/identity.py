@@ -167,10 +167,8 @@ FIELDS: Dict[str, Rule] = {
     "episode":               Rule(_text, operator.eq),
     "series_title":          Rule(normalize, operator.eq),
     "series_title_score":    Rule(normalize, lambda a, b: fuzzy_ratio(a, b) >= TITLE_MIN),
-    "edition":               Rule(normalize, operator.eq),
-    "edition_signals":       Rule(normalize, _same_ignoring_case),
-    "source_format":         Rule(normalize, operator.eq),
-    "source_format_signals": Rule(normalize, _same_ignoring_case),
+    "edition":               Rule(normalize, _same_ignoring_case),
+    "source_format":         Rule(normalize, _same_ignoring_case),
     "fanedit_subtype":       Rule(lambda v: (v or "").lower(), _same_ignoring_case),
 }
 

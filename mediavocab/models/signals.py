@@ -62,8 +62,8 @@ _COMPARED = (
     ("title", "title"), ("artist", "artist"), ("year", "year"), ("country", "country"),
     ("runtime", "runtime_signals"), ("season", "season"), ("episode", "episode"),
     ("medium", "media_type"), ("language", "language"), ("variant_kind", "variant_kind"),
-    ("region", "country"), ("source_format", "source_format_signals"),
-    ("edition", "edition_signals"), ("fanedit_subtype", "fanedit_subtype"),
+    ("region", "country"), ("source_format", "source_format"),
+    ("edition", "edition"), ("fanedit_subtype", "fanedit_subtype"),
 )
 
 
