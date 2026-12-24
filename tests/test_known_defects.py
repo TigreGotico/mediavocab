@@ -8,7 +8,7 @@ from mediavocab import (
     MediaType, PictureFormat, PlaybackType, ProgrammeFormat, Release,
     ReleaseStatus, Signals, StreamMode, Work, WorkRelation, WorkRelationKind,
 )
-from mediavocab.models.signals import compare_signals, merge_signals
+from mediavocab.models.signals import compare_signals, merge_signals, signal_hash
 from mediavocab.text import (
     classify_video, compare, merge, merge_releases, normalise_title,
     parse_title, score, work_hash,
@@ -42,7 +42,7 @@ def equal(call, expected):
 
 def joined(field, first, second):
     merged = merge(movie(**{field: [first]}), movie(**{field: [second]}))
-    assert len(getattr(merged, field)) == 2
+    assert getattr(merged, field) == [first, second]
 
 
 def director(name):
@@ -62,9 +62,16 @@ def merged_signals(field, value):
     assert getattr(merged, field) == value
 
 
-def same_match_key():
-    from mediavocab.text import match_key
-    assert match_key(movie()) == match_key(movie(year=2021))
+def candidate_keys():
+    from mediavocab.text import match_keys
+    dune = match_keys(movie())
+    assert dune & match_keys(movie(year=2021))
+    assert not dune & match_keys(Work(title="Arrival", media_type=MediaType.MOVIE))
+    assert not dune & match_keys(Work(title="Dune", media_type=MediaType.BOOK))
+
+
+def one_hash(digest, record, field, first, second):
+    assert digest(record(**{field: first})) == digest(record(**{field: second}))
 
 
 def external_id(key, value, field, expected):
@@ -89,9 +96,9 @@ def not_radio(title):
     assert classify_video(title, is_live=True).media_type is not MediaType.RADIO
 
 
-def parsed(raw, title):
+def parsed(raw, title, year=None):
     result = parse_title(raw)
-    assert (result.title, result.episode) == (title, None)
+    assert (result.title, result.year, result.episode) == (title, year, None)
 
 
 def normalised(raw, expected):
@@ -100,6 +107,7 @@ def normalised(raw, expected):
 
 ROWS = {
     "merge-identity": [
+        # The repair changes test_loose_merge_does_not_raise_on_year_conflict.
         ("merge-two-years", raises,
          (IdentityConflict, lambda: merge(movie(year=1984), movie(year=2021))), DID_NOT_RAISE),
         ("merge-two-codecs", raises,
@@ -129,8 +137,6 @@ ROWS = {
         ("merge-signals-accessibility", merged_signals, ("accessibility", [list(AccessibilityKind)[0]])),
     ],
     "hash-compare": [
-        ("runtime-within-tolerance", equal,
-         (lambda: work_hash(movie(runtime=179)) == work_hash(movie(runtime=181)), True)),
         ("trailer-conflicts-with-film", equal,
          (lambda: bool(compare_signals(Signals(title="Dune", medium=MediaType.MOVIE),
                                        Signals(title="Dune", medium=MediaType.MOVIE,
@@ -144,7 +150,11 @@ ROWS = {
          (lambda: compare_signals(Signals(edition="Director's Cut"), Signals(edition="Directors Cut")), [])),
         ("blu-ray-spelling", equal,
          (lambda: compare(movie(source_format="Blu-ray"), movie(source_format="BluRay")), [])),
-        ("match-key", same_match_key, (), ImportError),
+        ("match-keys", candidate_keys, (), ImportError),
+        ("work-hash-edition", one_hash, (work_hash, movie, "edition", "Director's Cut", "Directors Cut")),
+        ("work-hash-blu-ray", one_hash, (work_hash, movie, "source_format", "Blu-ray", "BluRay")),
+        ("signal-hash-edition", one_hash, (signal_hash, Signals, "edition", "Director's Cut", "Directors Cut")),
+        ("signal-hash-blu-ray", one_hash, (signal_hash, Signals, "source_format", "Blu-ray", "BluRay")),
     ],
     "strict-models": [
         ("unknown-field", raises, (ValidationError, lambda: movie(yaer=1984)), DID_NOT_RAISE),
@@ -173,13 +183,14 @@ ROWS = {
         ("godfather-part-2", parsed, ("The Godfather Part 2", "The Godfather Part 2")),
     ],
     "#33": [
-        ("edition-article", parsed, ("Blade Runner: The Director's Cut [1992] [Blu-ray]", "Blade Runner")),
-        ("final-cut", parsed, ("Blade Runner - The Final Cut (1982)", "Blade Runner")),
-        ("dotted-release-name", parsed, ("Dune.Part.Two.2024.1080p.BluRay.x264-GROUP", "Dune Part Two")),
+        ("edition-article", parsed, ("Blade Runner: The Director's Cut [1992] [Blu-ray]", "Blade Runner", 1992)),
+        ("final-cut", parsed, ("Blade Runner - The Final Cut (1982)", "Blade Runner", 1982)),
+        ("dotted-release-name", parsed, ("Dune.Part.Two.2024.1080p.BluRay.x264-GROUP", "Dune Part Two", 2024)),
     ],
     "norm-credits": [
         ("fort-bragg", normalised, ("Hello, Ft. Bragg", "hello ft bragg")),
         ("fort-lauderdale", normalised, ("Spring Break in Ft. Lauderdale", "spring break in ft lauderdale")),
+        # The repair changes the "levels 2 ft x" case in tests/text/test_normalize.py.
         ("credit-after-number", normalised, ("Levels 2 ft. X", "levels 2")),
         ("platform-tag", normalised, ("[PS2] 1917", "1917")),
     ],
