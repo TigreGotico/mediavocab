@@ -2047,10 +2047,10 @@ def normalise_language(s: str) -> str:
 
 ### 6.2 Runtime quantum table
 
-`work_hash` rounds `runtime` to a per-MediaType quantum before hashing, so
-two providers that report nearly the same duration can produce the same digest.
-The quantum is also the comparison tolerance, except for films, series and
-playlists (§6.5).
+`work_hash` rounds `runtime` to a per-MediaType quantum before it hashes. Two
+durations that round to the same multiple give the same digest. Two close
+durations on two sides of a boundary give two digests, so a hash does not tell
+that two records are the same work. `compare` decides that.
 
 ```python
 QUANTUM_SKIP = -1     # sentinel: exclude runtime from the hash for this MediaType
@@ -2239,8 +2239,9 @@ Roman (up to XXXIX, or C) form. No number is the same as 1. One Roman letter
 counts only when the rest of the two titles is equal. A year, a number with a
 leading zero and a number in brackets are no sequel numbers.
 
-A comparison and a hash are not the same test. Two films of 5400 s and 6000 s
-agree, and have two hashes.
+The runtime tolerance of `compare` is a rule of the comparison. It is not the
+rounding of `work_hash`. Two films of 5400 s and 6000 s agree, and have two
+hashes.
 
 ### 6.6 `merge` and `merge_releases`
 

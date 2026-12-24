@@ -18,7 +18,7 @@ from mediavocab.taxonomy import MediaType, PIPELINE_SENTINELS, ReleaseStatus
 from mediavocab.models.work import Work, Release
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
-    ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
+    ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S,
     TITLE_MIN, YEAR_WINDOW, disagree, title_ratio,
 )
 from mediavocab.text.normalize import (

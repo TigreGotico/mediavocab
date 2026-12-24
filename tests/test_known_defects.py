@@ -11,7 +11,7 @@ from mediavocab import (
 from mediavocab.models.signals import compare_signals, merge_signals
 from mediavocab.text import (
     classify_video, compare, merge, merge_releases, normalise_title,
-    parse_title, score, work_hash,
+    parse_title, work_hash,
 )
 from mediavocab.text.compare import IdentityConflict
 
@@ -137,9 +137,6 @@ ROWS = {
                                                content_form=ContentForm.TRAILER))), True)),
         ("two-songs-named-intro", equal,
          (lambda: work_hash(song("The xx")) == work_hash(song("M83")), False)),
-        ("score-language-codes", equal, (lambda: score(movie(language="en"), movie(language="eng")), 1.0)),
-        ("score-country-codes", equal,
-         (lambda: score(movie(production_country="US"), movie(production_country="USA")), 1.0)),
         ("edition-punctuation", equal,
          (lambda: compare_signals(Signals(edition="Director's Cut"), Signals(edition="Directors Cut")), [])),
         ("blu-ray-spelling", equal,

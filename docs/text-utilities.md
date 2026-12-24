@@ -50,6 +50,9 @@ read a value differently: two values can agree and give two hashes.
 | `EPISODIC_SERIES`, `PLAYLIST` | always: the runtime is not compared |
 | all others | they differ by `RUNTIME_HASH_QUANTUM_S[medium]` seconds at most |
 
+The runtime tolerance of `compare` is a rule of the comparison. It is not the
+rounding of `work_hash`.
+
 A sequel number is a number at the end of a title: 1 to 999, or a Roman number
 up to XXXIX, or C. A title without a number is the same as number 1, so "Taxi"
 and "Taxi 1" agree and "Taxi" and "Taxi 2" do not. "Rocky II" and "Rocky 2"
@@ -69,7 +72,6 @@ YEAR_WINDOW = 1
 # `QUANTUM_SKIP` (-1) excludes runtime from the hash entirely. Films and series
 # are compared by another rule.
 RUNTIME_HASH_QUANTUM_S: dict[MediaType, int]
-RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S   # the same dict
 
 compare(a, b) -> List[Conflict]   # only overlapping disagreements
 score(query, candidate) -> float  # [0, 1] match quality

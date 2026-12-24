@@ -46,7 +46,6 @@ RUNTIME_HASH_QUANTUM_S: Dict[MediaType, int] = {
     MediaType.PROCEDURAL_AMBIENT:    0,
     MediaType.PLAYLIST:              QUANTUM_SKIP,
 }
-RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S
 
 # No comparison reads it. Consumers import it.
 SIGNAL_RUNTIME_TOLERANCE_S = 5.0
