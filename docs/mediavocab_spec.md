@@ -2228,8 +2228,9 @@ disagrees.
 
 | Field | Two values agree when |
 | :--- | :--- |
-| `title`, `series_title` | the fuzzy ratio or the token-sort ratio is `TITLE_MIN` or more, and the sequel numbers are equal |
-| `year` | they differ by `YEAR_WINDOW` at most |
+| `title`, `series_title` | the fuzzy ratio or the token-sort ratio is `TITLE_MIN` or more, the sequel numbers are equal, and no rule below refuses |
+| `artist` (`Signals`) | each name of one side is a name of the other, or the fuzzy ratio is `ARTIST_MIN` or more |
+| `year` | they differ by `YEAR_WINDOW` at most; always between two books, which have one year for each edition |
 | `runtime`, film or no medium | they differ by 10 % of the longer one at most |
 | `runtime`, series or playlist | always |
 | `runtime`, all other media | they differ by the quantum of §6.2 at most |
@@ -2239,6 +2240,12 @@ A sequel number is a number at the end of a title, in Arabic (1 to 999) or
 Roman (up to XXXIX, or C) form. No number is the same as 1. One Roman letter
 counts only when the rest of the two titles is equal. A year, a number with a
 leading zero and a number in brackets are no sequel numbers.
+
+Two titles that are equal apart from a different year at the end do not agree.
+A title with a subtitle on one side only does not agree either, unless
+`compare_signals` has the year and the artist on both sides and these agree.
+The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
+a name that is only a part of another name is another artist.
 
 The runtime tolerance of `compare` is a rule of the comparison. It is not the
 rounding of `work_hash`. Two films of 5400 s and 6000 s agree, and have two
