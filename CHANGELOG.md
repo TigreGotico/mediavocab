@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.0.2a3](https://github.com/TigreGotico/mediavocab/tree/3.0.2a3) (2026-12-24)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a2...3.0.2a3)
+
+**Merged pull requests:**
+
+- test: known defects as strict xfails [\#57](https://github.com/TigreGotico/mediavocab/pull/57) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- ci: run tests/contract against the consumers on PyPI [\#51](https://github.com/TigreGotico/mediavocab/pull/51) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.0.2a2](https://github.com/TigreGotico/mediavocab/tree/3.0.2a2) (2026-12-24)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a1...3.0.2a2)
