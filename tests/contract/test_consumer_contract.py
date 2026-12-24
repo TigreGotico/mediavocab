@@ -26,6 +26,7 @@ import os
 from pathlib import Path
 
 import pytest
+from pydantic import BaseModel
 
 import mediavocab
 import mediavocab.models
@@ -76,7 +77,8 @@ def _mediavocab_imports(package: str):
                     yield file, module, name
 
 
-_CALLED_MODELS = ("Work", "Release", "Signals", "Credit", "ExternalIds", "EntityRef")
+_CALLED_MODELS = {name for name, value in vars(mediavocab.models).items()
+                  if isinstance(value, type) and issubclass(value, BaseModel)}
 
 
 def _unknown_keywords(package: str):

@@ -82,10 +82,8 @@ RECORDS = {
          "work": {"title": "Get Lucky", "media_type": "music"}},
     ],
     "media_classifier": {"title": "music", "medium": "music"},
-    # No stream_mode: the provider leaves the default, on_demand, on a live station,
-    # though its own docstring says CONTINUOUS. A record must not hold that as right.
     "provider_pyradios": {
-        "codec": "MP3", "bitrate": "128",
+        "stream_mode": "continuous", "codec": "MP3", "bitrate": "128",
         "platform": "radio-browser", "external_ids": {"radio_browser_uuid": "x"},
         "work": {"title": "Antena 1", "media_type": "radio", "country": "PT",
                  "content_genres": ["pop", "news"],

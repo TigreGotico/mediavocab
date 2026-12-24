@@ -1,7 +1,7 @@
 """The strict run (``CONTRACT_STRICT``, set by ``scripts/consumer_contract.py``).
 
 A skip is a failure, and the mediavocab models refuse unknown fields, so a
-field that a consumer passes and a change renamed turns a test red.
+field that a builder passes and a change renamed turns a test red.
 """
 import os
 import typing
