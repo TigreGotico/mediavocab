@@ -3,9 +3,9 @@
  "headline": {
   "positive": 924,
   "negative": 868,
-  "precision": 0.9877,
-  "recall": 0.8669,
-  "f1": 0.9233,
+  "precision": 0.9879,
+  "recall": 0.881,
+  "f1": 0.9314,
   "signal_hash_equal": 0.0292,
   "match_key_equal": 0.9026,
   "match_key_collision": 0.5276
@@ -13,9 +13,9 @@
  "headline_without_one_side_lacks": {
   "positive": 420,
   "negative": 868,
-  "precision": 0.9685,
-  "recall": 0.731,
-  "f1": 0.8331,
+  "precision": 0.9695,
+  "recall": 0.7571,
+  "f1": 0.8503,
   "signal_hash_equal": 0.0643,
   "match_key_equal": 0.7857,
   "match_key_collision": 0.5276
@@ -23,9 +23,9 @@
  "all_pairs": {
   "positive": 1072,
   "negative": 868,
-  "precision": 0.9877,
-  "recall": 0.7481,
-  "f1": 0.8514,
+  "precision": 0.9879,
+  "recall": 0.7603,
+  "f1": 0.8593,
   "signal_hash_equal": 0.0252,
   "match_key_equal": 0.778,
   "match_key_collision": 0.5276
@@ -45,8 +45,8 @@
    "positive": 117,
    "negative": 157,
    "precision": 1.0,
-   "recall": 0.8376,
-   "f1": 0.9116,
+   "recall": 0.8632,
+   "f1": 0.9266,
    "signal_hash_equal": 0.0256,
    "match_key_equal": 0.8547,
    "match_key_collision": 0.8153
@@ -74,9 +74,9 @@
   "music": {
    "positive": 110,
    "negative": 165,
-   "precision": 0.9222,
-   "recall": 0.7545,
-   "f1": 0.83,
+   "precision": 0.93,
+   "recall": 0.8455,
+   "f1": 0.8857,
    "signal_hash_equal": 0.1091,
    "match_key_equal": 0.9273,
    "match_key_collision": 0.6727
@@ -107,8 +107,8 @@
    "positive": 113,
    "negative": 157,
    "precision": 1.0,
-   "recall": 0.8319,
-   "f1": 0.9082,
+   "recall": 0.8584,
+   "f1": 0.9238,
    "signal_hash_equal": 0.0265,
    "match_key_equal": 0.8496,
    "match_key_collision": 0.8153
@@ -136,9 +136,9 @@
   "music": {
    "positive": 76,
    "negative": 165,
-   "precision": 0.8852,
-   "recall": 0.7105,
-   "f1": 0.7883,
+   "precision": 0.8986,
+   "recall": 0.8158,
+   "f1": 0.8552,
    "signal_hash_equal": 0.1579,
    "match_key_equal": 0.8947,
    "match_key_collision": 0.6727
@@ -256,7 +256,7 @@
   "positive/one_side_lacks": {
    "pairs": 504,
    "share_of_side": 0.4701,
-   "compare_signals_match": 0.9802,
+   "compare_signals_match": 0.9841,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
@@ -277,14 +277,14 @@
   "positive/same_title": {
    "pairs": 158,
    "share_of_side": 0.1474,
-   "compare_signals_match": 0.9051,
+   "compare_signals_match": 0.9557,
    "signal_hash_equal": 0.1646,
    "match_key_equal": 1.0
   },
   "positive/subtitle_or_article": {
    "pairs": 32,
    "share_of_side": 0.0299,
-   "compare_signals_match": 0.375,
+   "compare_signals_match": 0.4062,
    "signal_hash_equal": 0.0312,
    "match_key_equal": 0.2188
   },
@@ -298,7 +298,7 @@
   "positive/year_differs_more": {
    "pairs": 21,
    "share_of_side": 0.0196,
-   "compare_signals_match": 0.7143,
+   "compare_signals_match": 0.8095,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },

@@ -443,9 +443,24 @@ def _names(artist: str) -> set:
     return {name for name in map(_person, _BETWEEN_NAMES.split(artist)) if name}
 
 
+def _scripts(text: str) -> set:
+    return {unicodedata.name(c, "").partition(" ")[0] for c in text if c.isalpha()}
+
+
+def in_other_scripts(a: str, b: str) -> bool:
+    """True when two names have letters and no script in common, such as "Katya
+    Lel" and "Катя Лель": their characters say nothing about who they name."""
+    if a.isascii() and b.isascii():
+        return False
+    x, y = _scripts(normalize(a)), _scripts(normalize(b))
+    return bool(x and y) and not x & y
+
+
 def _same_artist(a: str, b: str) -> bool:
-    """One side can name fewer of the artists than the other, each name whole.
+    """Names in other scripts are not compared, so they agree. One side can name fewer of the artists than the other, each name whole.
     A name that is only a part of a name ("Prince" in "Prince Royce") differs."""
+    if in_other_scripts(a, b):
+        return True
     names_a, names_b = _names(a), _names(b)
     if names_a and names_b and (names_a <= names_b or names_b <= names_a):
         return True

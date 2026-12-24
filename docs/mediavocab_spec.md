@@ -2258,7 +2258,8 @@ either, unless
 The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
 a name that is only a part of another name is another artist. A title of a
 person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that
-names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
+names a release or a binding ("A Novel", "EP", "TB") is no subtitle. Two artist
+names with no script in common are not compared.
 
 For music, a "live" or "remix" mark in a trailing bracket or " - " tail of one
 title only is a title conflict, unless the `edition` of the other record says

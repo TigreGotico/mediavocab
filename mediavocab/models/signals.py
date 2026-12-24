@@ -58,7 +58,7 @@ from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
     FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, any_title_agrees, best_title_score,
     disagree,
-    one_sided_subtitle, other_version, title_score,
+    in_other_scripts, one_sided_subtitle, other_version, title_score,
 )
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
@@ -214,7 +214,8 @@ def _vouched(ours: Signals, theirs: Signals) -> bool:
     if not (ours.year and theirs.year and ours.artist and theirs.artist):
         return False
     return (not disagree("year", ours.year, theirs.year)
-            and not disagree("artist", ours.artist, theirs.artist))
+            and not disagree("artist", ours.artist, theirs.artist)
+            and not in_other_scripts(ours.artist, theirs.artist))
 
 
 def _same_work_title(ours: Signals, theirs: Signals) -> bool:
