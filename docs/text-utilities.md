@@ -102,8 +102,9 @@ One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
 trailing "CBE", "OBE" or "MBE", do not count. A name that
 is only a part of another name is another artist: "Prince" is not "Prince
 Royce". Two names with no script in common, such as "Katya Lel" and "Катя
-Лель", are not compared and do not conflict. Such a pair does not vouch for a
-subtitle.
+Лель", cannot be compared. `compare_signals` then lets the artist agree only
+when both records have a year or a runtime that agrees. Such a pair does not
+vouch for a subtitle.
 
 ### Live and remix marks
 
@@ -120,8 +121,9 @@ agree. `signal_hash` and `match_keys` do not read the mark.
 
 ### Known limits
 
-- Two different artists whose names are in different scripts do not conflict.
-  The other fields must tell the two records apart.
+- One artist in two scripts conflicts when no year and no runtime is on both
+  sides. Two artists in two scripts agree when a year or a runtime is near by
+  chance.
 - Two releases of one artist with the same title and no mark agree, such as a
   single and an album. No field of `Signals` tells them apart.
 - A live album whose title one catalogue writes without "Live" does not agree

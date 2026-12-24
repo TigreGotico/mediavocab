@@ -3,9 +3,9 @@
  "headline": {
   "positive": 924,
   "negative": 868,
-  "precision": 0.9879,
-  "recall": 0.881,
-  "f1": 0.9314,
+  "precision": 0.9878,
+  "recall": 0.8777,
+  "f1": 0.9295,
   "signal_hash_equal": 0.0292,
   "match_key_equal": 0.9026,
   "match_key_collision": 0.5276
@@ -13,9 +13,9 @@
  "headline_without_one_side_lacks": {
   "positive": 420,
   "negative": 868,
-  "precision": 0.9695,
-  "recall": 0.7571,
-  "f1": 0.8503,
+  "precision": 0.9692,
+  "recall": 0.75,
+  "f1": 0.8456,
   "signal_hash_equal": 0.0643,
   "match_key_equal": 0.7857,
   "match_key_collision": 0.5276
@@ -23,9 +23,9 @@
  "all_pairs": {
   "positive": 1072,
   "negative": 868,
-  "precision": 0.9879,
-  "recall": 0.7603,
-  "f1": 0.8593,
+  "precision": 0.9878,
+  "recall": 0.7575,
+  "f1": 0.8574,
   "signal_hash_equal": 0.0252,
   "match_key_equal": 0.778,
   "match_key_collision": 0.5276
@@ -45,8 +45,8 @@
    "positive": 117,
    "negative": 157,
    "precision": 1.0,
-   "recall": 0.8632,
-   "f1": 0.9266,
+   "recall": 0.8376,
+   "f1": 0.9116,
    "signal_hash_equal": 0.0256,
    "match_key_equal": 0.8547,
    "match_key_collision": 0.8153
@@ -107,8 +107,8 @@
    "positive": 113,
    "negative": 157,
    "precision": 1.0,
-   "recall": 0.8584,
-   "f1": 0.9238,
+   "recall": 0.8319,
+   "f1": 0.9082,
    "signal_hash_equal": 0.0265,
    "match_key_equal": 0.8496,
    "match_key_collision": 0.8153
@@ -284,7 +284,7 @@
   "positive/subtitle_or_article": {
    "pairs": 32,
    "share_of_side": 0.0299,
-   "compare_signals_match": 0.4062,
+   "compare_signals_match": 0.375,
    "signal_hash_equal": 0.0312,
    "match_key_equal": 0.2188
   },
@@ -298,7 +298,7 @@
   "positive/year_differs_more": {
    "pairs": 21,
    "share_of_side": 0.0196,
-   "compare_signals_match": 0.8095,
+   "compare_signals_match": 0.7143,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },

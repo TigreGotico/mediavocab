@@ -503,6 +503,16 @@ def _runtime_agrees(a: float, b: float, medium: Optional[MediaType]) -> bool:
     return not abs(a - b) > tolerance
 
 
+def vouches_for_name(ours: Any, theirs: Any, medium: Optional[MediaType]) -> bool:
+    """True when the year or the runtime of two records is on both sides and
+    agrees. A runtime that the medium does not compare says nothing."""
+    if ours.year and theirs.year and abs(ours.year - theirs.year) <= YEAR_WINDOW:
+        return True
+    return (ours.runtime is not None and theirs.runtime is not None
+            and medium not in _NO_RUNTIME_COMPARISON
+            and _runtime_agrees(ours.runtime, theirs.runtime, medium))
+
+
 # What stands between two names of one artist field: "A & B", "A feat. B".
 _BETWEEN_NAMES = re.compile(r"[,;&+]|\b(?:and|feat|featuring|ft)\b\.?", re.IGNORECASE)
 
@@ -533,7 +543,8 @@ def in_other_scripts(a: str, b: str) -> bool:
 
 
 def _same_artist(a: str, b: str) -> bool:
-    """Names in other scripts are not compared, so they agree. One side can name fewer of the artists than the other, each name whole.
+    """Names in other scripts cannot be compared and agree here;
+    ``compare_signals`` asks for one more fact. One side can name fewer of the artists than the other, each name whole.
     A name that is only a part of a name ("Prince" in "Prince Royce") differs."""
     if in_other_scripts(a, b):
         return True

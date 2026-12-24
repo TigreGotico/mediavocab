@@ -58,7 +58,7 @@ from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
     FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, any_title_agrees, best_title_score,
     disagree,
-    in_other_scripts, one_sided_subtitle, other_version, title_score,
+    in_other_scripts, one_sided_subtitle, other_version, title_score, vouches_for_name,
 )
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
@@ -240,7 +240,9 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
         medium = (_shared_medium(ours, theirs),) if field in ("title", "year", "runtime") else ()
         # Before the title rule: normalize drops the brackets that hold a mark.
         version = field == "title" and other_version(ours, theirs, medium[0])
-        if version or disagree(rule, a, b, *medium):
+        unsure = (field == "artist" and bool(a and b) and in_other_scripts(a, b)
+                  and not vouches_for_name(ours, theirs, _shared_medium(ours, theirs)))
+        if version or unsure or disagree(rule, a, b, *medium):
             if not version and field == "title" and _same_work_title(ours, theirs):
                 continue
             if isinstance(a, Enum):
