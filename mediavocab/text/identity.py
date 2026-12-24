@@ -68,6 +68,7 @@ _ROMAN = {ten + unit: 10 * t + u
 del _ROMAN[""]
 _ROMAN["c"] = 100
 _ARABIC = re.compile(r"[1-9][0-9]{0,2}")
+_YEAR_AT_END = re.compile(r"(.+) ((?:18|19|20)[0-9]{2})")
 
 
 # An ASCII title with no digit and no free Roman letter ends in no number. The
@@ -90,26 +91,30 @@ def _sequel(title: str) -> Tuple[str, Optional[int], bool]:
     return " ".join(words), None, False
 
 
-def _other_sequel(a: str, b: str) -> bool:
-    """True when the two titles end in different sequel numbers. No number is
-    the same as 1. "V" or "X" is also a word, so one letter counts only when
-    the rest of the two titles is equal."""
+def _other_number(a: str, b: str) -> bool:
+    """True when two titles end in different sequel numbers, or are equal apart
+    from the year at their end. No sequel number is the same as 1. "V" or "X" is
+    also a word, so one letter counts only when the rest of the titles is equal."""
     if not _may_number(a, b):
         return False
     rest_a, number_a, letter_a = _sequel(a)
     rest_b, number_b, letter_b = _sequel(b)
     if (letter_a or letter_b) and rest_a != rest_b:
         return False
-    return (number_a or 1) != (number_b or 1)
+    if number_a or number_b:
+        return (number_a or 1) != (number_b or 1)
+    # "Annual 2009" and "Annual 2010"; the rest of each title is all of it here.
+    year_a, year_b = _YEAR_AT_END.fullmatch(rest_a), _YEAR_AT_END.fullmatch(rest_b)
+    return bool(year_a and year_b and year_a[1] == year_b[1] and year_a[2] != year_b[2])
 
 
 def title_score(a: str, b: str) -> float:
-    """title_ratio, and 0 for the title of another sequel."""
-    return 0.0 if _other_sequel(a, b) else title_ratio(a, b)
+    """title_ratio, and 0 for the title of another sequel or year."""
+    return 0.0 if _other_number(a, b) else title_ratio(a, b)
 
 
 def _same_title(a: str, b: str) -> bool:
-    if _other_sequel(a, b):
+    if _other_number(a, b):
         return False
     if title_ratio(a, b) >= TITLE_MIN:
         return True
