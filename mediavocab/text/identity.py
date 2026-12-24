@@ -70,6 +70,15 @@ _ROMAN["c"] = 100
 _ARABIC = re.compile(r"[1-9][0-9]{0,2}")
 
 
+# An ASCII title with no digit and no free Roman letter ends in no number. The
+# search costs far less than normalize().
+_MAY_NUMBER = re.compile(r"[0-9]|(?<![a-z])[ivxc]+(?![a-z])", re.IGNORECASE)
+
+
+def _may_number(a: str, b: str) -> bool:
+    return not (a.isascii() and b.isascii()) or bool(_MAY_NUMBER.search(a) or _MAY_NUMBER.search(b))
+
+
 def _sequel(title: str) -> Tuple[str, Optional[int], bool]:
     """(the title before the number, the number, whether it is one letter)."""
     words = normalize(title).split()
@@ -85,6 +94,8 @@ def _other_sequel(a: str, b: str) -> bool:
     """True when the two titles end in different sequel numbers. No number is
     the same as 1. "V" or "X" is also a word, so one letter counts only when
     the rest of the two titles is equal."""
+    if not _may_number(a, b):
+        return False
     rest_a, number_a, letter_a = _sequel(a)
     rest_b, number_b, letter_b = _sequel(b)
     if (letter_a or letter_b) and rest_a != rest_b:
@@ -103,6 +114,8 @@ def _same_title(a: str, b: str) -> bool:
     if title_ratio(a, b) >= TITLE_MIN:
         return True
     # "Taxi" is "Taxi 1", and "Rocky II" is "Rocky 2".
+    if not _may_number(a, b):
+        return False
     rest_a, number_a, letter_a = _sequel(a)
     rest_b, number_b, letter_b = _sequel(b)
     if (letter_a or letter_b) and rest_a != rest_b:
