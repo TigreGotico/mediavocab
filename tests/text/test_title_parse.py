@@ -381,6 +381,21 @@ def test_a_mark_before_a_japanese_bracket():
     assert (r.title, r.language_hint) == ("Thor: Amor e Trovão", "dubbed")
 
 
+@pytest.mark.parametrize("raw,title", [
+    ("【HD】進撃の巨人", "進撃の巨人"),
+    ("【4K】Shibuya Night Walk", "Shibuya Night Walk"),
+    ("【1080p】【Dubbed】 Some Name", "Some Name"),
+    ("【推しの子】", "【推しの子】"),
+])
+def test_a_japanese_bracket_at_the_start(raw, title):
+    assert parse_title(raw).title == title
+
+
+@pytest.mark.parametrize("raw", ["Some Name [HD Remix]", "Some Name 【HD Remix】"])
+def test_a_remix_in_a_bracket_stays(raw):
+    assert parse_title(raw).title == raw
+
+
 @pytest.mark.parametrize("raw, lang", [
     ("Some Name Dubbet", None),
     ("Some Name Dublado", "da-dk"),

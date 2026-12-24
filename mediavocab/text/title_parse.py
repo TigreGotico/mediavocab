@@ -60,9 +60,11 @@ _AKA_PARENS_RE = re.compile(r"\(([^()]{3,60})\)")
 _BEFORE_CUT = r"\s*[:\-–—]\s*(?:the\s+)?"
 # A final dash is part of the name when no space precedes it: "咲-Saki-".
 _CLEANUP_RE = re.compile(r"(?:[\s,;:\[\(\{【]|(?<=\s)[-–—])+$")
-_LEADING_RE = re.compile(r"^[\s,;:\]\)\}\-–—]+")
+_LEADING_RE = re.compile(r"^[\s,;:\]\)\}】\-–—]+")
 _OTHER_SCRIPT_RE = re.compile(r"[\u0600-\u06ff\u3040-\u30ff\u3400-\u9fff]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
+# A remix is another recording, so "[HD Remix]" is not a mark.
+_REMIX_RE = re.compile(r"\bremix(?:es)?\b", re.IGNORECASE)
 
 _RESOLUTION_RE = re.compile(
     r"\b(?:\d{3,4}p|1080i|4K|HD(?:\s?(?:720|1080)p?)?|UHD|HDR10?\+?|Dolby\s+Vision)\b",
@@ -248,7 +250,7 @@ def _find_marks(text: str, lang: Optional[str]) -> List[_Mark]:
         if not kept or mark.start >= kept[-1].end:
             kept.append(mark)
 
-    brackets = [m.span() for m in _BRACKET_RE.finditer(text)]
+    brackets = [m.span() for m in _BRACKET_RE.finditer(text) if not _REMIX_RE.search(m.group(0))]
     connector = _mark("marker_connector", lang)
     starts = {}
     for mark in reversed(kept):
