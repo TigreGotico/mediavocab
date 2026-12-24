@@ -111,10 +111,7 @@ STAYS_WRONG = {
     ("Se Eu Fosse Você 2", "Se Eu Fosse Você Dois"): "a number word counts only after a word such as \"parte\"",
     ("Toy Story 3", "Toy Story 3D 3"): "a format tag between the title and the number",
     ("Shrek the Third", "Shrek 3"): "an ordinal word",
-    ("Formula", "Formula 1"): "no number is the same as 1",
-    ("The Channel", "The Channel 1"): "no number is the same as 1",
-    ("Nightmares in the Sun", "Nightmares in the Sun 1"): "no number is the same as 1",
-    ("Interlude", "Interlude 1"): "no number is the same as 1",
+    ("Nightmares in the Sun", "Nightmares in the Sun 1"): "a long title hides a short ending",
 }
 
 

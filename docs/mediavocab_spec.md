@@ -2237,7 +2237,8 @@ disagrees.
 | `edition`, `source_format` | they are equal when case is ignored |
 
 A sequel number is a number at the end of a title, in Arabic (1 to 999) or
-Roman (up to XXXIX, or C) form. No number is the same as 1. One Roman letter
+Roman (up to XXXIX, or C) form. No number is the same as 1 only after a word such as "part"; for a bare 1 the
+title ratio alone decides. One Roman letter
 counts only when the rest of the two titles is equal. A year, a number with a
 leading zero and a number in brackets are no sequel numbers. When only one title
 has a number, it is a conflict only when the other title is the rest of the

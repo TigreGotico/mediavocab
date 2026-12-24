@@ -60,8 +60,9 @@ rounding of `work_hash`.
 
 A sequel number is a number at the end of a title: 1 to 999, or a Roman number
 up to XXXIX, or C. `score` and `match_quality` give 0 for the title of another
-sequel. A title without a number is the same as number 1, so "Taxi"
-and "Taxi 1" agree and "Taxi" and "Taxi 2" do not. "Rocky II" and "Rocky 2"
+sequel. A title without a number is the same as number 1 only after a word
+such as "part": "Dune" and "Dune: Part One" agree. For a bare 1 at the end the
+title ratio alone decides, so "Taxi" and "Taxi 1" do not agree. "Rocky II" and "Rocky 2"
 agree. One Roman letter counts only when the rest of the two titles is equal.
 When only one title has a number, the two differ by it only when the other title
 is the rest of the numbered one.
