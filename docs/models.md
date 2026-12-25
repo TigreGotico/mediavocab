@@ -399,8 +399,8 @@ signal_hash(s) -> str                           # canonical-id seed
 ### Other titles, stored Works and candidate keys
 
 `aka` holds the other titles of the same work. In `compare_signals` a title
-agrees when any known title of one side agrees with any known title of the
-other. Two main titles that are two numbers of one title ("Taxi", "Taxi 2")
+agrees when a main title of one side agrees with any title of the other. An
+other title with no letter or digit, or of one Latin letter, does not count. Two main titles that are two numbers of one title ("Taxi", "Taxi 2")
 never agree. No hash reads `aka`.
 
 `signals_from` gives the signals of a stored `Work`, so that a Work can go into
@@ -411,7 +411,8 @@ host and creator credits, or else the name that `Work.from_signals` stored.
 
 `match_keys` takes a `Work` or `Signals` and gives one key for each known title:
 the medium and the normalised title without a leading English article. Use the keys to
-find candidates in an index, and `compare_signals` to decide.
+find candidates in an index, and `compare_signals` to decide: a pair can share a
+key and still conflict.
 
 ```python
 from mediavocab import MediaType, Signals, Work, compare_signals, signals_from
