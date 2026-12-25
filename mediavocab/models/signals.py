@@ -58,7 +58,7 @@ from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
     FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, any_title_agrees, best_title_score,
     disagree,
-    one_sided_subtitle, other_version, title_score,
+    in_other_scripts, one_sided_subtitle, other_version, title_score, vouches_for_name,
 )
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
@@ -214,7 +214,8 @@ def _vouched(ours: Signals, theirs: Signals) -> bool:
     if not (ours.year and theirs.year and ours.artist and theirs.artist):
         return False
     return (not disagree("year", ours.year, theirs.year)
-            and not disagree("artist", ours.artist, theirs.artist))
+            and not disagree("artist", ours.artist, theirs.artist)
+            and not in_other_scripts(ours.artist, theirs.artist))
 
 
 def _same_work_title(ours: Signals, theirs: Signals) -> bool:
@@ -243,7 +244,9 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
         medium = (shared,) if field in ("title", "year", "runtime") else ()
         # Before the title rule: normalize drops the brackets that hold a mark.
         version = field == "title" and other_version(ours, theirs, shared)
-        if version or disagree(rule, a, b, *medium):
+        unsure = (field == "artist" and bool(a and b) and in_other_scripts(a, b)
+                  and not vouches_for_name(ours, theirs, shared))
+        if version or unsure or disagree(rule, a, b, *medium):
             if not version and field == "title" and _same_work_title(ours, theirs):
                 continue
             if isinstance(a, Enum):

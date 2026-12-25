@@ -542,6 +542,16 @@ def _runtime_agrees(a: float, b: float, medium: Optional[MediaType]) -> bool:
     return not abs(a - b) > tolerance
 
 
+def vouches_for_name(ours: Any, theirs: Any, medium: Optional[MediaType]) -> bool:
+    """True when the year or the runtime of two records is on both sides and
+    agrees. A runtime that the medium does not compare says nothing."""
+    if ours.year and theirs.year and abs(ours.year - theirs.year) <= YEAR_WINDOW:
+        return True
+    return (ours.runtime is not None and theirs.runtime is not None
+            and medium not in _NO_RUNTIME_COMPARISON
+            and _runtime_agrees(ours.runtime, theirs.runtime, medium))
+
+
 # What stands between two names of one artist field: "A & B", "A feat. B".
 _BETWEEN_NAMES = re.compile(r"[,;&+]|\b(?:and|feat|featuring|ft)\b\.?", re.IGNORECASE)
 
@@ -558,11 +568,25 @@ def _names(artist: str) -> set:
     return {name for name in map(_person, _BETWEEN_NAMES.split(artist)) if name}
 
 
+def _scripts(text: str) -> set:
+    return {unicodedata.name(c, "").partition(" ")[0] for c in text if c.isalpha()}
+
+
+def in_other_scripts(a: str, b: str) -> bool:
+    """True when two names have letters and no script in common, such as "Katya
+    Lel" and "Катя Лель": their characters say nothing about who they name."""
+    if a.isascii() and b.isascii():
+        return False
+    x, y = _scripts(normalize(a)), _scripts(normalize(b))
+    return bool(x and y) and not x & y
+
+
 def _same_artist(a: str, b: str) -> bool:
-    """One side can name fewer of the artists than the other, each name whole.
+    """Names in other scripts cannot be compared and agree here;
+    ``compare_signals`` asks for one more fact. One side can name fewer of the artists than the other, each name whole.
     A name that is only a part of a name ("Prince" in "Prince Royce") differs."""
     x, y = normalize(a), normalize(b)
-    if x == y:
+    if x == y or in_other_scripts(a, b):
         return True
     whole_a, whole_b = _HONORIFICS.sub("", x), _HONORIFICS.sub("", y)
     if whole_a == whole_b:
