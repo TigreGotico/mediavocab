@@ -59,6 +59,8 @@ TAILS = ["", " 1", " 2", " II", " two", " 01", " Part 1", " Part 2", " Part II",
 
 def test_a_rejected_pair_has_a_conflict():
     works = [music(stem + tail) for stem, tail in itertools.product(STEMS, TAILS)]
+    # Neither title as written may hold a number; the normalized ones do.
+    works += [music("The Harbour Lights of Boston Chapter/One"), music("The Harbor Lights of Boston Chapter/Two")]
     places: dict = {}
     facts = [outline(work, places) for work in works]
     wrong = [(a.title, b.title) for (a, x), (b, y) in itertools.combinations(zip(works, facts), 2)
