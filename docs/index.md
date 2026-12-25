@@ -83,6 +83,7 @@ The pages stand in reading order.
 | [Taxonomy reference](taxonomy.md) | Every enum value. |
 | [Models reference](models.md) | Every field, with guides to decide between models. |
 | [Text utilities](text-utilities.md) | Normalise, compare, hash, parse titles, classify and check ISO values. |
+| [Benchmarks](benchmarks.md) | How well records match and names are read, with figures. |
 
 ### Guides
 

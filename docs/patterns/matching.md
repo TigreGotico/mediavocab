@@ -104,4 +104,4 @@ except IdentityConflict as error:
 [Quality and release ranking](quality-and-ranking.md) for `score_breakdown`.
 
 ---
-[← Text utilities](../text-utilities.md) · [Home](../index.md) · [Store records →](storing.md)
+[← Benchmarks](../benchmarks.md) · [Home](../index.md) · [Store records →](storing.md)
