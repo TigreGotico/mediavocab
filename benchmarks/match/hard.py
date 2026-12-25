@@ -22,7 +22,6 @@ NAMES = ("Prince", "Queen", "James", "America", "Nelly", "Bush", "Genesis", "Nir
          "Kiss", "Air", "Eve", "Joe", "Sam", "Tiffany", "Usher", "Seal", "Heart", "Muse")
 TITLES = ("Love", "Angel", "Alive", "Dreams", "Forever", "Heaven", "Stay", "Hold On", "Home",
           "Gold", "One", "Crazy", "Summer", "Believe", "Freedom", "Paradise", "Tonight", "Run")
-NOT_ONE_BOOK = {"OL20403008W"}  # a novel and a manga, both with a volume 7
 SHOWS = 110  # further TVmaze episode lists for the two-part stories
 # Wikidata links these as versions, but no source shows one film in two cuts.
 NOT_A_CUT = [
@@ -111,7 +110,7 @@ def volume_spelling(f, pairs, data, cache):
  ?i wdt:P179 ?series ; wdt:P648 ?v ; rdfs:label ?l . FILTER(STRENDS(?v, "W") && lang(?l) = "en")
  FILTER(REGEX(?l, "\\b(vol\\.?|volume|book|part|tome|band) *([0-9]+|[ivx]+|one|two|three|four|five)\\b", "i")) }""")
     labels = {r["v"]: volume(r["l"]) for r in rows}
-    wanted = sorted(olid for olid, found in labels.items() if found and olid not in NOT_ONE_BOOK)
+    wanted = sorted(olid for olid, found in labels.items() if found and olid not in kit.NOT_ONE_BOOK)
     local = {}
     columns = ["olid", "title", "authors", "first_publish_year"]
     for part in sorted(data.glob("openlibrary-books-*.parquet")):

@@ -28,7 +28,7 @@ def test_hard_negatives_are_there():
 
 def test_common_true_pairs_are_there():
     kinds = Counter(r["kind"] for r in run.load() if r["same"])
-    for kind in ("number_spelling", "digits_and_signs", "and_sign", "accent", "apostrophe", "packaging_word"):
+    for kind in ("number_spelling", "digits_and_signs", "and_sign", "article_position", "accent", "apostrophe", "packaging_word"):
         assert kinds[kind] >= 5, (kind, kinds[kind])
 
 

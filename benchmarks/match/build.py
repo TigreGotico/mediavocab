@@ -42,6 +42,11 @@ ONE_WORK = [
     {("openlibrary", "OL14874301W"), ("openlibrary", "OL18620389W")},
     {("openlibrary", "OL17412999W"), ("openlibrary", "OL17444835W")},
 ]
+# Open Library works that Wikidata links to another work: P648 proves nothing for them.
+NOT_ONE_BOOK = {
+    "OL20403008W",  # a novel and a manga, both with a volume 7
+    "OL4088364W",  # a short story and the collection that takes its title
+}
 # The classes that a Wikidata item must have, or have a subclass of.
 CLASSES = {
     "film": ["Q11424"],

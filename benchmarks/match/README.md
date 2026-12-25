@@ -12,8 +12,8 @@ The script measures the mediavocab that Python imports, and prints its path.
 
 | Line in `results.json` | Precision | Recall | F1 |
 | :--- | ---: | ---: | ---: |
-| `headline` | 0.933 | 0.774 | 0.846 |
-| `headline_without_one_side_lacks` | 0.842 | 0.579 | 0.686 |
+| `headline` | 0.933 | 0.764 | 0.840 |
+| `headline_without_one_side_lacks` | 0.844 | 0.568 | 0.679 |
 | `headline_without_hard` | 0.974 | 0.794 | 0.875 |
 | `headline_without_hard_or_one_side_lacks` | 0.923 | 0.571 | 0.706 |
 
@@ -168,6 +168,11 @@ books of one series, chosen by the seed. Most are manga volumes, and most
 differ only as "Volume N" and "Vol. N". It can show a loss for 2 of its 12
 pairs only, because `compare_signals` does not join the others.
 
+Some true pairs cannot show a loss by a title rule, because their titles agree
+and another field conflicts: Nō Otoko and The Naïve and Sentimental Lover (year),
+Jigoku Sensei Nūbē (runtime), and four Fullmetal Alchemist volumes (the author in
+two scripts).
+
 `common.py` chooses the other positive kinds. Both titles are as their source
 writes them, and an id of a source joins them. It takes at most four pairs of one
 series or one artist. A `packaging_word` pair of music is a release against its
@@ -180,10 +185,11 @@ The sources give fewer pairs than wanted for some kinds:
   two works of one title under such names are nearly always one book of one person
   ("Miller" and "I. J. Miller"), so no id proves that they differ.
 - `cut`: only the films that Wikidata links as a version with its own IMDb id.
-- `number_spelling`: the sources rarely write one number in two ways.
+- `number_spelling`: the sources rarely write one number in two ways, and most
+  of the pairs are games.
 - `packaging_word`: few books carry such a word in an Open Library title and also
   have a Wikidata item.
-- `article_position`: one pair.
+- `article_position`: the 7 candidates, all books.
 - "Selected Poems" and alike, two works by one author: the local Open Library
   files give none, so the set does not hold the kind.
 

@@ -11,6 +11,7 @@ import build as kit
 import pyarrow.parquet as pq
 
 PER_GROUP = 4  # pairs of one series or one artist
+UNCONFIRMED = {"a0149abc-0e81-4987-9ae7-6caf997daaf3"}  # a release with no check against MusicBrainz
 ROMAN = ["ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii",
          "xiii", "xiv", "xv"]
 WORDS = ["one", "two", "three", "four", "five", "six",
@@ -24,7 +25,8 @@ BESIDE_DIGIT = re.compile(r"(?<=[^\W_])[\W_]*(?=\d)|(?<=\d)[\W_]*(?=[^\W_])")
 SHARES = (
     (("number_spelling",), 40),
     (("digits_and_signs",), 15),
-    (("and_sign", "article_position", "accent", "apostrophe"), 20),
+    (("and_sign", "accent", "apostrophe"), 20),
+    (("article_position",), 7),
 )
 PACKAGING = r"deluxe(?: edition| version)?|reissue|box set|expanded edition|special edition|limited edition"
 BOOK_PACKAGING = r"(?i)\s*(?:[(\[](?:paperback|unabridged|a novel)[)\]]|[:,] a novel)$"
@@ -109,15 +111,18 @@ def series(f, data):
             yield "anime" if japanese else "series", imdb, label, kit.tvmaze_show(row)
 
 
-def dbpedia_labels(f, kind, link):
+def dbpedia_labels(f, kind, link, only=""):
     """(page, label, id) of the DBpedia pages of one class whose label has a figure or a sign."""
     for offset in range(0, 30000, 10000):
-        rows = kit.dbpedia(f, f"""SELECT ?p ?label ?id WHERE {{ ?p a dbo:{kind} ; {link} ?id ; rdfs:label ?label .
- FILTER(lang(?label) = 'en' && regex(?label, "[0-9&']| (II|III|IV|VI) |[^ ] (II|III|IV)$")) }}
- LIMIT 10000 OFFSET {offset}""")
+        # Virtuoso pages a sorted result only from a subquery.
+        rows = kit.dbpedia(f, f"""SELECT ?p ?label ?id WHERE {{ {{ SELECT DISTINCT ?p ?label ?id WHERE {{
+ ?p a dbo:{kind} ; {link} ?id ; rdfs:label ?label .
+ FILTER(lang(?label) = 'en' && regex(?label, "[0-9&']| (II|III|IV|VI) |[^ ] (II|III|IV)$")) {only} }}
+ ORDER BY ?p ?label ?id }} }} LIMIT 10000 OFFSET {offset}""")
         yield from ((r["p"], unbracketed(r["label"]), r["id"]) for r in rows)
         if len(rows) < 10000:
             return
+    raise SystemExit(f"more {kind} rows than the pages hold: add pages")
 
 
 def dbpedia_record(page, title, outside, medium):
@@ -140,9 +145,9 @@ def films(f, data):
 def games(f, data):
     pages = defaultdict(set)
     link = "<http://www.w3.org/2002/07/owl#sameAs>"
-    for page, title, uri in dbpedia_labels(f, "VideoGame", link):
-        if uri.startswith("http://www.wikidata.org/entity/"):
-            pages[uri.rsplit("/", 1)[1]].add((page, title))
+    only = "FILTER(STRSTARTS(STR(?id), 'http://www.wikidata.org/entity/'))"
+    for page, title, uri in dbpedia_labels(f, "VideoGame", link, only):
+        pages[uri.rsplit("/", 1)[1]].add((page, title))
     pages = {item: next(iter(found)) for item, found in pages.items() if len(found) == 1}
     ids = sorted(pages)
     for start in range(0, len(ids), 400):
@@ -172,7 +177,7 @@ def books(f, data):
     seen = {r["v"]: r["l"] for r in f.sparql("""SELECT ?v ?l WHERE {
  ?i wdt:P31 wd:Q7725634 ; wdt:P648 ?v ; rdfs:label ?l . FILTER(STRENDS(?v, "W") && lang(?l) = "en") }""")}
     for row in open_library(data, filters=[("olid", "in", sorted(seen))]):
-        if spelled(seen[row["olid"]], row["title"]):
+        if row["olid"] not in kit.NOT_ONE_BOOK and spelled(seen[row["olid"]], row["title"]):
             yield "book", row["olid"], seen[row["olid"]], book_record(row)
 
 
@@ -270,7 +275,8 @@ def release_packaging(f, pairs, data, cache):
             artists[credit["artist"]["id"]].append((first, other))
     few = [p for rows in artists.values() for p in kit.take(rows, PER_GROUP, lambda p: p[0]["id"])]
     for a, b in kit.take(few, 40, lambda p: p[0]["id"]):
-        pairs.add("music", a, b, True, "packaging_word")
+        if b["id"] not in UNCONFIRMED:
+            pairs.add("music", a, b, True, "packaging_word")
 
 
 PARTS = {"spellings": spellings, "book_packaging": book_packaging, "release_packaging": release_packaging}
