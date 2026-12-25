@@ -76,3 +76,19 @@ def test_two_marked_titles_are_left_to_the_title_ratio(a, b):
 
 def test_the_rule_is_for_music_only():
     assert set(_answers("Lover", "Lover (Live)", MediaType.MOVIE).values()) == {True}
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Summer of 69", "Summer of 69 (Live)"),
+    ("Hotel California", "Hotel California (Live 1994)"),
+    ("Three Kings (Live)", "3 Kings"),
+    ("Three Kings (2017 Remix)", "3 Kings"),
+])
+def test_a_mark_in_brackets_keeps_two_spellings_of_numbers_apart(a, b):
+    x, y = (Signals(title=t, medium=MediaType.MUSIC) for t in (a, b))
+    assert [c.signal for c in compare_signals(x, y)] == ["title"]
+    assert [c.signal for c in compare_signals(y, x)] == ["title"]
+    assert match_quality(x, y) < 1.0 and match_quality(y, x) < 1.0
+    v, w = (Work(title=t, media_type=MediaType.MUSIC) for t in (a, b))
+    assert [c.field for c in compare(v, w)] == ["title"]
+    assert score(v, w) == 0.0 and score(w, v) == 0.0

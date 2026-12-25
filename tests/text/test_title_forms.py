@@ -1,4 +1,6 @@
 """Two spellings of one title: "&", "A Novel" and number words (spec: §6.5)."""
+import time
+
 import pytest
 
 from mediavocab import MediaType, Signals, Work, compare_signals, match_quality, signal_hash
@@ -57,3 +59,15 @@ def test_labelled_pairs(a, b, medium, same):
 
 def test_the_hash_keeps_the_given_spelling():
     assert signal_hash(Signals(title="War & Peace")) != signal_hash(Signals(title="War and Peace"))
+
+
+@pytest.mark.parametrize("title", [
+    "Song" + " " * 700 + "x", "Song" + " \t\n" * 250 + "(Part", "x" + " " * 700 + ": A Novel",
+    "Chapter 3" + " " * 700 + "x",
+], ids=["spaces", "white space", "novel", "chapter"])
+def test_a_long_run_of_spaces_in_a_title_costs_little(title):
+    start = time.process_time()
+    for medium in (MediaType.MUSIC, MediaType.BOOK, MediaType.EPISODIC_SERIES):
+        x, y = (Signals(title=t, medium=medium, episode=3) for t in (title, title + " 4 (Live)"))
+        compare_signals(x, y), match_quality(x, y)
+    assert time.process_time() - start < 1.0
