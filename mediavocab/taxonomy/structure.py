@@ -1,15 +1,8 @@
-"""Structure — the derived temporal-shape axis (spec: A6, §3.12/§4.16).
+"""Structure: the shape of a work in time.
 
-Routing-family (A6); orthogonal to identity. Derived from MediaType via
-``infer_structure()`` (the same derived-axis pattern as PlaybackType, §3.8);
-never persisted on Work or Release (A6, A7). Answers: "how is this work
-structured in time?"
-— one self-contained unit, a series of discrete instalments, an unbounded
-continuous stream, or an ordered collection of members.
-
-Mirrors :mod:`mediavocab.taxonomy.modality` (``PlaybackType`` /
-``MEDIA_TYPE_TO_PLAYBACK_TYPE`` / ``infer_playback_type``): a derived,
-routing axis with an exhaustive MediaType table and an ``infer_*`` helper.
+One unit, a series of instalments, a stream without an end, or an ordered
+collection. ``infer_structure`` derives it from the ``MediaType``. No record
+stores it.
 """
 from __future__ import annotations
 
@@ -20,7 +13,7 @@ from mediavocab.taxonomy.media_type import MediaType
 
 
 class Structure(str, Enum):
-    """How a Work is structured in time — derived routing axis (spec: A6, §3.12/§4.16)."""
+    """The shape of a work in time."""
 
     SINGLE     = "single"      # one self-contained work: a movie, a track, a book
     EPISODIC   = "episodic"    # a series of discrete instalments: tv series, podcast
@@ -55,5 +48,5 @@ MEDIA_TYPE_TO_STRUCTURE: Dict[MediaType, Structure] = {
 
 
 def infer_structure(media_type: MediaType) -> Structure:
-    """Default temporal Structure for a MediaType (§4.16)."""
+    """The default structure of a ``MediaType``."""
     return MEDIA_TYPE_TO_STRUCTURE.get(media_type, Structure.UNKNOWN)

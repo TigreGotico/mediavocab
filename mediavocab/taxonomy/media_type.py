@@ -1,17 +1,13 @@
-"""MediaType — the schema axis of a Work (spec: A1, §3.2/§4.1)."""
+"""MediaType: the medium of a work."""
 from enum import Enum
 
 
 class MediaType(str, Enum):
-    """The schema axis: what schema, what databases, what tolerances (spec: A1, §3.2/§4.1).
+    """The medium of a work. It decides the fields, the catalogues and the tolerances
+    of a comparison, and ``work_hash`` reads it. A genre is not a medium.
 
-    Carried on ``Work.media_type`` for the Work's lifetime (A4) and is a
-    ``work_hash`` input (§6.3). A value earns its place via A1's three-clause
-    test (schema OR disjoint database OR tolerance divergence); genre is not
-    type (T1), delivery is not type (A3).
-
-    GENERIC / NOT_MEDIA / CONTROL are pipeline sentinels rejected at Work
-    construction (spec: T8, §4.1).
+    ``GENERIC``, ``NOT_MEDIA`` and ``CONTROL`` are for queries. A ``Work`` rejects
+    them.
     """
 
     MOVIE = "movie"

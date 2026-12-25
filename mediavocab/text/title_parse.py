@@ -1,15 +1,8 @@
-"""Structured extraction from raw media title strings (spec: §3.4/§3.5).
+"""Read the parts of a title as a person writes it: year, season and episode,
+variant, edition and format marks, other titles and language hints.
 
-Parses a single raw title into clean components — year, season/episode,
-variant/edition/format markers, alternative titles, language hints.
-
-The input is a title as a person writes it: a search result, a page or an
-upload name. Names of files belong to guessit, for example
-``guessit.guessit("Show.Name.S01E02.720p.WEB-DL.x264-GRP.mkv")``.
-
-Locale-based keyword matching reuses ``mediavocab.locale`` so the cut /
-edition / format vocabulary can be extended in `.voc` files without
-touching Python.
+Names of files belong to guessit. The words of cuts, editions and formats are
+in the ``.voc`` files of ``mediavocab.locale``.
 """
 from __future__ import annotations
 

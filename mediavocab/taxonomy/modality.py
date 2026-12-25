@@ -1,7 +1,6 @@
-"""PlaybackType — the derived player-surface axis (spec: A6, §3.8/§4.11).
+"""PlaybackType: the player that a work needs.
 
-Routing-family (A6); orthogonal to identity. Derived from MediaType via
-``infer_playback_type()``; never persisted on Work or Release (A6, A7).
+``infer_playback_type`` derives it from the ``MediaType``. No record stores it.
 """
 from __future__ import annotations
 
@@ -12,7 +11,7 @@ from mediavocab.taxonomy.media_type import MediaType
 
 
 class PlaybackType(str, Enum):
-    """What player surface a Work needs — derived routing axis (spec: A6, §3.8/§4.11)."""
+    """The player that a work needs."""
 
     AUDIO = "audio"
     VIDEO = "video"
@@ -47,5 +46,5 @@ MEDIA_TYPE_TO_PLAYBACK_TYPE: Dict[MediaType, PlaybackType] = {
 
 
 def infer_playback_type(media_type: MediaType) -> PlaybackType:
-    """Default playback type for a MediaType (§4.11)."""
+    """The default playback type of a ``MediaType``."""
     return MEDIA_TYPE_TO_PLAYBACK_TYPE.get(media_type, PlaybackType.UNKNOWN)

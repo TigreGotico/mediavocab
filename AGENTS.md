@@ -24,6 +24,6 @@ python3 scripts/consumer_contract.py   # tests/contract against the consumers on
 
 ## Rules
 
-- Each public enum, model and operation cites its spec clause in its docstring as `(spec: <clause>)`. `tests/test_spec_citations.py` checks it.
+- A docstring says what a thing does. The reason for a rule belongs in the specification.
 - The stability policy is in `docs/stability.md`. `tests/test_public_api.py` and `tests/test_hash_stability_pins.py` enforce it.
 - Each docs page has an agent-hint comment with a `verify` command. Run it after you change the page.

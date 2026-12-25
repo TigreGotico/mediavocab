@@ -1,22 +1,16 @@
-"""ContentForm — the experiential axis (spec: A8a, §3.3/§4.2).
+"""ContentForm: is a work primary, or does it go with another work?
 
-Orthogonal to MediaType (which captures schema) and content_genres (which captures
-aesthetic). ContentForm answers: "is this a primary work, or supplementary to one?"
-
-A trailer for Inception is `MediaType.MOVIE` with `ContentForm.TRAILER`. A reaction
-video covering an anime episode is `MediaType.EPISODIC_SERIES` with `ContentForm.REACTION`
-and a `WorkRelation(BONUS_FOR=parent)`.
+A trailer of a film is ``MediaType.MOVIE`` with ``ContentForm.TRAILER``. A
+reaction to an episode is ``EPISODIC_SERIES`` with ``REACTION``.
 """
 from enum import Enum
 
 
 class ContentForm(str, Enum):
-    """Experiential kind of a Work — orthogonal to MediaType (spec: A8a, §3.3/§4.2).
+    """What a work is beside its medium, such as a trailer.
 
-    The one human-perception axis admitted to identity: it enters ``work_hash``
-    by A8b (a trailer shares title/year/media_type with the primary work and
-    would otherwise collide — spec §6.3) and is immutable after canonicalisation
-    (§8.1). ``PRIMARY`` is the default, not an absence value (A2).
+    ``work_hash`` reads it, because a trailer has the title, year and medium of its
+    film.
     """
 
     PRIMARY       = "primary"        # the canonical work itself (default)

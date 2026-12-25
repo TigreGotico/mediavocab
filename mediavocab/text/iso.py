@@ -1,4 +1,4 @@
-"""ISO 639 / ISO 3166 helpers (spec: §6.7). Stdlib only."""
+"""ISO 639 and ISO 3166 codes."""
 from __future__ import annotations
 
 import logging

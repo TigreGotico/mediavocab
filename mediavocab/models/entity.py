@@ -1,11 +1,4 @@
-"""Entity, EntityRef, Membership, Credit — the third identity and its edges
-(spec: A5/T3, §5.1/§5.2).
-
-Entity is the third identity of §1.3 (a participant that is not a Work);
-Membership is admitted by A5 (temporal state paired with an orthogonal kind,
-both stored); Credit is the §1.4 Entity→Work edge (distinct from band-roster
-membership by T3).
-"""
+"""Participants in a work, their credits and their memberships."""
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -28,11 +21,10 @@ _LOG = logging.getLogger(__name__)
 
 
 class EntityRef(BaseModel):
-    """Lightweight reference to an entity (spec: §5.1).
+    """A pointer to an entity.
 
-    `localized_names`: list of `(name, ISO 639-1)` tuples for cross-locale
-    matching. Description-family (§1.5, A7-clean) — never hashed; the same name
-    in another script is not a different entity.
+    ``localized_names`` holds ``(name, ISO 639-1)`` pairs for a match across
+    languages. No hash reads them.
     """
 
     model_config = _CFG
@@ -44,13 +36,10 @@ class EntityRef(BaseModel):
 
 
 class Membership(Checked):
-    """A time-sliced membership of an entity in a group (spec: A5, §5.2).
+    """The membership of an entity in a group over a time.
 
-    Two orthogonal facets (A5):
-      - `kind` (MembershipKind): role-shape — MEMBER / TOURING / SESSION.
-      - `temporal` (TemporalState): time-state — ACTIVE / ENDED / INACTIVE_GROUP.
-
-    `date_to = None` does NOT mean *current* — check `temporal`.
+    ``kind`` is the role and ``temporal`` the state in time. ``date_to = None``
+    does not mean current: read ``temporal``.
     """
 
     model_config = _CFG
@@ -79,17 +68,11 @@ class Membership(Checked):
 
 
 class Credit(BaseModel):
-    """An entity's contribution to a specific Work — the §1.4 Entity→Work edge
-    (spec: §1.4/§5.2; distinct from roster Membership by T3).
+    """What an entity did on one work.
 
-    Order in the list is the editorial credit order (poster billing, liner notes).
-
-    `role` is a free-text editorial label (e.g. "Executive Producer", "ADR
-    Director"). `relation_role` is the canonical typed role from the taxonomy.
-    When both are set they should agree — `role` is the human-readable
-    expansion of `relation_role`. A validator logs a WARNING when they visibly
-    disagree, but does not reject the record (cross-provider ingestion often
-    uses provider-specific labels before normalisation).
+    The order of the list is the order of the credits. ``role`` is a free label,
+    such as "ADR Director", and ``relation_role`` the typed role. A visible
+    disagreement between them logs a warning.
     """
 
     model_config = _CFG
@@ -124,8 +107,7 @@ class Credit(BaseModel):
 
 
 class Entity(Checked):
-    """The third identity of §1.3 — a participant that is not a Work
-    (spec: §1.3/§5.2). A person, group, organisation, series, or device."""
+    """A participant that is not a work: a person, group, organisation, series or device."""
 
     model_config = _CFG
 

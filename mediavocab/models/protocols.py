@@ -1,12 +1,6 @@
-"""Cross-source resolver contract — abstract base, no runtime registry
-(spec: §1.7 non-goals; three-axis gate A6, §6.5).
+"""The interface of a metadata provider.
 
-Defines the typed interface a metadata provider implements when participating
-in a cross-source resolver pipeline. The resolver gate is three-axis and
-orthogonal — ``(media × playback_type × genre_filter)`` (A6, §3.8/§3.6).
-
-The actual registry, dispatcher, and consolidation logic live in downstream
-packages (e.g. `metadatarr.resolve`). This module is the shared contract.
+A registry and a dispatcher belong to the package that runs the providers.
 """
 from __future__ import annotations
 
@@ -24,8 +18,7 @@ _LOG = logging.getLogger(__name__)
 
 
 class ProviderMatch(BaseModel):
-    """One provider's response to a `Signals` query (spec: §1.7 — resolver
-    contract, not a persisted model)."""
+    """The answer of one provider to a ``Signals`` query."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -36,8 +29,7 @@ class ProviderMatch(BaseModel):
 
 
 class ResolutionConflict(BaseModel):
-    """One provider match dropped because it disagreed with the accepted result
-    (spec: §6.5 — identity disagreement is a different record, A7)."""
+    """A provider answer that was dropped, because it disagreed with the accepted result."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -47,22 +39,11 @@ class ResolutionConflict(BaseModel):
 
 
 class MetadataProvider(ABC):
-    """Abstract base for cross-source resolver providers.
+    """The base class of a metadata provider.
 
-    Routing is three-axis, each axis orthogonal (A6):
-
-    - `media`         — set of `MediaType` values handled.
-    - `playback_type` — set of `PlaybackType` values handled.
-    - `genre_filter`  — set of genre tags from `mediavocab.taxonomy.genre`.
-
-    A provider matches when ALL three hold:
-
-        (no `media`         declared OR signals.medium       in self.media)
-        AND (no `playback_type` declared OR signals.playback_type in self.playback_type)
-        AND (no `genre_filter`  declared OR self.genre_filter ∩ signals.content_genres)
-
-    The ``content_form`` axis was removed — no real provider filters on
-    ContentForm, and it added complexity with no real-world benefit.
+    A provider declares ``media``, ``playback_type`` and ``genre_filter``. It
+    matches a query when each set that it declares holds the value of the query,
+    or for genres, shares one with it.
     """
 
     name: ClassVar[str] = ""
@@ -104,7 +85,7 @@ def _three_axis_gate(
     genre_filter: Set[str],
     signals: Signals,
 ) -> bool:
-    """Single source of truth for the three-axis routing gate (A6)."""
+    """True if the sets that a provider declares admit the query."""
     if media and signals.medium and signals.medium not in media:
         return False
     if playback_type and signals.playback_type and signals.playback_type not in playback_type:

@@ -1,23 +1,13 @@
-"""PictureFormat — the presentation/picture-attribute axis (spec: T6/A6, §3.11/§4.15).
+"""PictureFormat: colour, dimensions and resolution of a release.
 
-Technical Release attribute (T6): colour, dimensionality, and resolution
-describe the manifestation, not the canonical Work. Routing-family (A6) —
-excluded from ``work_hash`` / ``release_hash`` and from ``compare_signals``.
-
-Distinct from the free-text ``source_format`` (which names the distribution
-container/capture, e.g. "Blu-ray", "Vinyl", "35mm"): a Blu-ray can ship a
-black-and-white silent film just as a 4K stream can.
+No hash or comparison reads it. ``source_format`` names the carrier, such as
+"Blu-ray" or "35mm".
 """
 from enum import Enum
 
 
 class PictureFormat(str, Enum):
-    """Presentation / picture attributes of a manifestation (spec: T6/A6, §3.11/§4.15).
-
-    Routing-family (A6): excluded from ``work_hash`` / ``release_hash`` /
-    ``compare_signals``. ``None`` is the default (A2). Distinct from the
-    free-text ``source_format`` (the distribution container / capture medium).
-    """
+    """How the picture of a release looks. ``None`` means unknown."""
 
     BLACK_AND_WHITE = "black_and_white"  # monochrome image
     SILENT          = "silent"           # no synchronised audio track

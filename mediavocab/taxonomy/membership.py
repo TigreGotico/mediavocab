@@ -1,11 +1,11 @@
-"""MembershipKind + TemporalState — orthogonal facets of group membership (spec: A5, §4.8)."""
+"""The role and the time state of a membership."""
 from enum import Enum
 
 
 class MembershipKind(str, Enum):
-    """Role-shape of the membership (spec: A5, §4.8). The kind facet; orthogonal
-    to TemporalState. SESSION covers session musicians and one-off guests at the
-    *roster* level (recording-level guest status is ``Credit.section=GUEST``)."""
+    """The role of a member. ``SESSION`` covers session musicians and guests of the
+    roster; a guest on one recording is ``Credit.section``.
+    """
 
     MEMBER = "member"     # principal member of the group
     TOURING = "touring"   # touring / live member only; not on studio recordings
@@ -13,11 +13,9 @@ class MembershipKind(str, Enum):
 
 
 class TemporalState(str, Enum):
-    """Time-state of the membership, orthogonal to MembershipKind (spec: A5, §4.8).
+    """The state of a membership in time.
 
-    ``date_to = None`` does NOT mean *current*: a defunct band's last member is
-    ``(temporal=INACTIVE_GROUP, date_to=None)``. Temporal state and kind must
-    both be stored (A5).
+    The last member of a defunct band has ``INACTIVE_GROUP`` and no ``date_to``.
     """
 
     ACTIVE = "active"                  # membership ongoing

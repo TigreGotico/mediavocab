@@ -1,9 +1,9 @@
 # Overview
 <!-- agent-hint
-covers: the modules of mediavocab, the design rules, the spec traceability convention and the packages that depend on it
+covers: the modules of mediavocab, the design rules, the specification and the packages that depend on it
 source: mediavocab/__init__.py, mediavocab/taxonomy/, mediavocab/models/, mediavocab/text/, mediavocab/helpers/, docs/mediavocab_spec.md
 generated: no
-verify: python -c 't=open("docs/overview.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import enum, re, tomllib, mediavocab.taxonomy as x, mediavocab.models as m, mediavocab.text, mediavocab.helpers as h; d=tomllib.load(open("pyproject.toml", "rb"))["project"]["dependencies"]; assert re.findall(r"`([^`]*)`", re.search(r"The runtime dependencies are (.*?)\. The", t, re.S)[1]) == d, d; row=lambda n: set(re.findall(r"`(\w+)`", re.search(r"^\| `mediavocab\.%s` \| (.*)$" % n, t, re.M)[1])); E={k for k, e in vars(x).items() if isinstance(e, type) and issubclass(e, enum.Enum)}; assert E <= row("taxonomy"), E - row("taxonomy"); assert all(hasattr(m, k) for k in row("models")), row("models"); assert all(hasattr(h, k) for k in row("helpers"))' && grep -rqn "(spec:" mediavocab/
+verify: python -c 't=open("docs/overview.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import enum, re, tomllib, mediavocab.taxonomy as x, mediavocab.models as m, mediavocab.text, mediavocab.helpers as h; d=tomllib.load(open("pyproject.toml", "rb"))["project"]["dependencies"]; assert re.findall(r"`([^`]*)`", re.search(r"The runtime dependencies are (.*?)\. The", t, re.S)[1]) == d, d; row=lambda n: set(re.findall(r"`(\w+)`", re.search(r"^\| `mediavocab\.%s` \| (.*)$" % n, t, re.M)[1])); E={k for k, e in vars(x).items() if isinstance(e, type) and issubclass(e, enum.Enum)}; assert E <= row("taxonomy"), E - row("taxonomy"); assert all(hasattr(m, k) for k in row("models")), row("models"); assert all(hasattr(h, k) for k in row("helpers"))'
 see: quickstart.md, mediavocab_spec.md
 -->
 
@@ -50,26 +50,12 @@ dependencies.
   Programme formats (documentary, concert, talk show) live in
   `ProgrammeFormat`, not in genres.
 
-## Traceability: code cites the spec
+## The specification
 
-The formal specification ([`mediavocab_spec.md`](mediavocab_spec.md),
-`SPEC_VERSION`) is **prescriptive**: it is the source of truth, and the code
-implements it. Its §2 axioms (A1-A9) and theorems (T1-T9), together with §3-§8,
-admit and justify every axis, enum value, model field, and operation.
-
-So the two stay bidirectionally traceable, every public enum, model, and
-operation carries a **greppable clause citation** in its docstring naming the
-axiom / theorem / section that admits it, in the form `(spec: <clause>)`: e.g.
-`(spec: A1, §3.2/§4.1)` on `MediaType`, `(spec: A8a, §3.3/§4.2)` on
-`ContentForm`, `(spec: §6.3, A6)` on `work_hash`. Field-level comments cite the
-§1.5 identity / routing / description family and, for identity-hash inputs, the
-hash rule (e.g. `content_form` → A8b enters `work_hash` §6.3. Routing fields →
-excluded by A6). Validators cite the axiom they enforce (sentinel rejection →
-T8. One-MediaType-for-life → A4. `org_kind` warn → §4.5/A9).
-
-Grep the convention with `grep -rn "(spec:" mediavocab/`. To find which clause
-governs a symbol, open it. To find the code for a clause, grep the clause id
-(e.g. `grep -rn "A8b" mediavocab/`).
+The formal specification ([`mediavocab_spec.md`](mediavocab_spec.md), version
+`SPEC_VERSION`) is the source of truth, and the code implements it. It gives the
+rule behind each axis, enum value, model field and operation. When the code and
+the specification disagree, the code has a defect.
 
 ## Workspace position
 
