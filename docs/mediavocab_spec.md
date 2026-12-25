@@ -2264,6 +2264,9 @@ names a release or a binding ("A Novel", "EP", "TB") is no subtitle. Two artist
 names with no script in common cannot be compared: the artist then agrees only
 when a year or a runtime agrees.
 
+"&" and "and", "A Novel" after a book title, and a number word and its digits
+in a title of two words or more are compared as one spelling.
+
 For an episode, a number in front of a title that is the episode number is
 dropped, and "(1)", ", Part I" and "(Part One)" at the end are one spelling.
 

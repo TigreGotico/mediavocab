@@ -107,6 +107,18 @@ Royce". Two names with no script in common, such as "Katya Lel" and "Катя
 when both records have a year or a runtime that agrees. Such a pair does not
 vouch for a subtitle.
 
+### Spellings of one title
+
+The same operations read these spellings as one. No hash does.
+
+- "&" and "and" or "e", when the other title writes the word.
+- For a book, "A Novel" after ":" or "," at the end.
+- A number word and its digits, one to thirteen in English, when the two titles
+  have two words or more and are else equal: "Three Kings" and "3 Kings", but
+  not "Seven" and "7".
+
+`match_keys` does not read these spellings.
+
 ### Episode titles
 
 For an episode, `compare`, `compare_signals`, `score` and `match_quality` read
