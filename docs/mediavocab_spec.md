@@ -2248,13 +2248,15 @@ numbered one. One to ten are numbers after a word such as "part", "volume",
 equal without spaces and signs agree.
 
 Two titles that are equal apart from a different year at the end do not agree.
-For a book or music, a title with a subtitle on one side only does not agree
-either, unless
-`compare_signals` has the year and the artist on both sides and these agree.
+For a book, a title with a subtitle on one side only does not agree either,
+unless `compare_signals` has the year and the artist on both sides and these agree.
+Music, films and series have no subtitle rule: the title ratio decides.
 The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
 a name that is only a part of another name is another artist. A title of a
 person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that
 names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
+A tail that is no subtitle ("Educated: A Memoir") is left to the title ratio.
+`score` and `match_quality` do not know the subtitle rule.
 
 The runtime tolerance of `compare` is a rule of the comparison. It is not the
 rounding of `work_hash`. Two films of 5400 s and 6000 s agree, and have two

@@ -22,7 +22,7 @@ from mediavocab.models.work import Work, Release, _window_fault
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
-    TITLE_MIN, YEAR_WINDOW, disagree, title_score,
+    TITLE_MIN, YEAR_WINDOW, disagree, shared_medium, title_score,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -95,10 +95,6 @@ def country_slot(w: Work) -> str:
     return w.country
 
 
-def _shared_medium(a: Work, b: Work) -> MediaType:
-    return a.media_type if a.media_type not in PIPELINE_SENTINELS else b.media_type
-
-
 def compare(a: Work, b: Work) -> List[Conflict]:
     """Return overlapping identity fields that disagree (spec: §6.5, A2).
     Absence is never a conflict (A2 — it is unknown).
@@ -117,7 +113,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     conflicts: List[Conflict] = []
     for field, rule in _COMPARED:
         ours, theirs = getattr(a, field), getattr(b, field)
-        medium = (_shared_medium(a, b),) if rule in ("title", "year", "runtime") else ()
+        medium = (shared_medium(a.media_type, b.media_type),) if rule in ("title", "year", "runtime") else ()
         if rule == "country" and any(c.field in _COUNTRY_SLOTS for c in conflicts):
             continue
         if disagree(rule, ours, theirs, *medium):
@@ -162,7 +158,7 @@ def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
         _factors(query, candidate))
     return ScoreBreakdown(
         title=title, year=year, media_type=media_type, content_form=content_form,
-        runtime=_factor("runtime", query.runtime, candidate.runtime, _shared_medium(query, candidate)),
+        runtime=_factor("runtime", query.runtime, candidate.runtime, shared_medium(query.media_type, candidate.media_type)),
         country=country, language=language, series=series, bonus=bonus, total=total,
     )
 
@@ -173,7 +169,7 @@ def _factors(query: Work, candidate: Work) -> tuple:
     titles = [candidate.title, *candidate.aka, *(lt.title for lt in candidate.localized_titles)]
     title = max((title_score(query.title, t) for t in titles if t), default=0.0)
 
-    year = _factor("year", query.year, candidate.year, _shared_medium(query, candidate))
+    year = _factor("year", query.year, candidate.year, shared_medium(query.media_type, candidate.media_type))
     media_type = _factor("media_type", query.media_type, candidate.media_type)
     content_form = _factor("content_form", query.content_form, candidate.content_form)
     country = 1.0
