@@ -209,7 +209,7 @@ filmography_of(entity_ref, all_works, relation_role=None) -> List[Work]
 relations_of_kind(work, kind: WorkRelationKind) -> List[WorkRelation]
 is_sequel_of(work) -> bool           # True if any SEQUEL_TO relation
 is_part_of_series(work) -> bool      # True if any PART_OF relation
-all_cuts(work) -> List[WorkRelation] # all DERIVED_FROM relations
+derived_from(work) -> List[WorkRelation] # all DERIVED_FROM relations
 release_variants(release) -> List[ReleaseRelation]  # all SUPERSEDES relations
 ```
 

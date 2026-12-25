@@ -14,7 +14,7 @@ from mediavocab import (
 )
 from mediavocab.taxonomy import WorkRelationKind
 from mediavocab.text import work_hash
-from mediavocab.helpers import all_cuts, is_sequel_of
+from mediavocab.helpers import derived_from, is_sequel_of
 
 
 def main() -> None:
@@ -74,8 +74,8 @@ def main() -> None:
     print(f"  Final Cut:     {h_f[:16]}…  variant_kind={final_cut.variant_kind}, edition={final_cut.edition!r}")
 
     # Use helpers to traverse relations.
-    cuts = all_cuts(directors)
-    print(f"\nDirector's Cut → all_cuts(): {len(cuts)} DERIVED_FROM relation(s)")
+    cuts = derived_from(directors)
+    print(f"\nDirector's Cut → derived_from(): {len(cuts)} DERIVED_FROM relation(s)")
     for c in cuts:
         print(f"  → target: {c.target.title!r} variant={c.target.variant_kind}")
 

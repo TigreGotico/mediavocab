@@ -136,10 +136,6 @@ def derived_from(work: Work) -> List[WorkRelation]:
     return relations_of_kind(work, WorkRelationKind.DERIVED_FROM)
 
 
-#: Backward-compatible alias for derived_from().
-all_cuts = derived_from
-
-
 def release_variants(release: Release) -> List[ReleaseRelation]:
     """All SUPERSEDES ReleaseRelations on the Release."""
     return [r for r in (release.relations or []) if r.kind == ReleaseRelationKind.SUPERSEDES]
@@ -242,7 +238,7 @@ __all__ = [
     "relations_of_kind",
     "is_sequel_of",
     "is_part_of_series",
-    "derived_from", "all_cuts",
+    "derived_from",
     "release_variants",
     "group_by_hash",
     "is_available",

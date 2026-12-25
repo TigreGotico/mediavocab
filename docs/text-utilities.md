@@ -178,7 +178,6 @@ YEAR_WINDOW = 1
 # `QUANTUM_SKIP` (-1) excludes runtime from the hash entirely. Films and series
 # are compared by another rule.
 RUNTIME_HASH_QUANTUM_S: dict[MediaType, int]
-RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S   # not read; goes in the next major
 
 compare(a, b) -> List[Conflict]   # only overlapping disagreements
 score(query, candidate) -> float  # [0, 1] match quality
