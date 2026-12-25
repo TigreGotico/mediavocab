@@ -415,8 +415,12 @@ def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
     differ, pair = _numbers_differ(a, b, na, nb)
     if differ or one_sided_subtitle(a, b, medium):
         return False
-    # The fuzzy ratio, then the token-sort ratio of title_ratio.
-    if _reaches(na, nb) or _reaches(" ".join(sorted(na.split())), " ".join(sorted(nb.split()))):
+    # The fuzzy ratio, then the token-sort ratio of title_ratio. Sorted words
+    # hold the same characters, so one upper bound serves both.
+    matcher = SequenceMatcher(None, na, nb)
+    if (matcher.real_quick_ratio() >= TITLE_MIN and matcher.quick_ratio() >= TITLE_MIN
+            and (matcher.ratio() >= TITLE_MIN
+                 or _reaches(" ".join(sorted(na.split())), " ".join(sorted(nb.split()))))):
         return True
     # "Area 51" is "Area51": equal without spaces and signs.
     if na.replace(" ", "") == nb.replace(" ", ""):
