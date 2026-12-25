@@ -55,8 +55,9 @@ logs one warning. `region` is a release region and stays as written.
 
 `Work` has no `production_country`,
 `publication_country` or `broadcaster_country`: a filled one raises, and the
-error names `country`. An empty one, or one that repeats `country`, is dropped,
-so a dump of version 3 loads.
+error names `country`. An empty one, or one that repeats `country`, is dropped.
+A dump of version 3 with a country raises:
+[move the value](migration-4.0.md#dumps-of-3x) before you load it.
 
 ```python
 from mediavocab import MediaType, Work

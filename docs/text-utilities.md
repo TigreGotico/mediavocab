@@ -45,7 +45,8 @@ read a value differently: two values can agree and give two hashes.
 | `artist` | each name of one side is a name of the other, or the fuzzy ratio is 0.90 or more |
 | `year` | they differ by 1 at most; always between two books |
 | `runtime` | see the table below |
-| `edition`, `source_format`, `fanedit_subtype` | they are equal when case is ignored |
+| `edition`, `source_format` | they are equal when case, accents, spaces and punctuation are ignored |
+| `fanedit_subtype` | they are equal when case is ignored |
 | `country`, `language` | they name the same ISO code |
 
 | Medium | Two runtimes agree when |
@@ -253,7 +254,7 @@ cut on Blu-ray vs DVD does not. Use as a per-edition dedup seed.
 `MediaType` mismatch (with `GENERIC` permissive on either side),
 halves on `country` and `language` mismatch (when both sides specify
 them; codes and names are compared in the same form as `compare` uses, so
-`UK` and `GB` agree; a country is compared only with the same slot), and: for episodic media (`EPISODIC_SERIES` / `PODCAST` /
+`UK` and `GB` agree), and: for episodic media (`EPISODIC_SERIES` / `PODCAST` /
 `RADIO` / `AUDIO_DRAMA`): it also halves on `series_title`
 mismatch and on differing `season` / `episode`. It adds small bonuses
 for matching `variant_kind` and overlapping `content_genres`.
@@ -397,8 +398,9 @@ normalize_country(v)       # 'United States' → 'US'
 ```
 
 Validation is strict: these helpers raise `ValueError` on unknown
-input. Models do not auto-validate `language` / `country` fields. Call
-these helpers explicitly at consumer boundaries.
+input. `Work` and `Signals` keep `country` as a code, and leave a value that is
+no country empty. No model checks `language` or `region`. Call these helpers
+for those fields.
 
 The embedded ISO data was generated from `pycountry` once at build
 time. `pycountry` is **not** a runtime dependency.

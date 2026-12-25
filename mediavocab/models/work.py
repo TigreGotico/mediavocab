@@ -228,7 +228,7 @@ class Work(BaseModel):
 
     # Cross-references — description (A6, §7.1); extra is the §8.3 escape hatch
     external_ids: Dict[str, str] = Field(default_factory=dict)    # canonical persistence form (§7.1)
-    extra: Dict[str, Any] = Field(default_factory=dict)           # escape hatch (§8.3); never read by mediavocab
+    extra: Dict[str, Any] = Field(default_factory=dict)           # escape hatch (§8.3)
 
     @property
     def external_ids_model(self) -> ExternalIds:
@@ -265,8 +265,8 @@ class Work(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _refuse_old_country_names(cls, data):
-        """A dump of 3.x holds the three old names beside ``country``. An empty
-        one, or one that repeats ``country``, is dropped."""
+        """The three country names of 3.x: an empty one, or one that repeats
+        ``country``, is dropped. A filled one raises, as in a 3.x dump."""
         if not isinstance(data, dict) or data.keys().isdisjoint(_OLD_COUNTRY_NAMES) and data.get("country", "") is not None:
             return data
         data = dict(data)

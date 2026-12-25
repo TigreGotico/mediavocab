@@ -38,9 +38,8 @@ lists every break a consumer must handle to move onto 1.0.
 
 ## Notes
 
-- Constructors are lenient (`extra="ignore"`): an unknown kwarg is dropped
-  silently, not rejected. Verify your objects carry what you set (`work.country`,
-  field values) rather than assuming a wrong kwarg raised.
+- In 1.x, an unknown argument of a constructor is dropped without an error.
+  From [4.0](migration-4.0.md), it raises.
 - `OrganisationKind` is British-spelled.
 
 ---

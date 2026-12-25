@@ -44,6 +44,13 @@ version. Each item below gives a different hash in version 2 and version 3.
 - An `edition` or a `source_format` that holds a space, a sign or brackets.
   "Director's Cut" is "directorscut".
 - A `work_hash` or `release_hash` of a music Work that has an artist.
+- A `country` that is no country. It hashes as empty. A `region` that is no
+  country keeps its hash.
+- A `country` "England", "Scotland", "Wales", "Northern Ireland" or "Britain"
+  (`GB`), "Kosovo" or `XKX` (`XK`), and `XC` or `XG`.
+- A `country` or a `region` in a spelling that version 3 adds to the ISO
+  tables, for example "Bahamas, The".
+- A `signal_hash` of Signals with a negative runtime.
 
 Each item below gives a different hash in version 1 and in a later version.
 

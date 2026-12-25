@@ -71,7 +71,7 @@ from mediavocab.text import (
     extract_tags,
 )
 
-SPEC_VERSION: str = "1.4"
+SPEC_VERSION: str = "2.0"
 
 __all__ = [
     "__version__", "SPEC_VERSION",

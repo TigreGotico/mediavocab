@@ -7,7 +7,7 @@ verify: python -c 'import enum, re, sys, mediavocab as m, mediavocab.text, media
 see: quickstart.md
 -->
 
-**Version:** 1.4 (the `SPEC_VERSION` constant. The v1.x stability line: §8)
+**Version:** 2.0 (the `SPEC_VERSION` constant. Stability: §8)
 **Status:** Stable. See §8 for versioning policy.
 
 `SPEC_VERSION` numbers *this document*: it advances only when a normative
@@ -15,7 +15,7 @@ clause is added, changed, or removed, and its major tracks the §8 stability
 line (identity hashes, enum values, model fields). The package version on
 PyPI is independent: it follows semantic versioning derived from the API
 surface, so the package major may advance (e.g. for a breaking API rename)
-while the spec line stays 1.x, and a spec minor may land inside a package
+while the spec major stays, and a spec minor may land inside a package
 patch. Consumers pin behaviour by `SPEC_VERSION` and imports by the package
 version.
 **Scope:** Vocabulary and data-model library for any software that catalogues,
@@ -2079,7 +2079,7 @@ def work_hash(w: Work) -> str:
         media_type.value                   # raises if GENERIC, NOT_MEDIA, CONTROL
         content_form.value                 # always set; defaults to PRIMARY
         year_or_empty(year)
-        country_slot(w)                    # the one non-empty country, normalised
+        normalise_country(country)         # "" when the Work has no country
         normalise_language(language)
         round_runtime(runtime, media_type) # per RUNTIME_HASH_QUANTUM_S; "" if QUANTUM_SKIP
         season_or_empty(season)
@@ -2108,8 +2108,9 @@ def work_hash(w: Work) -> str:
       ISO 639-1 code; another value is taken in lower case;
     - a known alpha-2 or alpha-3 code or English name of a current country,
       or an everyday spelling of it in `COUNTRY_KEYS` ("UK", "Holland",
-      "St. Lucia") is the alpha-2 code; another value, such as "USSR" or
-      "England", is taken in upper case.
+      "St. Lucia") is the alpha-2 code; another value, such as "USSR", is
+      taken in upper case. `Work` and `Signals` keep "England" as `GB`, so
+      only a release `region` "England" is taken in upper case.
 
     Notes:
     - `content_form` is included by A8: a trailer and the primary work share
@@ -2204,7 +2205,7 @@ def score(query: Work, candidate: Work) -> float:
     - MediaType mismatch halves the score.
     - ContentForm mismatch halves the score (a trailer is not the film).
     - For episodic media: series_title mismatch halves; season/episode halves again.
-    - Country slot mismatch halves (when both sides have the same slot non-empty).
+    - country mismatch halves (when both sides specify it).
     - language mismatch halves (when both sides specify it).
 
     Bonuses (additive, capped at 1.0):
@@ -2225,7 +2226,8 @@ disagrees.
 | `runtime`, no medium on either side | they differ by 5 seconds at most |
 | `runtime`, series or playlist | always |
 | `runtime`, all other media | they differ by the quantum of §6.2 at most |
-| `edition`, `source_format` | they are equal when case is ignored |
+| `edition`, `source_format` | they are equal when case, accents, spaces and punctuation are ignored |
+| `fanedit_subtype` | they are equal when case is ignored |
 
 A sequel number is a number at the end of a title, in Arabic (1 to 999) or
 Roman (up to XXXIX, or C) form. Titles that are equal apart from one number at
@@ -2513,8 +2515,8 @@ field is always `release.license = "<spdx>"`.
 - **`taxonomy/`**: stable from v1.0. Enum values are never removed. New
   values may be added in minor versions. Renaming a value is a breaking
   change.
-- **`models/`**: stable from v1.0. Fields are never removed. Optional
-  fields may be added in minor versions. Changing a field type is a
+- **`models/`**: stable from v1.0. Fields are removed only in a major
+  version. Optional fields may be added in minor versions. Changing a field type is a
   breaking change.
 - **`text/`**: function signatures are stable from v1.0. Tolerance
   defaults may be tuned in minor versions with changelog notes.
@@ -2536,7 +2538,7 @@ its fields fall into these two classes:
 
 - `media_type`, `content_form`, `year`, `runtime` (except for PLAYLIST),
   `country`, `language`, `season`, `episode`, `series_title`, `variant_kind`,
-  `edition`, `source_format`.
+  `edition`, `source_format`, and for `MUSIC` the artist (§6.3).
 
 (These are the inputs to `work_hash`. §6.3.)
 
@@ -2545,7 +2547,8 @@ supplying additional values is *enrichment*, not conflict:
 
 - `content_genres`, `programme_format`, `aka`, `localized_titles`,
   `credits`, `tracklist`, `relations`, `original_languages`,
-  `episode_orderings`, `external_ids`, `extra`, `release_status`.
+  `episode_orderings`, `external_ids`, `extra`, `release_status`. For
+  `MUSIC`, the credits that name the artist are identity (§6.3).
 
 **`tracklist` on a `PLAYLIST` Work** is mutable even though *what tracks
 are in the playlist* is the playlist's reason to exist. A reordered or
@@ -2576,8 +2579,8 @@ provider-specific values that have not yet earned a typed field.
    admits any JSON-serialisable value (int, bool, list, nested dict) so
    ingestion need not pay a stringify/parse tax on data it has not yet
    promoted. The tolerance is bounded by rule 5: mediavocab never *reads*
-   `extra`, so a non-string value can never change mediavocab behaviour:
-   it is inert until a consumer or a future typed field gives it meaning.
+   `extra`, but for `signals_meta.artist` (§6.3), so any other value is inert
+   until a consumer or a future typed field gives it meaning.
 2. **Promotion is the goal.** A key that appears across two or more
    providers, or that downstream consumers branch on, is a candidate for
    promotion to a typed field on the next minor release.
@@ -2587,8 +2590,9 @@ provider-specific values that have not yet earned a typed field.
    key (`url`, `image`, `source`) collide silently. Prefix with the
    provider when the key is not universally well-defined.
 5. **No mediavocab-internal use.** mediavocab never *reads* `extra`
-   values. Anything mediavocab ships normative behaviour around is a
-   typed field.
+   values, but for `signals_meta.artist` (§6.3). Anything else that
+   mediavocab ships normative behaviour around is a typed field.
+   `ExternalIds.extra` holds ID keys, which `ExternalIds` reads.
 
 ---
 
