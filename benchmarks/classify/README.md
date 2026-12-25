@@ -81,7 +81,7 @@ no evidence. On these names, each media type that it gives has a confidence of
 | audiobook | 1.00 / 1.00 | no answer / 0.00 |
 | game | no answer / 0.00 | 1.00 / 0.50 |
 | trailer | 1.00 / 1.00 | 1.00 / 1.00 |
-| clip | 1.00 / 0.82 | 1.00 / 0.39 |
+| clip | 1.00 / 0.86 | 1.00 / 0.39 |
 
 `results.json` has all the numbers, by class and by language, and ten mistakes of
 each classifier.
