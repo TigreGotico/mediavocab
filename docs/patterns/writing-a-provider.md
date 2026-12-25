@@ -84,6 +84,10 @@ constructors to be explicit:
 - `Signals.as_observation(**kwargs)`: your provider's belief about the Work.
 - `signals.as_result()`: the merged consensus produced by the consolidator.
 
+Put in `aka` only other names of this one work. The name of its series, its
+franchise or a part of it is not one: a record with that name in `aka` agrees
+with a record of the whole series.
+
 In `lookup`, use `Signals.as_observation(...)` to fill the fields you can
 derive from your source. The consolidator runs `compare_signals(ours, theirs)`
 across providers and drops conflicts. Non-overlap is treated as agreement (a
