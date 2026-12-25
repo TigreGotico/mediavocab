@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.1a1](https://github.com/TigreGotico/mediavocab/tree/4.1.1a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.0a1...4.1.1a1)
+
+**Merged pull requests:**
+
+- fix: a Roman number before a subtitle agrees with the number in digits [\#184](https://github.com/TigreGotico/mediavocab/pull/184) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.1.0a1](https://github.com/TigreGotico/mediavocab/tree/4.1.0a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.12a1...4.1.0a1)
@@ -364,7 +372,6 @@
 **Merged pull requests:**
 
 - test: known defects as strict xfails [\#57](https://github.com/TigreGotico/mediavocab/pull/57) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- ci: run tests/contract against the consumers on PyPI [\#51](https://github.com/TigreGotico/mediavocab/pull/51) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.0.2a2](https://github.com/TigreGotico/mediavocab/tree/3.0.2a2) (2026-12-24)
 
