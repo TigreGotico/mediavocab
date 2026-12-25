@@ -36,6 +36,44 @@ Some rules stay outside the table: the `S` and `E` prefixes and the
 `content_form` part of `signal_hash`, the format parts of `release_hash`, and
 the bonuses of `score`.
 
+A value that one side does not have never disagrees. A hash and a comparison
+read a value differently: two values can agree and give two hashes.
+
+| Field | Two values agree when |
+| :--- | :--- |
+| `title`, `series_title` | the fuzzy ratio or the token-sort ratio is 0.92 or more, and the sequel numbers are equal |
+| `artist` | the fuzzy ratio is 0.90 or more |
+| `year` | they differ by 1 at most |
+| `runtime` | see the table below |
+| `edition`, `source_format`, `fanedit_subtype` | they are equal when case is ignored |
+| `country`, `language` | they name the same ISO code |
+
+| Medium | Two runtimes agree when |
+| :--- | :--- |
+| `MOVIE`, `SHORT_FILM` | they differ by 10 % of the longer one at most |
+| no medium on either side | they differ by 5 seconds at most |
+| `EPISODIC_SERIES`, `PLAYLIST` | always: the runtime is not compared |
+| all others | they differ by `RUNTIME_HASH_QUANTUM_S[medium]` seconds at most |
+
+The runtime tolerance of `compare` is a rule of the comparison. It is not the
+rounding of `work_hash`.
+
+A sequel number is a number at the end of a title: 1 to 999, or a Roman number
+up to XXXIX, or C. `score` and `match_quality` give 0 for the title of another
+sequel. A title without a number is the same as number 1 only after a word
+such as "part": "Dune" and "Dune: Part One" agree. For a bare 1 at the end the
+title ratio alone decides, so "Taxi" and "Taxi 1" do not agree. "Rocky II" and "Rocky 2"
+agree. One Roman letter counts only when the rest of the two titles is equal.
+When only one title has a number, the two differ by it only when the other title
+is the rest of the numbered one.
+
+One to ten are numbers after a word such as "part", "volume", "chapter",
+"book" or "season", in English, Danish, Portuguese, Spanish, French, German and
+Italian: "Part Two" is "Part 2". Two titles that differ in spaces and signs only
+agree: "Area 51" and "Area51".
+A year, a number with a leading zero and a number in brackets are no sequel
+numbers.
+
 ## `mediavocab.text.compare`
 
 ```python
@@ -43,12 +81,12 @@ TITLE_MIN  = 0.92
 ARTIST_MIN = 0.90
 YEAR_WINDOW = 1
 
-# Per-MediaType runtime tolerance == hash quantum (spec §6.2).
-# A positive integer N rounds runtime to the nearest N seconds before hashing
-# and is also the maximum delta `compare` will accept without flagging a
-# conflict. `QUANTUM_SKIP` (-1) excludes runtime from the hash entirely.
+# Per-MediaType hash quantum (spec §6.2).
+# A positive integer N rounds runtime to the nearest N seconds before hashing.
+# `QUANTUM_SKIP` (-1) excludes runtime from the hash entirely. Films and series
+# are compared by another rule.
 RUNTIME_HASH_QUANTUM_S: dict[MediaType, int]
-RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S   # alias for clarity at call sites
+RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S   # not read; goes in the next major
 
 compare(a, b) -> List[Conflict]   # only overlapping disagreements
 score(query, candidate) -> float  # [0, 1] match quality
@@ -60,12 +98,17 @@ IDENTITY_FIELDS: frozenset[str]   # fields that trigger IdentityConflict on disa
 ```
 
 `IDENTITY_FIELDS` is the authoritative set of 15 field names whose disagreement
-constitutes two different Works (and raises `IdentityConflict` in strict merge):
+constitutes two different Works (and can raise `IdentityConflict` in strict merge):
 `title`, `media_type`, `content_form`, `year`, `production_country`,
 `publication_country`, `broadcaster_country`, `language`, `runtime`,
 `season`, `episode`, `series_title`, `variant_kind`, `edition`, `source_format`.
 Import via `from mediavocab.text import IDENTITY_FIELDS` or
 `from mediavocab.text.compare import IDENTITY_FIELDS`.
+
+A strict `merge` raises `IdentityConflict` when the two `work_hash` values
+differ. `.fields` names the fields that `compare` reports, or the hash inputs
+that differ when `compare` reports none. `.field` is the first of them, and
+`.values` holds its two values.
 
 `work_hash` deliberately excludes `credits`, `aka`, and
 `content_genres`: those are mutable, not part of canonical identity.
@@ -84,7 +127,7 @@ cut on Blu-ray vs DVD does not. Use as a per-edition dedup seed.
 `MediaType` mismatch (with `GENERIC` permissive on either side),
 halves on `country` and `language` mismatch (when both sides specify
 them; codes and names are compared in the same form as `compare` uses, so
-`UK` and `GB` agree), and: for episodic media (`EPISODIC_SERIES` / `PODCAST` /
+`UK` and `GB` agree; a country is compared only with the same slot), and: for episodic media (`EPISODIC_SERIES` / `PODCAST` /
 `RADIO` / `AUDIO_DRAMA`): it also halves on `series_title`
 mismatch and on differing `season` / `episode`. It adds small bonuses
 for matching `variant_kind` and overlapping `content_genres`.

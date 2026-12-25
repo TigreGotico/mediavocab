@@ -50,20 +50,20 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mediavocab.taxonomy import (
     MediaType, VariantKind, ContentForm, PictureFormat,
-    ProgrammeFormat, AccessibilityKind,
+    ProgrammeFormat, AccessibilityKind, PIPELINE_SENTINELS,
 )
 from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
-    FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, disagree, title_ratio,
+    FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, disagree, title_score,
 )
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
 _COMPARED = (
-    ("title", "title_signals"), ("artist", "artist"), ("year", "year"), ("country", "country"),
+    ("title", "title"), ("artist", "artist"), ("year", "year"), ("country", "country"),
     ("runtime", "runtime_signals"), ("season", "season"), ("episode", "episode"),
     ("medium", "media_type"), ("language", "language"), ("variant_kind", "variant_kind"),
-    ("region", "country"), ("source_format", "source_format_signals"),
-    ("edition", "edition_signals"), ("fanedit_subtype", "fanedit_subtype"),
+    ("region", "country"), ("source_format", "source_format"),
+    ("edition", "edition"), ("fanedit_subtype", "fanedit_subtype"),
 )
 
 
@@ -191,6 +191,12 @@ class SignalConflict(BaseModel):
     theirs: Any
 
 
+def _runtime_medium(ours: Signals, theirs: Signals) -> Optional[MediaType]:
+    if ours.medium is None or ours.medium in PIPELINE_SENTINELS:
+        return theirs.medium
+    return ours.medium
+
+
 def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     """Return overlapping fields that disagree. Empty list ⇒ matched.
 
@@ -200,7 +206,7 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     conflicts: List[SignalConflict] = []
     for field, rule in _COMPARED:
         a, b = getattr(ours, field), getattr(theirs, field)
-        medium = (ours.medium or theirs.medium,) if field == "runtime" else ()
+        medium = (_runtime_medium(ours, theirs),) if field == "runtime" else ()
         if disagree(rule, a, b, *medium):
             if isinstance(a, Enum):
                 a, b = a.value, b.value
@@ -238,13 +244,14 @@ def merge_signals(*bags: Signals) -> Signals:
 def match_quality(local: Signals, candidate: Signals) -> float:
     """Score how well ``candidate`` matches ``local`` on ``[0.0, 1.0]``.
 
-    Title fuzzy ratio drives the score; year and medium mismatches
+    Title fuzzy ratio drives the score, and another sequel number gives 0;
+    year and medium mismatches
     halve it. Returns 1.0 when one side has no overlapping fields to
     compare against.
     """
     score = 1.0
     if local.title and candidate.title:
-        score *= title_ratio(local.title, candidate.title)
+        score *= title_score(local.title, candidate.title)
     if disagree("year", local.year, candidate.year):
         score *= 0.5
     if disagree("media_type", local.medium, candidate.medium):
@@ -252,25 +259,39 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     return max(0.0, min(score, 1.0))
 
 
+# Bound once: signal_hash is called for each record.
+_title_key = FIELDS["title"].key
+_artist_key = FIELDS["artist"].key
+_year_key = FIELDS["year"].key
+_country_key = FIELDS["country"].key
+_runtime_key = FIELDS["runtime_signals"].key
+_medium_key = FIELDS["media_type"].key
+_language_key = FIELDS["language"].key
+_variant_key = FIELDS["variant_kind"].key
+_edition_key = FIELDS["edition"].key
+_source_key = FIELDS["source_format"].key
+_fanedit_key = FIELDS["fanedit_subtype"].key
+
+
 def signal_hash(s: Signals) -> str:
     """A stable hash over the immutable signals — used as a canonical-id
     seed by resolvers."""
     # The order is part of the stable hash contract.
     parts = [
-        FIELDS["title"].key(s.title),
-        FIELDS["artist"].key(s.artist),
-        FIELDS["year"].key(s.year),
-        FIELDS["country"].key(s.country),
-        FIELDS["runtime_signals"].key(s.runtime),
-        FIELDS["media_type"].key(s.medium),
-        FIELDS["language"].key(s.language),
+        _title_key(s.title),
+        _artist_key(s.artist),
+        _year_key(s.year),
+        _country_key(s.country),
+        _runtime_key(s.runtime),
+        _medium_key(s.medium),
+        _language_key(s.language),
         f"S{s.season}" if s.season is not None else "",
         f"E{s.episode}" if s.episode is not None else "",
-        FIELDS["variant_kind"].key(s.variant_kind),
-        FIELDS["edition"].key(s.edition),
-        FIELDS["country"].key(s.region),
-        FIELDS["source_format"].key(s.source_format),
-        FIELDS["fanedit_subtype"].key(s.fanedit_subtype),
+        _variant_key(s.variant_kind),
+        _edition_key(s.edition),
+        _country_key(s.region),
+        _source_key(s.source_format),
+        _fanedit_key(s.fanedit_subtype),
     ]
     # Added only when set, so a primary work has one hash with or without it.
     if s.content_form and s.content_form != ContentForm.PRIMARY:

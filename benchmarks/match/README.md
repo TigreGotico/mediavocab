@@ -12,10 +12,10 @@ The script measures the mediavocab that Python imports, and prints its path.
 
 | Line in `results.json` | Precision | Recall | F1 |
 | :--- | ---: | ---: | ---: |
-| `headline` | 0.933 | 0.764 | 0.840 |
-| `headline_without_one_side_lacks` | 0.844 | 0.568 | 0.679 |
-| `headline_without_hard` | 0.974 | 0.794 | 0.875 |
-| `headline_without_hard_or_one_side_lacks` | 0.923 | 0.571 | 0.706 |
+| `headline` | 0.979 | 0.822 | 0.894 |
+| `headline_without_one_side_lacks` | 0.952 | 0.678 | 0.792 |
+| `headline_without_hard` | 0.980 | 0.845 | 0.908 |
+| `headline_without_hard_or_one_side_lacks` | 0.947 | 0.683 | 0.794 |
 
 The `without_hard` lines score `pairs.jsonl` alone. A `one_side_lacks` pair is easy,
 because a field that is absent on one side cannot disagree.
@@ -169,9 +169,10 @@ differ only as "Volume N" and "Vol. N". It can show a loss for 2 of its 12
 pairs only, because `compare_signals` does not join the others.
 
 Some true pairs cannot show a loss by a title rule, because their titles agree
-and another field conflicts: Nō Otoko and The Naïve and Sentimental Lover (year),
-Jigoku Sensei Nūbē (runtime), and four Fullmetal Alchemist volumes (the author in
-two scripts).
+and another field conflicts: Nō Otoko, The Naïve and Sentimental Lover, The
+Citadel of Chaos, The Island of Sheep and The Last Book in the Universe (year),
+A Woman Named Jackie (the author written in two ways) and four Fullmetal
+Alchemist volumes (the author in two scripts).
 
 `common.py` chooses the other positive kinds. Both titles are as their source
 writes them, and an id of a source joins them. It takes at most four pairs of one
