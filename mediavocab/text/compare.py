@@ -9,8 +9,9 @@ constant (A7 — disagreeing identity is a *different record*, never a merge).
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import dataclass
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional, Set
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,7 +20,7 @@ from mediavocab.models.work import Work, Release
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
-    TITLE_MIN, YEAR_WINDOW, disagree, title_ratio,
+    TITLE_MIN, YEAR_WINDOW, best_ratio, compared_titles, disagree, other_version, says_a_title, shared_medium, two_numbers,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -35,12 +36,12 @@ class IdentityConflict(ValueError):
     keep upstream.
     """
 
-    def __init__(self, field: str, values: List[Any]):
+    def __init__(self, field: str, values: List[Any], fields: Optional[List[str]] = None):
         self.field = field
-        self.values = values
-        super().__init__(
-            f"identity conflict on {field!r}: {values!r}"
-        )
+        self.values = values  # the two values of `field`
+        self.fields = fields or [field]
+        names = ", ".join(map(repr, self.fields))
+        super().__init__(f"identity conflict on {names}: {values!r}")
 
 
 class MergeStrategy(BaseModel):
@@ -90,16 +91,12 @@ def country_slot(w: Work) -> str:
     return w.country
 
 
-def _runtime_medium(a: Work, b: Work) -> MediaType:
-    return a.media_type if a.media_type not in PIPELINE_SENTINELS else b.media_type
-
-
 def compare(a: Work, b: Work) -> List[Conflict]:
     """Return overlapping identity fields that disagree (spec: §6.5, A2).
     Absence is never a conflict (A2 — it is unknown).
 
     Compared (only when both sides have a value):
-        title (fuzzy), year, runtime (within tolerance), media_type, language,
+        title, year, runtime (by medium), media_type, language,
         season, episode, series_title, country (one of the three slots),
         variant_kind, edition, source_format, content_form.
 
@@ -110,19 +107,41 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     Absence is NOT a conflict.
     """
     conflicts: List[Conflict] = []
+    titles = compared_titles(a, b, shared_medium(a.media_type, b.media_type))
     for field, rule in _COMPARED:
         ours, theirs = getattr(a, field), getattr(b, field)
-        medium = (_runtime_medium(a, b),) if rule == "runtime" else ()
+        # No rule reports two equal values.
+        if ours is None or theirs is None or ours == theirs:
+            continue
+        medium = (shared_medium(a.media_type, b.media_type),) if rule in ("title", "year", "runtime") else ()
         if rule == "country" and any(c.field in _COUNTRY_SLOTS for c in conflicts):
             continue
-        if disagree(rule, ours, theirs, *medium):
+        if (disagree(rule, *(titles if field == "title" else (ours, theirs)), *medium)
+                or field == "title" and other_version(a, b, medium[0])):
             conflicts.append(Conflict(field=field, ours=ours, theirs=theirs))
     return conflicts
 
 
+_LEADING_ARTICLE = re.compile(r"^(?:the|an?) (?=.)")
+
+
+def match_keys(record: Any) -> Set[str]:
+    """Candidate keys of a ``Work`` or ``Signals``: the medium and the normalised
+    title without its leading article, one for each known title. Records of one
+    work share a key when they share a title; ``compare_signals`` then decides.
+    A missing shared key does not mean another work: fill ``aka`` first, and search
+    by an outside id or by the catalogue's title search too."""
+    if isinstance(record, Work):
+        medium, titles = record.media_type, record._known_titles()
+    else:
+        medium, titles = record.medium, [record.title or "", *record.aka]
+    prefix = medium.value if medium else ""
+    return {f"{prefix}:{_LEADING_ARTICLE.sub('', text)}" for text in map(normalize, titles) if text}
+
+
 def score(query: Work, candidate: Work) -> float:
     """[0.0, 1.0] match quality (spec: §6.5, A2 — missing fields don't penalise)."""
-    return score_breakdown(query, candidate).total
+    return _factors(query, candidate)[-1]
 
 
 @dataclass
@@ -135,11 +154,11 @@ class ScoreBreakdown:
     `total` equals `score(query, candidate)` for the same pair. `runtime` is
     information only: `score` does not use it, so `total` does not either.
     """
-    title: float      # fuzzy-ratio on best title match
+    title: float      # best title ratio; 0 for another sequel
     year: float       # 0.5 if mismatch beyond YEAR_WINDOW, else 1.0
     media_type: float # 0.5 if mismatch, else 1.0
     content_form: float
-    runtime: float    # 0.5 if outside quantum tolerance, else 1.0
+    runtime: float    # 0.5 if the runtimes disagree for the medium, else 1.0
     country: float    # 0.5 if mismatch, else 1.0
     language: float   # 0.5 if mismatch, else 1.0
     series: float     # combined season/episode/series_title penalties
@@ -153,18 +172,41 @@ def _factor(rule: str, ours: Any, theirs: Any, *medium: MediaType) -> float:
 
 def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
     """Decompose `score()` into per-field contributions for debugging."""
-    titles = [candidate.title, *candidate.aka, *(lt.title for lt in candidate.localized_titles)]
-    title = max((title_ratio(query.title, t) for t in titles if t), default=0.0)
+    title, year, media_type, content_form, country, language, series, bonus, total = (
+        _factors(query, candidate))
+    return ScoreBreakdown(
+        title=title, year=year, media_type=media_type, content_form=content_form,
+        runtime=_factor("runtime", query.runtime, candidate.runtime, shared_medium(query.media_type, candidate.media_type)),
+        country=country, language=language, series=series, bonus=bonus, total=total,
+    )
 
-    year = _factor("year", query.year, candidate.year)
+
+def _factors(query: Work, candidate: Work) -> tuple:
+    """(title, year, media_type, content_form, country, language, series, bonus,
+    total): what `score` multiplies and adds."""
+    mine, main = compared_titles(query, candidate, shared_medium(query.media_type, candidate.media_type))
+    others = [*candidate.aka, *(lt.title for lt in candidate.localized_titles)]
+    titles = [main, *filter(says_a_title, others)]
+    title = best_ratio([mine], [t for t in titles if t])
+    # An other title keeps the form of its source, so try the given main title too.
+    if (len(titles) > 1 and title < 1.0 and (mine, main) != (query.title, candidate.title)
+            and not two_numbers(mine, main)):
+        title = max(title, best_ratio([query.title], [t for t in (candidate.title, *titles[1:]) if t]))
+    if other_version(query, candidate, shared_medium(query.media_type, candidate.media_type)):
+        title = 0.0
+
+    year = _factor("year", query.year, candidate.year, shared_medium(query.media_type, candidate.media_type))
     media_type = _factor("media_type", query.media_type, candidate.media_type)
     content_form = _factor("content_form", query.content_form, candidate.content_form)
-    runtime = _factor("runtime", query.runtime, candidate.runtime, _runtime_medium(query, candidate))
-    country = _factor("country", query.country, candidate.country)
+    country = 1.0
+    for slot in _COUNTRY_SLOTS:
+        ours, theirs = getattr(query, slot), getattr(candidate, slot)
+        if ours and theirs:  # a Work fills one slot, so one pass at most gets here
+            country = _factor("country", ours, theirs)
     language = _factor("language", query.language, candidate.language)
     series = 1.0
     if query.media_type in _EPISODIC_MEDIA or candidate.media_type in _EPISODIC_MEDIA:
-        series *= _factor("series_title_score", query.series_title, candidate.series_title)
+        series *= _factor("series_title", query.series_title, candidate.series_title)
         series *= _factor("season", query.season, candidate.season)
         series *= _factor("episode", query.episode, candidate.episode)
 
@@ -177,11 +219,7 @@ def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
     for amount in earned:
         total = min(1.0, total + amount)
 
-    return ScoreBreakdown(
-        title=title, year=year, media_type=media_type, content_form=content_form,
-        runtime=runtime, country=country, language=language, series=series,
-        bonus=sum(earned), total=total,
-    )
+    return title, year, media_type, content_form, country, language, series, sum(earned), total
 
 
 # Release-status confidence ordering for merge() collapse (spec §6.6 rule 5).
@@ -208,23 +246,20 @@ def _pick_title(base: str, new: str, strategy: str) -> str:
 
 
 def _check_identity_agreement(works):
-    """Raise IdentityConflict if any work_hash input disagrees across inputs.
-    Per spec §6.6 rule 1."""
-    if len(works) <= 1:
-        return
+    """Raise IdentityConflict if two inputs have different work_hash values
+    (spec: §6.6 rule 1). It names the fields that compare() reports, or the
+    hash inputs that differ when compare() reports none."""
     base = works[0]
-    # work_hash field set (matches §6.3); we compare via canonical hash.
-    base_hash = work_hash(base)
     for w in works[1:]:
-        if work_hash(w) != base_hash:
-            # Report the first field whose text differs.
-            for f in ("title", "year", "media_type", "content_form",
-                      "language", "season", "episode", "series_title",
-                      "variant_kind", "edition", "source_format", *_COUNTRY_SLOTS):
-                if getattr(base, f) != getattr(w, f):
-                    raise IdentityConflict(f, [getattr(base, f), getattr(w, f)])
-            # Fallback (runtime quantum etc.)
-            raise IdentityConflict("work_hash", [base_hash, work_hash(w)])
+        if work_hash(w) == work_hash(base):
+            continue
+        fields = [c.field for c in compare(base, w)] or [
+            next(slot for x in (base, w) for slot in _COUNTRY_SLOTS if getattr(x, slot))
+            if name == "country" else name
+            for name, ours, theirs in zip(_HASHED, _hash_keys(base), _hash_keys(w))
+            if ours != theirs]
+        name = "country" if fields[0] in _COUNTRY_SLOTS else fields[0]
+        raise IdentityConflict(fields[0], [getattr(base, name), getattr(w, name)], fields)
 
 
 def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
@@ -387,18 +422,15 @@ def merge_releases(*releases: Release,
     return base
 
 
-def work_hash(w: Work) -> str:
-    """Stable SHA-256 over identity fields. 64 hex chars (spec: §6.3, A6).
+# The work_hash inputs. The order is part of the stable hash contract.
+_HASHED = (
+    "title", "media_type", "content_form", "year", "country", "language", "runtime",
+    "season", "episode", "series_title", "variant_kind", "edition", "source_format",
+)
 
-    Digests exactly the §1.5 identity fields; routing and description fields are
-    excluded by A6. ``content_form`` is included by A8b (a trailer would
-    otherwise collide with the primary work); pipeline sentinels raise (T8)."""
-    if w.media_type in PIPELINE_SENTINELS:
-        raise ValueError(
-            f"work_hash: cannot hash pipeline-sentinel MediaType {w.media_type.value!r}"
-        )
-    # The order is part of the stable hash contract.
-    parts = [
+
+def _hash_keys(w: Work) -> List[str]:
+    return [
         FIELDS["title"].key(w.title),
         FIELDS["media_type"].key(w.media_type),
         FIELDS["content_form"].key(w.content_form),
@@ -413,7 +445,19 @@ def work_hash(w: Work) -> str:
         FIELDS["edition"].key(w.edition),
         FIELDS["source_format"].key(w.source_format),
     ]
-    blob = "\x1f".join(parts).encode("utf-8")
+
+
+def work_hash(w: Work) -> str:
+    """Stable SHA-256 over identity fields. 64 hex chars (spec: §6.3, A6).
+
+    Digests exactly the §1.5 identity fields; routing and description fields are
+    excluded by A6. ``content_form`` is included by A8b (a trailer would
+    otherwise collide with the primary work); pipeline sentinels raise (T8)."""
+    if w.media_type in PIPELINE_SENTINELS:
+        raise ValueError(
+            f"work_hash: cannot hash pipeline-sentinel MediaType {w.media_type.value!r}"
+        )
+    blob = "\x1f".join(_hash_keys(w)).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()
 
 

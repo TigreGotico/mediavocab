@@ -36,6 +36,136 @@ Some rules stay outside the table: the `S` and `E` prefixes and the
 `content_form` part of `signal_hash`, the format parts of `release_hash`, and
 the bonuses of `score`.
 
+A value that one side does not have never disagrees. A hash and a comparison
+read a value differently: two values can agree and give two hashes.
+
+| Field | Two values agree when |
+| :--- | :--- |
+| `title`, `series_title` | the fuzzy ratio or the token-sort ratio is 0.92 or more, and the sequel numbers are equal |
+| `artist` | each name of one side is a name of the other, or the fuzzy ratio is 0.90 or more |
+| `year` | they differ by 1 at most; always between two books |
+| `runtime` | see the table below |
+| `edition`, `source_format`, `fanedit_subtype` | they are equal when case is ignored |
+| `country`, `language` | they name the same ISO code |
+
+| Medium | Two runtimes agree when |
+| :--- | :--- |
+| `MOVIE`, `SHORT_FILM` | they differ by 10 % of the longer one at most |
+| no medium on either side | they differ by 5 seconds at most |
+| `EPISODIC_SERIES`, `PLAYLIST` | always: the runtime is not compared |
+| all others | they differ by `RUNTIME_HASH_QUANTUM_S[medium]` seconds at most |
+
+The runtime tolerance of `compare` is a rule of the comparison. It is not the
+rounding of `work_hash`.
+
+A sequel number is a number at the end of a title: 1 to 999, or a Roman number
+up to XXXIX, or C. `score` and `match_quality` give 0 for the title of another
+sequel. A title without a number is the same as number 1 only after a word
+such as "part": "Dune" and "Dune: Part One" agree. For a bare 1 at the end the
+title ratio alone decides, so "Taxi" and "Taxi 1" do not agree. "Rocky II" and "Rocky 2"
+agree. One Roman letter counts only when the rest of the two titles is equal.
+When only one title has a number, the two differ by it only when the other title
+is the rest of the numbered one. Two titles that are equal apart from one number
+at the same place also differ: "Symphony No. 3 in D" and "Symphony No. 5 in D".
+A year and a tag such as "1080p" or "4K" are no number. An ordinal next to a
+word such as "part" is a number: "Deuxième partie" is "Partie 2".
+
+One to ten are numbers after a word such as "part", "volume", "chapter",
+"book" or "season", in English, Danish, Portuguese, Spanish, French, German and
+Italian: "Part Two" is "Part 2". Two titles that differ in spaces and signs only
+agree: "Area 51" and "Area51".
+A year, a number with a leading zero and a number in brackets are no sequel
+numbers.
+
+One number can follow different words. "Vol. 3", "Volume 3", "v. 3", "Tome 3",
+"Band 3", "nº 3" and "#3" are one form, and so are "Part 2" and "Pt. 2". A
+volume and a part stay different.
+
+Two titles that are equal apart from a different year at the end, such as
+"annual 2009" and "annual 2010", do not agree. `score` and `match_quality` give
+0 for them. A year in brackets is not part of the title.
+
+For a book, a title with a subtitle on one side only, such as "Dune" and
+"Dune: Part One", is a conflict. A tail that names a release or a binding ("A Novel", "EP",
+"Single", "TB", "Remastered") is no subtitle. `compare_signals` lets the two
+agree when both sides have the year and the artist, and these agree. `compare`
+reads no creator, so for it the pair always conflicts. Music, films and series
+have no subtitle rule: the title ratio and the sequel numbers decide. A tail
+that is long for the title ("Song - Live", "Requiem: Lacrimosa") gives a
+conflict, and a short tail after a long title does not. A "live" or "remix"
+mark of music is a conflict at any length. A tail that is no subtitle, as in "Educated: A
+Memoir", is left to the title ratio. `score` and `match_quality` do not know the
+subtitle rule.
+
+`Signals.aka` holds other titles. `compare_signals` and `match_quality` compare a
+main title with each title of the other side. Two other titles are never compared
+with each other, because a source often puts the name of a series or a franchise
+there. An other title with no letter or digit, or of one Latin letter, does not
+count; `score` leaves it out also. So a main title "V" does not agree with an
+other title "V". `match_quality` takes an equal title, else the
+best ratio over the main title and the first five others of each side, so the
+order of `aka` counts. `compare` reads the main title only. `match_keys(record)` gives the candidate
+keys of a `Work` or `Signals`: the medium and each known title without a leading
+English article.
+
+One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
+"feat.". "A & B" agrees with "A". A leading "The", "Dr", "Sir" and such, and a
+trailing "CBE", "OBE" or "MBE", do not count. A name that
+is only a part of another name is another artist: "Prince" is not "Prince
+Royce". Two names with no script in common, such as "Katya Lel" and "Катя
+Лель", cannot be compared. `compare_signals` then lets the artist agree only
+when both records have a year or a runtime that agrees. Such a pair does not
+vouch for a subtitle.
+
+### Spellings of one title
+
+The same operations read these spellings of the main titles as one. They do not
+read them in `aka`. A main title as it is given also agrees with the same text
+in `aka`. No hash reads these spellings.
+
+- "&" and "and" or "e", when the other title writes the word.
+- For a book, "A Novel" after ":" or "," at the end.
+- A number word and its digits, one to thirteen in English, when the two titles
+  have two words or more and are else equal: "Three Kings" and "3 Kings", but
+  not "Seven" and "7".
+
+`match_keys` does not read these spellings.
+
+### Episode titles
+
+For an episode, `compare`, `compare_signals`, `score` and `match_quality` read
+two titles in one form:
+
+- A number in front of the title is dropped when it is the number of the
+  episode: `Chapter 3 "Schooltown Follies"` is "Schooltown Follies".
+- "(1)", ", Part I" and "(Part One)" at the end are one spelling. Two parts
+  with other numbers do not agree.
+
+A title with a part and a title without one are compared as they are.
+
+### Live and remix marks
+
+For music, a title whose trailing bracket or " - " tail says "live" or "remix"
+does not agree with a title that has no such mark: "Lover" and "Lover (Live from
+Paris)" are two recordings. `compare`, `compare_signals`, `score` and
+`match_quality` all read the mark. "live" counts alone, at the end of the tail,
+or before a place or a year, so "(Live and Let Die)" is a name. The record
+without the mark agrees when its `edition` says "live" or "remix". The words are
+in the `version_*.voc` files of each locale.
+
+Two marked titles are compared as titles: "Live in Paris" and "Live in Tokyo"
+agree. `signal_hash` and `match_keys` do not read the mark.
+
+### Known limits
+
+- One artist in two scripts conflicts when no year and no runtime is on both
+  sides. Two artists in two scripts agree when a year or a runtime is near by
+  chance.
+- Two releases of one artist with the same title and no mark agree, such as a
+  single and an album. No field of `Signals` tells them apart.
+- A live album whose title one catalogue writes without "Live" does not agree
+  with the title that has it.
+
 ## `mediavocab.text.compare`
 
 ```python
@@ -43,15 +173,16 @@ TITLE_MIN  = 0.92
 ARTIST_MIN = 0.90
 YEAR_WINDOW = 1
 
-# Per-MediaType runtime tolerance == hash quantum (spec §6.2).
-# A positive integer N rounds runtime to the nearest N seconds before hashing
-# and is also the maximum delta `compare` will accept without flagging a
-# conflict. `QUANTUM_SKIP` (-1) excludes runtime from the hash entirely.
+# Per-MediaType hash quantum (spec §6.2).
+# A positive integer N rounds runtime to the nearest N seconds before hashing.
+# `QUANTUM_SKIP` (-1) excludes runtime from the hash entirely. Films and series
+# are compared by another rule.
 RUNTIME_HASH_QUANTUM_S: dict[MediaType, int]
-RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S   # alias for clarity at call sites
+RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S   # not read; goes in the next major
 
 compare(a, b) -> List[Conflict]   # only overlapping disagreements
 score(query, candidate) -> float  # [0, 1] match quality
+match_keys(record) -> set[str]    # candidate keys of a Work or Signals
 merge(*works) -> Work             # longest title, else first non-empty value; aka unioned
 work_hash(w) -> str               # stable SHA-256 over Work identity fields
 release_hash(r) -> str            # stable SHA-256 over Release identity fields
@@ -60,12 +191,17 @@ IDENTITY_FIELDS: frozenset[str]   # fields that trigger IdentityConflict on disa
 ```
 
 `IDENTITY_FIELDS` is the authoritative set of 15 field names whose disagreement
-constitutes two different Works (and raises `IdentityConflict` in strict merge):
+constitutes two different Works (and can raise `IdentityConflict` in strict merge):
 `title`, `media_type`, `content_form`, `year`, `production_country`,
 `publication_country`, `broadcaster_country`, `language`, `runtime`,
 `season`, `episode`, `series_title`, `variant_kind`, `edition`, `source_format`.
 Import via `from mediavocab.text import IDENTITY_FIELDS` or
 `from mediavocab.text.compare import IDENTITY_FIELDS`.
+
+A strict `merge` raises `IdentityConflict` when the two `work_hash` values
+differ. `.fields` names the fields that `compare` reports, or the hash inputs
+that differ when `compare` reports none. `.field` is the first of them, and
+`.values` holds its two values.
 
 `work_hash` deliberately excludes `credits`, `aka`, and
 `content_genres`: those are mutable, not part of canonical identity.
@@ -84,10 +220,24 @@ cut on Blu-ray vs DVD does not. Use as a per-edition dedup seed.
 `MediaType` mismatch (with `GENERIC` permissive on either side),
 halves on `country` and `language` mismatch (when both sides specify
 them; codes and names are compared in the same form as `compare` uses, so
-`UK` and `GB` agree), and: for episodic media (`EPISODIC_SERIES` / `PODCAST` /
+`UK` and `GB` agree; a country is compared only with the same slot), and: for episodic media (`EPISODIC_SERIES` / `PODCAST` /
 `RADIO` / `AUDIO_DRAMA`): it also halves on `series_title`
 mismatch and on differing `season` / `episode`. It adds small bonuses
 for matching `variant_kind` and overlapping `content_genres`.
+
+### Find candidates
+
+`match_keys` is a fast index, and it is not complete. Two records of one work
+share no key when their titles differ in more than a leading English article
+("the", "a", "an"), or when their media differ. A record without a medium shares
+no key with one that has it. Search each medium, or fill it first.
+
+In the match set (`benchmarks/match/`), one true pair in four shares no key
+without `aka`. Where `aka` holds the titles of the sources on both sides, about
+one in fifty shares none. Fill `aka` with every known title before you use keys.
+When no key matches, search by an outside id or with the title search of the
+catalogue, and compare the results with `compare_signals`. A missing shared key
+does not mean another work, and a pair that shares a key can still conflict.
 
 ## `mediavocab.text.title_parse`
 

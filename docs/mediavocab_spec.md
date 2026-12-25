@@ -467,7 +467,7 @@ IMDB/TMDB identity space and theatrical-class economics.
 authoritative databases (Sundance Shorts, Cannes Court Métrage,
 Clermont-Ferrand, Vimeo Staff Picks, shortoftheweek), separate award lists,
 festival premiere date instead of theatrical release date, runtime ≤ 40 min
-by convention, precise comparison tolerance (5 s, vs MOVIE's 120 s).
+by convention, a finer hash quantum (5 s, vs MOVIE's 120 s).
 
 **`EPISODIC_SERIES`** *(A1(a)(b))*: On-demand episodic video: anime, drama,
 sitcoms, web series, streaming originals. Anything with ordered episodes
@@ -1478,6 +1478,9 @@ class Work(BaseModel):
         return self
 ```
 
+`country` is an input of the constructor, which puts it in the slot of the
+media type, and a read-only property of the slot that is set.
+
 **Country slots.** Per MediaType:
 
 | MediaType                                                      | Slot                  |
@@ -2047,9 +2050,10 @@ def normalise_language(s: str) -> str:
 
 ### 6.2 Runtime quantum table
 
-`work_hash` rounds `runtime` to a per-MediaType quantum before hashing, so
-two providers reporting durations within tolerance produce the same digest.
-The quantum equals the identity tolerance.
+`work_hash` rounds `runtime` to a per-MediaType quantum before it hashes. Two
+durations that round to the same multiple give the same digest. Two close
+durations on two sides of a boundary give two digests, so a hash does not tell
+that two records are the same work. `compare` decides that.
 
 ```python
 QUANTUM_SKIP = -1     # sentinel: exclude runtime from the hash for this MediaType
@@ -2184,7 +2188,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     """Return overlapping fields that disagree.
 
     Compared (only when both sides have a value):
-        title (fuzzy), year, runtime (within RUNTIME_HASH_QUANTUM_S[media_type]),
+        title, year, runtime (by medium),
         media_type, language, season, episode, series_title,
         production_country, publication_country, broadcaster_country,
         variant_kind, edition, source_format, content_form.
@@ -2208,6 +2212,7 @@ def score(query: Work, candidate: Work) -> float:
 
     Hard penalties (multiplicative):
     - Title fuzzy ratio is the primary driver; aka and localized_titles are fallbacks.
+    - A title with another sequel number counts as 0.
     - Year mismatch beyond YEAR_WINDOW halves the score.
     - MediaType mismatch halves the score.
     - ContentForm mismatch halves the score (a trailer is not the film).
@@ -2221,10 +2226,84 @@ def score(query: Work, candidate: Work) -> float:
     - programme_format agreement: +0.02."""
 ```
 
-The compare tolerance and the hash quantum are the same dict
-(`RUNTIME_HASH_QUANTUM_S`, §6.2). The quantum *is* the tolerance: two
-durations that round to the same multiple hash identically and compare
-as a match.
+Two values agree as this table says. A value that one side does not have never
+disagrees.
+
+| Field | Two values agree when |
+| :--- | :--- |
+| `title`, `series_title` | the fuzzy ratio or the token-sort ratio is `TITLE_MIN` or more, the sequel numbers are equal, and no rule below refuses |
+| `artist` (`Signals`) | each name of one side is a name of the other, or the fuzzy ratio is `ARTIST_MIN` or more |
+| `year` | they differ by `YEAR_WINDOW` at most; always between two books, which have one year for each edition |
+| `runtime`, film | they differ by 10 % of the longer one at most |
+| `runtime`, no medium on either side | they differ by 5 seconds at most |
+| `runtime`, series or playlist | always |
+| `runtime`, all other media | they differ by the quantum of §6.2 at most |
+| `edition`, `source_format` | they are equal when case is ignored |
+
+A sequel number is a number at the end of a title, in Arabic (1 to 999) or
+Roman (up to XXXIX, or C) form. Titles that are equal apart from one number at
+the same place differ. An ordinal next to a word such as "part" is a number.
+No number is the same as 1 only after a word such as "part"; for a bare 1 the
+title ratio alone decides. One Roman letter
+counts only when the rest of the two titles is equal. A year, a number with a
+leading zero and a number in brackets are no sequel numbers. When only one title
+has a number, it is a conflict only when the other title is the rest of the
+numbered one. One to ten are numbers after a word such as "part", "volume",
+"chapter", "book" or "season" (en, da, pt, es, fr, de, it). Two titles that are
+equal without spaces and signs agree.
+
+Two titles that are equal apart from a different year at the end do not agree.
+Two titles that end in the same number after a word for a volume ("volume",
+"vol.", "v.", "tome", "band", "nº", "#"), or both after a word for a part
+("part", "pt."), agree when what stands before agrees. A part and a volume are
+not one.
+For a book, a title with a subtitle on one side only does not agree either,
+unless `compare_signals` has the year and the artist on both sides and these agree.
+Music, films and series have no subtitle rule: the title ratio and the sequel numbers decide, and for
+music also the live and remix marks.
+The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
+a name that is only a part of another name is another artist. A title of a
+person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that
+names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
+A tail that is no subtitle ("Educated: A Memoir") is left to the title ratio.
+`score` and `match_quality` do not know the subtitle rule. Two artist
+names with no script in common cannot be compared: the artist then agrees only
+when a year or a runtime agrees.
+
+"&" and "and", "A Novel" after a book title, and a number word and its digits
+in a title of two words or more are compared as one spelling, in the main
+titles only and not in `aka`. A main title as it is given also agrees with
+the same text in `aka`.
+
+For an episode, a number in front of a title that is the episode number is
+dropped, and "(1)", ", Part I" and "(Part One)" at the end are one spelling.
+
+For music, a "live" or "remix" mark in a trailing bracket or " - " tail of one
+title only is a title conflict, unless the `edition` of the other record says
+the same. No other title removes this conflict.
+
+`Signals.aka` holds the other titles of a work. In `compare_signals` the title
+agrees when a main title of one side agrees with any title of the other, by the
+same rules. Two other titles are never compared with each other. An other title
+with no letter or digit, or of one Latin letter, does not count, and `score`
+leaves it out also: a main title "V" does not agree with an other title "V".
+When the two main titles are two numbers of one title, no
+other title joins them, and `match_quality` gives 0. Otherwise the title part of
+`match_quality` takes an equal title, else the best ratio over `title` and the
+first five of `aka` on each side, so the order of `aka` counts.
+`signals_from(work)` fills `aka` from `Work.aka` and
+`Work.localized_titles`. No hash reads `aka`.
+
+`match_keys(record)` gives candidate keys for a `Work` or `Signals`: the medium
+and each known title, normalised, without a leading English article ("the",
+"a", "an"). A shared key names a candidate, and `compare_signals` decides: a pair can share
+a key and still conflict. A
+record without a medium shares no key with one that has it. Search each medium,
+or fill it first.
+
+The runtime tolerance of `compare` is a rule of the comparison. It is not the
+rounding of `work_hash`. Two films of 5400 s and 6000 s agree, and have two
+hashes.
 
 ### 6.6 `merge` and `merge_releases`
 
@@ -2238,12 +2317,14 @@ class MergeStrategy(BaseModel):
 DEFAULT_STRATEGY = MergeStrategy()
 
 
-def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY) -> Work:
+def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
+          strict: bool = False) -> Work:
     """Combine partial records. Contract:
 
-    1. Identity fields (work_hash inputs) MUST agree after normalisation across
-       all inputs. Disagreement raises `IdentityConflict(field, values)`. Two
-       provider records with different `year` are two different Works.
+    1. With `strict=True`, the inputs MUST have one work_hash. If not, the merge
+       raises `IdentityConflict(field, values, fields)`: `fields` names the
+       fields that compare() reports, or the hash inputs that differ when it
+       reports none.
 
     2. Scalar mutable fields use the strategy's tie-breaker. Empty strings and
        None are treated as "no opinion" and skipped.

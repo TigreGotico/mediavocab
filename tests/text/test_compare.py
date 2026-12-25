@@ -1,15 +1,15 @@
 import pytest
 
 from mediavocab import MediaType, PIPELINE_SENTINELS, VariantKind, Work
-from mediavocab.text import compare, score, score_breakdown, merge, work_hash, RUNTIME_TOLERANCE_S
+from mediavocab.text import compare, score, score_breakdown, merge, work_hash, RUNTIME_HASH_QUANTUM_S
 
 
-def test_runtime_tolerance_covers_all_concrete_media_types():
-    """Every concrete MediaType has a tolerance; sentinels are excluded."""
+def test_runtime_quantum_covers_all_concrete_media_types():
+    """Every concrete MediaType has a quantum; sentinels are excluded."""
     for mt in MediaType:
         if mt in PIPELINE_SENTINELS:
             continue
-        assert mt in RUNTIME_TOLERANCE_S
+        assert mt in RUNTIME_HASH_QUANTUM_S
 
 
 def test_score_self_is_one(blade_runner):
@@ -289,6 +289,7 @@ def test_release_license_empty_when_unset():
 @pytest.mark.parametrize("field,a,b", [
     ("production_country", "GB", "UK"),
     ("production_country", "United Kingdom", "gb"),
+    ("production_country", "US", "USA"),
     ("language", "en", "eng"),
     ("language", "en", "English"),
 ])
