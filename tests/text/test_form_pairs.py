@@ -39,7 +39,7 @@ P = [
  art("S", "Guns N' Roses", "Guns N Roses"),
  art("S", "Christopher Hogwood", "Christopher Hogwood CBE"),
  art("D", "The Alan Parsons Project", "Alan Parsons"),
- # a subtitle on one side, books and music
+ # a subtitle on one side of a book, and a release tail of music
  t("subtitle", "S", "book", "The Amazing Adventures of Kavalier and Clay", "The Amazing Adventures of Kavalier and Clay: A Novel"),
  t("subtitle", "S", "book", "The Curious Incident of the Dog in the Night-Time", "The Curious Incident of the Dog in the Night-Time: A Novel"),
  t("subtitle", "S", "book", "One Hundred Years of Solitude", "One Hundred Years of Solitude: A Novel", artist="Gabriel García Márquez"),

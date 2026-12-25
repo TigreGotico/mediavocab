@@ -54,8 +54,9 @@ def test_names_that_share_a_script_are_compared(a, b):
 
 
 def test_a_name_in_another_script_vouches_for_no_subtitle():
-    assert _conflicts("Katya Lel", "Катя Лель", "Mine", "Mine: The Remains") == ["title"]
-    assert _conflicts("Katya Lel", "Katya Lel", "Mine", "Mine: The Remains") == []
+    titles = "Mine", "Mine: The Remains", MediaType.BOOK
+    assert _conflicts("Katya Lel", "Катя Лель", *titles) == ["title"]
+    assert _conflicts("Katya Lel", "Katya Lel", *titles) == []
 
 
 # Constructed records: the names are of real artists, the facts are not checked.

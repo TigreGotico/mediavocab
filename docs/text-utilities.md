@@ -85,12 +85,15 @@ Two titles that are equal apart from a different year at the end, such as
 "annual 2009" and "annual 2010", do not agree. `score` and `match_quality` give
 0 for them. A year in brackets is not part of the title.
 
-For a book or music, a title with a subtitle on one side only, such as "Dune"
-and "Dune: Part One",
-is a conflict. A tail that names a release or a binding ("A Novel", "EP",
+For a book, a title with a subtitle on one side only, such as "Dune" and
+"Dune: Part One", is a conflict. A tail that names a release or a binding ("A Novel", "EP",
 "Single", "TB", "Remastered") is no subtitle. `compare_signals` lets the two
 agree when both sides have the year and the artist, and these agree. `compare`
-reads no creator, so for it the pair always conflicts.
+reads no creator, so for it the pair always conflicts. Music has no subtitle
+rule: the title ratio decides, so a version ("Song - Live") or a movement
+("Requiem: Lacrimosa") does not agree with the short title. A tail that is no subtitle, as in "Educated: A
+Memoir", is left to the title ratio. `score` and `match_quality` do not know the
+subtitle rule.
 
 `Signals.aka` holds other titles. `compare_signals` lets the title agree when
 any known title of one side agrees with any of the other, and `match_quality`
