@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.5a3](https://github.com/TigreGotico/mediavocab/tree/4.0.5a3) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.5a2...4.0.5a3)
+
+**Merged pull requests:**
+
+- docs: a specification of rules only, with value lists written from the code [\#139](https://github.com/TigreGotico/mediavocab/pull/139) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.5a2](https://github.com/TigreGotico/mediavocab/tree/4.0.5a2) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.5a1...4.0.5a2)
@@ -378,10 +386,6 @@
 ## [1.2.0a1](https://github.com/TigreGotico/mediavocab/tree/1.2.0a1) (2026-06-27)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.1.0...1.2.0a1)
-
-**Merged pull requests:**
-
-- feat: add PictureFormat & Structure taxonomy axes + AccessibilityKind.dubbed [\#7](https://github.com/TigreGotico/mediavocab/pull/7) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [1.1.0](https://github.com/TigreGotico/mediavocab/tree/1.1.0) (2026-06-23)
 
