@@ -514,3 +514,32 @@ def test_another_name_is_still_an_aka(raw, title, aka):
 def test_a_name_keeps_its_leading_bracket_with_a_year():
     r = parse_title("(Don't Fear) The Reaper (1976)")
     assert (r.title, r.year, r.aka) == ("(Don't Fear) The Reaper", 1976, [])
+
+
+
+@pytest.mark.parametrize("raw, title, year", [
+    ("Queen - Live at Wembley 1986 HD", "Queen - Live at Wembley", 1986),
+    ("Pink Floyd - Live at Pompeii HD", "Pink Floyd - Live at Pompeii", None),
+    ("Pink Floyd - Live at Pompeii 1992 1080p", "Pink Floyd - Live at Pompeii", 1992),
+    ("Pink Floyd - Live at Pompeii 4K", "Pink Floyd - Live at Pompeii", None),
+    ("Bob Marley - Live in Santa Barbara 1979 Official Video",
+     "Bob Marley - Live in Santa Barbara", 1979),
+    ("How We Live - Live in Fear 2004 Official Trailer", "How We Live - Live in Fear", 2004),
+    ("Some Name [Remix HD]", "Some Name [Remix HD]", None),
+    ("Song - 2011 Remix HD", "Song - 2011 Remix", None),
+    ("Song - 2011 Remix (Official Video)", "Song - 2011 Remix", None),
+    ("Song - Live at Paris, 1972 (Official Video)", "Song - Live at Paris, 1972", 1972),
+])
+def test_upload_marks_at_the_end_of_a_tail_leave(raw, title, year):
+    r = parse_title(raw)
+    assert (r.title, r.year) == (title, year)
+
+
+@pytest.mark.parametrize("raw, year", [
+    ("Song (Live, July 1986)", 1986),
+    ("Song (Live Acoustic Version)", None),
+    ("Song (Live and Acoustic)", None),
+])
+def test_other_spellings_of_a_live_mark_stay(raw, year):
+    r = parse_title(raw)
+    assert (r.title, r.year) == (raw, year)
