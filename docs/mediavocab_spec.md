@@ -679,8 +679,9 @@ know the subtitle rule.
 title; an English number word up to ninety-nine and its digits, in a title of two or more words. A main title as given
 also agrees with the same text in `aka`.
 
-- For an episode, a word such as "Episode" or "Chapter" with the episode number in front is dropped ("Episode 3: Pilot"
-  is "Pilot"). A number without the word stays ("3. Pilot").
+- For an episode, a word such as "Episode" or "Chapter" with the episode number in front is dropped when ":", "." or a
+  dash follows, or a quoted title ("Episode 3: Pilot" is "Pilot"; "Ep 3 Pilot" stays). A number without the word stays
+  ("3. Pilot").
 - For an episode, "(1)", ", Part I" and "(Part One)" at the end are one spelling.
 - For music, a "live" or "remix" mark in a trailing bracket or " - " tail of one title only is a title conflict, unless
   the `edition` of the other record says the same. No other title removes it. "live" after "I", "we", "you", "they",
