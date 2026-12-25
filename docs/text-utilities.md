@@ -372,6 +372,8 @@ via the optional `lang` parameter.
   "1ª Temporada".
 - An episode word without a season numbers an instalment of any medium, so
   "Folge 12" gives no medium. The English "episode 12" gives `podcast`.
+- "Full Album" in the title gives `music`, and "(Lyrics)" or "[Lyrics]" gives
+  `music_video`.
 - "Movie CLIP" and "Movieclips" in the title give the content form `excerpt`.
 - "FM" with a station frequency, or an AM station, gives `radio`. "Rádio" also
   needs a frequency or a station word such as "Web" or "Online".

@@ -23,7 +23,7 @@ mediavocab types. Nothing domain-specific leaks out.
   6. Behind-the-scenes / reaction → content_form=BEHIND_SCENES / REACTION
   7. Trailer → content_form=TRAILER, movie clip → content_form=EXCERPT
      (both keep the media_type of step 5)
-  8. Music video keywords or OAC badge → MUSIC_VIDEO
+  8. "Full Album" → MUSIC; music video keywords, "(Lyrics)" or OAC badge → MUSIC_VIDEO
   9. Anime keywords → SHORT_FILM or MOVIE + genre=anime
  10. Concert keywords → MOVIE + ProgrammeFormat.CONCERT
  11. Stand-up keywords → MOVIE + ProgrammeFormat.STAND_UP
@@ -93,6 +93,28 @@ _TV_NAME_RE = re.compile(
     r"|canal\+|(?:canal|chaîne|kanal) ?\d{1,3})(?!\w)",
     re.IGNORECASE,
 )
+
+# "My Gaming Channel" is a page of a video site, and the English Channel is a sea.
+_NO_CHANNEL_RE = re.compile(
+    r"\b(?:english|youtube) channel\b|\b(?:my|our|your)\s+(?:[\w'’]+\s+){0,2}?channel\b", re.IGNORECASE)
+
+
+def _names_a_channel(title: str) -> bool:
+    # Capitals tell nothing in a title that has only one case.
+    if title.isupper() or title.islower():
+        title = title.title()
+    return bool(_TV_NAME_RE.search(_NO_CHANNEL_RE.sub("", title)))
+
+
+# Words of a trailer word or a reaction word that means something else.
+_NOT_A_TRAILER_RE = re.compile(
+    r"\btrailer park boys\b"
+    r"|\b(?:trailer|tráiler) (?:loading|hitch|wiring|brakes|axle|de carga|de caballos|de remolque)\b",
+    re.IGNORECASE)
+_NOT_A_REACTION_RE = re.compile(r"\b(?:chain|chemical|allergic) reaction\b", re.IGNORECASE)
+
+_FULL_ALBUM_RE = re.compile(r"\bfull album\b(?!\W+(?:review|ranking)\b)", re.IGNORECASE)
+_LYRICS_RE = re.compile(r"[(\[]\s*(?:lyrics|with lyrics)\s*[)\]]", re.IGNORECASE)
 
 # "Season 2023/24" is the year of a league or an orchestra, not a season number.
 _SEASON_YEAR_RE = re.compile(r"\bseason\s?(?:\d{4}|\d{2}[/-]\d{2})\b", re.IGNORECASE)
@@ -187,6 +209,11 @@ def _words_of_all_locales(voc_name: str) -> str:
 @lru_cache(maxsize=1)
 def _trailer_re() -> re.Pattern:
     return re.compile(rf"\b(?:{_words_of_all_locales('trailer_keywords')})\b", re.IGNORECASE)
+
+
+@lru_cache(maxsize=1)
+def _reaction_re() -> re.Pattern:
+    return re.compile(rf"\b(?:{_words_of_all_locales('reaction_keywords')})\b", re.IGNORECASE)
 
 
 def _is_avance(title: str, season: Optional[re.Match]) -> bool:
@@ -288,7 +315,7 @@ def classify_video(
 
         # A live stream is not by itself a TV channel: a weak guess.
         result.media_type = MediaType.TV
-        result.confidence = 0.70 if _TV_NAME_RE.search(title) else 0.50
+        result.confidence = 0.70 if _names_a_channel(title) else 0.50
         return result
 
     # ------------------------------------------------------------------
@@ -346,7 +373,7 @@ def classify_video(
         result.confidence = 0.82
         return result
 
-    if _match("reaction_keywords", combined, lang):
+    if _reaction_re().search(_NOT_A_REACTION_RE.sub("", combined)):
         result.content_form = ContentForm.REACTION
         result.confidence = 0.78
         return result
@@ -354,8 +381,7 @@ def classify_video(
     # ------------------------------------------------------------------
     # 7. Trailer / teaser
     # ------------------------------------------------------------------
-    # "Trailer Park Boys" is the name of a series.
-    if (_trailer_re().search(re.sub(r"(?i)\btrailer park boys\b", "", combined))
+    if (_trailer_re().search(_NOT_A_TRAILER_RE.sub("", combined))
             or _is_avance(title, season)):
         result.content_form = ContentForm.TRAILER
         # Keep whatever media_type was already set (or leave None)
@@ -370,7 +396,13 @@ def classify_video(
     # ------------------------------------------------------------------
     # 8. Music video
     # ------------------------------------------------------------------
-    if _match("music_video_keywords", combined, lang) or is_official_artist:
+    if _FULL_ALBUM_RE.search(title):
+        result.media_type = MediaType.MUSIC
+        result.confidence = 0.85
+        _detect_music_genres(combined, result, lang)
+        return result
+
+    if _match("music_video_keywords", combined, lang) or _LYRICS_RE.search(title) or is_official_artist:
         result.media_type = MediaType.MUSIC_VIDEO
         result.confidence = 0.88 if is_official_artist else 0.80
         _detect_music_genres(combined, result, lang)

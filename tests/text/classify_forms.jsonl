@@ -62,3 +62,13 @@
 {"name": "Lupin Saison 3 Bande-annonce", "lang": "fr", "medium": "episodic_series", "form": "trailer", "medium_said": true, "form_said": true, "source": "written for this test", "licence": "CC0 1.0"}
 {"name": "Bande annonce - Engrenages saison 8", "lang": "fr", "medium": "episodic_series", "form": "trailer", "medium_said": true, "form_said": true, "source": "written for this test", "licence": "CC0 1.0"}
 {"name": "Narcos México - Temporada 3 - Avance oficial", "lang": "es", "medium": "episodic_series", "form": "trailer", "medium_said": true, "form_said": true, "source": "written for this test", "licence": "CC0 1.0"}
+{"name": "THE WEATHER CHANNEL LIVE", "lang": "en", "medium": "tv", "form": "primary", "medium_said": true, "form_said": false, "source": "written for this test", "licence": "CC0 1.0", "is_live": true}
+{"name": "weather channel live stream", "lang": "en", "medium": "tv", "form": "primary", "medium_said": true, "form_said": false, "source": "written for this test", "licence": "CC0 1.0", "is_live": true}
+{"name": "Welcome To My Gaming Channel", "lang": "en", "medium": "tv", "form": "primary", "medium_said": false, "form_said": false, "source": "written for this test", "licence": "CC0 1.0", "is_live": true}
+{"name": "English Channel swim live", "lang": "en", "medium": "tv", "form": "primary", "medium_said": false, "form_said": false, "source": "written for this test", "licence": "CC0 1.0", "is_live": true}
+{"name": "Cómo enganchar un tráiler de carga", "lang": "es", "medium": null, "form": "primary", "medium_said": false, "form_said": false, "source": "written for this test", "licence": "CC0 1.0"}
+{"name": "Horse trailer loading tips", "lang": "en", "medium": null, "form": "primary", "medium_said": false, "form_said": false, "source": "written for this test", "licence": "CC0 1.0"}
+{"name": "Avance de temporada: Élite Temporada 6", "lang": "es", "medium": "episodic_series", "form": "trailer", "medium_said": true, "form_said": true, "source": "written for this test", "licence": "CC0 1.0"}
+{"name": "Réaction à la bande-annonce de Lupin", "lang": "fr", "medium": null, "form": "reaction", "medium_said": false, "form_said": true, "source": "written for this test", "licence": "CC0 1.0"}
+{"name": "Metallica - Master of Puppets (Full Album)", "lang": "en", "medium": "music", "form": "primary", "medium_said": true, "form_said": false, "source": "written for this test", "licence": "CC0 1.0"}
+{"name": "Adele - Hello (Lyrics)", "lang": "en", "medium": "music_video", "form": "primary", "medium_said": true, "form_said": false, "source": "written for this test", "licence": "CC0 1.0"}
