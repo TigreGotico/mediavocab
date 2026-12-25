@@ -82,9 +82,10 @@ For a book, a title with a subtitle on one side only, such as "Dune" and
 "Dune: Part One", is a conflict. A tail that names a release or a binding ("A Novel", "EP",
 "Single", "TB", "Remastered") is no subtitle. `compare_signals` lets the two
 agree when both sides have the year and the artist, and these agree. `compare`
-reads no creator, so for it the pair always conflicts. Music has no subtitle
-rule: the title ratio decides, so a version ("Song - Live") or a movement
-("Requiem: Lacrimosa") does not agree with the short title. A tail that is no subtitle, as in "Educated: A
+reads no creator, so for it the pair always conflicts. Music, films and series
+have no subtitle rule: the title ratio and the sequel numbers decide. A tail
+that is long for the title ("Song - Live", "Requiem: Lacrimosa") gives a
+conflict, and a short tail after a long title does not. A tail that is no subtitle, as in "Educated: A
 Memoir", is left to the title ratio. `score` and `match_quality` do not know the
 subtitle rule.
 

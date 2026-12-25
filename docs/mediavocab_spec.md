@@ -1478,6 +1478,9 @@ class Work(BaseModel):
         return self
 ```
 
+`country` is an input of the constructor, which puts it in the slot of the
+media type, and a read-only property of the slot that is set.
+
 **Country slots.** Per MediaType:
 
 | MediaType                                                      | Slot                  |
@@ -2250,7 +2253,7 @@ equal without spaces and signs agree.
 Two titles that are equal apart from a different year at the end do not agree.
 For a book, a title with a subtitle on one side only does not agree either,
 unless `compare_signals` has the year and the artist on both sides and these agree.
-Music, films and series have no subtitle rule: the title ratio decides.
+Music, films and series have no subtitle rule: the title ratio and the sequel numbers decide.
 The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
 a name that is only a part of another name is another artist. A title of a
 person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that
