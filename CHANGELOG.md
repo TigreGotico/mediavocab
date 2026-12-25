@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.11a2](https://github.com/TigreGotico/mediavocab/tree/4.0.11a2) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.11a1...4.0.11a2)
+
+**Merged pull requests:**
+
+- docs: close the gaps that a provider writer met [\#167](https://github.com/TigreGotico/mediavocab/pull/167) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.11a1](https://github.com/TigreGotico/mediavocab/tree/4.0.11a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.10a1...4.0.11a1)
