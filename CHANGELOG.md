@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.0a1](https://github.com/TigreGotico/mediavocab/tree/4.0.0a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.8.2a1...4.0.0a1)
+
+**Breaking changes:**
+
+- feat!: strict models, one country field, title version 3 and a strict merge [\#122](https://github.com/TigreGotico/mediavocab/pull/122) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.8.2a1](https://github.com/TigreGotico/mediavocab/tree/3.8.2a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.8.1a1...3.8.2a1)
