@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.2a1](https://github.com/TigreGotico/mediavocab/tree/4.0.2a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.1a1...4.0.2a1)
+
+**Merged pull requests:**
+
+- fix: leave no part of a picture mark or a trailer mark in the title [\#130](https://github.com/TigreGotico/mediavocab/pull/130) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.1a1](https://github.com/TigreGotico/mediavocab/tree/4.0.1a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.0a2...4.0.1a1)
