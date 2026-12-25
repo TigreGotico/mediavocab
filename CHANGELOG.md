@@ -1,5 +1,25 @@
 # Changelog
 
+## [3.3.0a1](https://github.com/TigreGotico/mediavocab/tree/3.3.0a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.2.0a1...3.3.0a1)
+
+**Merged pull requests:**
+
+- feat: compare runtime by medium and notice sequel numbers [\#63](https://github.com/TigreGotico/mediavocab/pull/63) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [3.2.0a1](https://github.com/TigreGotico/mediavocab/tree/3.2.0a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.1.0a1...3.2.0a1)
+
+## [3.1.0a1](https://github.com/TigreGotico/mediavocab/tree/3.1.0a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.3a1...3.1.0a1)
+
+## [3.0.3a1](https://github.com/TigreGotico/mediavocab/tree/3.0.3a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a8...3.0.3a1)
+
 ## [3.0.2a8](https://github.com/TigreGotico/mediavocab/tree/3.0.2a8) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a7...3.0.2a8)
