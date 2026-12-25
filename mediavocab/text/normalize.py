@@ -1,13 +1,7 @@
-"""Normalisation primitives and fuzzy matching (spec: §6.1). Stdlib only.
+"""Normalisation and fuzzy matching of text.
 
-These pure, deterministic primitives collapse provider spelling differences so
-the identity inputs agree before they reach the digest (§6.1). ``work_hash`` /
-``release_hash`` consume them (§6.3/§6.4).
-
-``NORMALISE_TITLE_VERSION`` pins the behaviour of :func:`normalise_title`.
-The ``work_hash`` / ``release_hash`` stability contract (§6.3) depends on this
-function being frozen: any semantic change to ``normalise_title`` MUST increment
-this constant and constitutes a breaking change requiring a major version bump.
+``work_hash`` and ``release_hash`` read ``normalise_title``. A change of what
+it returns is a breaking change and needs a new ``NORMALISE_TITLE_VERSION``.
 """
 from __future__ import annotations
 
@@ -261,8 +255,7 @@ def title_words(text: str) -> List[str]:
 # ---------------------------------------------------------------------------
 
 def normalise_title(s: str) -> str:
-    """Full `normalize` pipeline (§6.1). Empty input → empty output.
-    Used as a `work_hash` / `release_hash` input."""
+    """The form of a title that the hashes read. Empty input gives empty output."""
     return normalize(s or "")
 
 
@@ -286,9 +279,9 @@ def normalise_edition(text: str) -> str:
 
 
 def normalise_format(s: str) -> str:
-    """Lowercase, ASCII-stripped, whitespace-collapsed, no punctuation.
-    `"Blu-ray"` → `"bluray"`; `"320 kbps"` → `"320kbps"`;
-    `"H.265"` → `"h265"` (§6.1)."""
+    """Lower case letters and digits only: "Blu-ray" gives "bluray", "H.265" gives
+    "h265".
+    """
     return "".join(ch for ch in (s or "").lower() if ch.isalnum())
 
 
@@ -349,8 +342,9 @@ def normalise_container(s: str) -> str:
 
 
 def normalise_country(s: str) -> str:
-    """ISO 3166-1 alpha-2 uppercase via `text.iso.normalize_country` (§6.1).
-    Empty / None → empty; unrecognised input raises `ValueError`."""
+    """An ISO 3166-1 alpha-2 code in upper case. Empty input gives "", and an unknown
+    country raises ``ValueError``.
+    """
     if not s:
         return ""
     from mediavocab.text.iso import normalize_country
@@ -358,8 +352,9 @@ def normalise_country(s: str) -> str:
 
 
 def normalise_language(s: str) -> str:
-    """ISO 639-1 lowercase via `text.iso.normalize_language` (§6.1).
-    Empty / None → empty; unrecognised input raises `ValueError`."""
+    """An ISO 639-1 code in lower case. Empty input gives "", and an unknown language
+    raises ``ValueError``.
+    """
     if not s:
         return ""
     from mediavocab.text.iso import normalize_language

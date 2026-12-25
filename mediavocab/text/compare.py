@@ -1,10 +1,7 @@
-"""Work comparison, scoring, hashing, and merging (spec: §6).
+"""Compare, score, hash and merge records.
 
-Every operation is admitted by the identity/routing/description split of §1.5:
-a hash digests exactly the identity fields (A6 keeps routing/description out);
-``compare`` diffs the same identity fields (absence is never a conflict, A2);
-``merge`` unions description fields as enrichment while holding identity
-constant (A7 — disagreeing identity is a *different record*, never a merge).
+The hashes and ``compare`` read the identity fields only. ``merge`` joins the
+other fields. It raises when the identity disagrees, except with ``strict=False``.
 """
 from __future__ import annotations
 
@@ -35,13 +32,7 @@ _LOG = logging.getLogger(__name__)
 
 
 class IdentityConflict(ValueError):
-    """Raised by merge() when two inputs disagree on an identity field
-    (spec: §6.6, A7).
-
-    Two provider records that disagree on identity are two different Works /
-    Releases (A7 — one source of truth per fact) — the caller decides which to
-    keep upstream.
-    """
+    """Raised by a merge when two records disagree on an identity field."""
 
     def __init__(self, field: str, values: List[Any], fields: Optional[List[str]] = None):
         self.field = field
@@ -52,15 +43,11 @@ class IdentityConflict(ValueError):
 
 
 class MergeStrategy(BaseModel):
-    """Per-field merge policy (spec: §6.6).
+    """How a merge chooses a value.
 
-    `provider_priority`: list of provider names; earlier wins ties.
-    `title_strategy` / `edition_strategy`: scalar tie-breaker for these two
-    free-text fields. Either of:
-        - "first"   — first non-empty (default for edition)
-        - "longest" — longest non-empty string (default for title; recovers full
-                      forms from abbreviated provider responses)
-        - "newest"  — first non-empty (no provenance timestamps in the bag yet)
+    No merge reads ``provider_priority``. ``title_strategy``
+    and ``edition_strategy`` are "longest" (default for the title), "first"
+    (default for the edition) or "newest", which acts as "first".
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -92,24 +79,16 @@ IDENTITY_FIELDS: frozenset = frozenset(field for field, _ in _COMPARED)
 
 
 def country_slot(w: Work) -> str:
-    """The country of ``w``, or `""` (§6.3)."""
+    """The country of ``w``, or ""."""
     return w.country
 
 
 def compare(a: Work, b: Work) -> List[Conflict]:
-    """Return overlapping identity fields that disagree (spec: §6.5, A2).
-    Absence is never a conflict (A2 — it is unknown).
+    """The identity fields on which two works disagree: title, year, media_type,
+    runtime, country, language, season, episode, series_title, variant_kind,
+    edition, source_format and content_form.
 
-    Compared (only when both sides have a value):
-        title, year, runtime (by medium), media_type, language,
-        season, episode, series_title, country,
-        variant_kind, edition, source_format, content_form.
-
-    Description / routing fields (aka, localized_titles, content_genres,
-    programme_format, credits, tracklist, relations, external_ids, extra,
-    release_status, episode_orderings, original_languages) are out of scope.
-
-    Absence is NOT a conflict.
+    A value that only one work has is no conflict.
     """
     conflicts: List[Conflict] = []
     titles = compared_titles(a, b, shared_medium(a.media_type, b.media_type))
@@ -143,7 +122,7 @@ def match_keys(record: Any) -> Set[str]:
 
 
 def score(query: Work, candidate: Work) -> float:
-    """[0.0, 1.0] match quality (spec: §6.5, A2 — missing fields don't penalise)."""
+    """The match quality of two works, from 0.0 to 1.0. A missing field costs nothing."""
     return _factors(query, candidate)[-1]
 
 
@@ -324,7 +303,7 @@ def _put(record: BaseModel, name: str, value) -> None:
 
 
 def _join_windows(release: Release, windows: list) -> None:
-    """Append each window that leaves the list valid (§5.5)."""
+    """Append each window that leaves the list valid."""
     old = release.availability_windows
     # The list is valid in real time or as written; each order stays sorted.
     orders = []
@@ -483,28 +462,23 @@ def _join_relations(record: BaseModel, relations: list, conflicts) -> None:
 
 def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
           strict: bool = True) -> Work:
-    """Combine partial records (spec: §6.6, A7).
+    """Join partial records of one work.
 
-    Holds identity constant and unions description fields as enrichment (A7);
-    disagreeing identity is a *different record*, never a merge.
+    Each record is compared with the result so far, by ``compare``. Two artists of
+    a piece of music that share no name and no person conflict too. A conflict
+    raises ``IdentityConflict``; ``strict=False`` keeps the first value and logs a
+    warning. Else the first value that is not ``None`` or "" wins, and 0 and False
+    are values. Of two stated ``release_status`` values the higher wins: released,
+    withdrawn, announced, in production, cancelled, unknown. Lists are joined only
+    when the two records have no conflict.
 
-    Each record is compared with the result so far, by `compare()`. A value
-    that only one side has is no conflict. A conflict raises
-    `IdentityConflict`; `strict=False` keeps the first value and logs a warning.
+    ``title`` and ``edition`` follow ``strategy``. Without one, the first value
+    stays on a conflict. A ``strategy`` that the caller gives applies on a conflict
+    too, so a second merge of the same record can then change the result.
 
-    Scalar fields use the `strategy` tie-breakers, else the first value wins.
-    None and "" are no value; 0 and False are values. A `release_status` that a
-    record does not state is no value. Of two stated ones, the higher wins
-    (RELEASED > WITHDRAWN > ANNOUNCED > IN_PRODUCTION > CANCELLED > UNKNOWN).
-    Lists are joined only when the two records have no conflict.
-
-    Without a `strategy`, the first `title` and `edition` stay on a conflict.
-    A `strategy` that the caller gives is followed on a conflict too, so a
-    second merge of the same record can then change the result.
-
-    Main titles that differ are no conflict when nothing else differs, they
-    carry no other live or remix mark, and one is a known title of the other
-    record. The title that loses goes into `aka`.
+    Main titles that differ are no conflict when nothing else differs, they carry
+    no other live or remix mark, and one is a known title of the other record. The
+    title that loses goes into ``aka``.
     """
     if not works:
         raise ValueError("merge() requires at least one Work")
@@ -597,23 +571,11 @@ def merge_all(works: List[Work], strategy: Optional[MergeStrategy] = None,
 def merge_releases(*releases: Release,
                    strategy: MergeStrategy = DEFAULT_STRATEGY,
                    strict: bool = True) -> Release:
-    """Combine partial Release records (spec: §6.6, A7). Same contract as
-    `merge` scoped to Release identity.
+    """Join partial records of one release, by the contract of ``merge``.
 
-    Identity is the work, as `compare()` reads it, and region, container,
-    codec, bitrate, platform, resolution and audio_language, as `release_hash`
-    reads them. A value that only one side has is no conflict. A conflict raises
-    `IdentityConflict`; `strict=False` keeps the first value and logs a warning.
-
-    The ``work`` of the first record stays; it is not merged. Lists are joined
-    only when the two records have no conflict.
-
-    Description fields (packaging, edition, license, region_locked,
-    regions_available, availability_windows, uri, image, chapters,
-    accessibility, contents, label, distributor, relations, match_confidence,
-    external_ids, extra, frame_rate, aspect_ratio, color, audio_present,
-    hdr, audio_channels, sample_rate, subtitle_languages, release_status,
-    release_date) accumulate.
+    Identity is the work, and region, container, codec, bitrate, platform,
+    resolution and audio language. The work of the first record stays. The other
+    fields are filled and joined as ``merge`` does it.
     """
     if not releases:
         raise ValueError("merge_releases() requires at least one Release")
@@ -646,7 +608,7 @@ def merge_releases(*releases: Release,
                     _put(base, name, new)
                 continue
             if name == "region_locked" and new is False and base.regions_available:
-                continue  # §5.5: an unlocked release lists no regions
+                continue  # §5.4: an unlocked release lists no regions
             if cur in (None, "") and new not in (None, ""):
                 _put(base, name, new)
             elif name == "external_ids":
@@ -705,12 +667,11 @@ def _hash_keys(w: Work) -> List[str]:
 
 
 def work_hash(w: Work) -> str:
-    """Stable SHA-256 over identity fields. 64 hex chars (spec: §6.3, A6).
-    A fingerprint of what the record says, not an ID: it changes with the record.
+    """A SHA-256 of the identity fields of a work, as 64 hex characters.
 
-    Digests exactly the §1.5 identity fields; routing and description fields are
-    excluded by A6. ``content_form`` is included by A8b (a trailer would
-    otherwise collide with the primary work); pipeline sentinels raise (T8)."""
+    It is a fingerprint of what the record says, not an ID: it changes with the
+    record. ``GENERIC``, ``NOT_MEDIA`` and ``CONTROL`` raise.
+    """
     if w.media_type in PIPELINE_SENTINELS:
         raise ValueError(
             f"work_hash: cannot hash pipeline-sentinel MediaType {w.media_type.value!r}"
@@ -745,11 +706,9 @@ def _release_key(field: str, value: str) -> str:
 
 
 def release_hash(r: Release) -> str:
-    """Stable SHA-256 over Release identity fields. 64 hex chars (spec: §6.4, A6).
-
-    Digests work_hash + format identity (region/container/codec/bitrate/
-    platform/resolution/audio_language); packaging, quality, availability,
-    accessibility, and chapters are description-family, excluded by A6."""
+    """A SHA-256 of the identity of a release, as 64 hex characters: its work hash,
+    region, container, codec, bitrate, platform, resolution and audio language.
+    """
     parts = [work_hash(r.work)]
     parts += [_release_key(f, getattr(r, f)) for f in _RELEASE_HASH_FIELDS]
     blob = "\x1f".join(parts).encode("utf-8")

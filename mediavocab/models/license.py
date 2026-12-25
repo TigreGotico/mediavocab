@@ -1,16 +1,7 @@
-"""License — typed companion to the ``Release.license`` string (spec: A7, §3.10/§7.2).
+"""A typed reading of the ``Release.license`` text.
 
-Per A7 (one source of truth per fact), the SPDX-style ``Release.license: str``
-is the single canonical form; this typed view never persists and is never the
-field. The free-form ``Release.license: str`` field on Release stays the
-canonical persisted form (SPDX identifier, free text, or empty). The
-typed ``License`` model is an ergonomic overlay for callers that want
-to filter on rights without string-matching every variation
-("CC-BY-SA-4.0" vs "Creative Commons Attribution-ShareAlike 4.0
-International" vs "cc-by-sa-4.0").
-
-Use :meth:`License.from_spdx` to parse an SPDX-style identifier into
-a typed value, and :meth:`License.is_open` to filter by openness.
+The text is what is stored. ``License.from_spdx`` reads it, so that code can
+filter on rights without one test for each spelling of a licence.
 """
 from __future__ import annotations
 
@@ -263,19 +254,10 @@ def _spdx_link(text: str) -> str:
 
 
 class License(BaseModel):
-    """Typed companion to ``Release.license: str`` (spec: A7, §3.10/§7.2).
+    """The rights that a licence text grants. It is not stored.
 
-    A read-only overlay, never the persisted field (A7 — the SPDX string is the
-    single source of truth). Captures the four orthogonal rights questions
-    Creative Commons formalised plus an open / proprietary flag:
-
-    - ``attribution`` — must credit the rights holder
-    - ``share_alike`` — derivative works must use the same licence
-    - ``commercial`` — commercial use permitted
-    - ``derivatives`` — derivative works permitted
-
-    The ``identifier`` field carries the SPDX-style string for
-    persistence; round-trip via :meth:`from_spdx` / :attr:`identifier`.
+    ``identifier`` holds the SPDX-style text, ``attribution`` and ``share_alike``
+    are duties, and ``commercial`` and ``derivatives`` are permissions.
     """
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)

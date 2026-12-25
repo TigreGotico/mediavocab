@@ -1,4 +1,4 @@
-"""The identity fields of ``Work`` and ``Signals`` (spec: §6).
+"""The identity fields of ``Work`` and ``Signals``.
 
 ``FIELDS`` says when two values of a field agree (``agree``) and which form of
 a value ``work_hash`` and ``signal_hash`` read (``key``).
@@ -907,8 +907,9 @@ FIELDS: Dict[str, Rule] = {
 
 
 def disagree(rule: str, a: Any, b: Any, *medium: Optional[MediaType]) -> bool:
-    """True when both values are set and ``FIELDS[rule]`` does not let them agree.
-    Absence is never a conflict (A2). The title, year and runtime rules take the medium."""
+    """True when both values are set and ``FIELDS[rule]`` does not let them agree. The
+    title, year and runtime rules take the medium.
+    """
     if a is None or b is None or a == "" or b == "":
         return False
     if a == b:

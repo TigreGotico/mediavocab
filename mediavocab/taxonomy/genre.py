@@ -1,16 +1,8 @@
-"""Canonical genre constant spellings — the aesthetic axis (spec: T1/A6, §3.6/§4.14).
+"""The spellings of the common genres.
 
-Genre is *what the experience is like*, never *what kind of thing it is* (T1):
-it changes neither schema, databases, nor tolerances, so A1 bars it from
-MediaType and it lives here. Routing-family (A6): a free ``List[str]`` on
-``Work.content_genres``, an open vocabulary (genre is culturally negotiated),
-excluded from both hashes. These constants are canonical spellings for when the
-genre is known; consumers may use any string.
-
-Programme formats (concert, stand-up, talk show, reality, news, sports,
-documentary, quiz) live in `mediavocab.taxonomy.programme_format`, not here.
-Trailer / behind-the-scenes / reaction / social-clip live in
-`mediavocab.taxonomy.content_form`, not here.
+``Work.content_genres`` takes any string, and no hash reads it. Programme
+formats are in ``programme_format``, and trailers and reactions in
+``content_form``.
 """
 
 # Aesthetic narrative genres

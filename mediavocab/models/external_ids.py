@@ -1,16 +1,8 @@
-"""External identifiers — known keys + typed model (spec: A7, §7.1).
+"""External identifiers: the key names and a typed model.
 
-Every model carries ``external_ids: Dict[str, str]`` as its canonical
-persistence form (§7.1); per A7 a fact with a typed field lives there, not
-here. The string constants below are the canonical key names for the free-form
-``external_ids`` dicts on :class:`Work` / :class:`Release` / :class:`Entity`
-/ :class:`EntityRef`. Using the constants improves cross-package
-interoperability without forcing a closed enum.
-
-The :class:`ExternalIds` Pydantic model is a typed alternative for
-consumers who want validation, IDE completion, automatic ISBN pairing,
-and a first-writer-wins :meth:`merge`. Either representation is
-acceptable; the model serialises to and from the same dict shape.
+A record keeps them in ``external_ids: Dict[str, str]``. The constants here are
+the key names. ``ExternalIds`` is a typed view of the same dict, with
+validation, ISBN pairs and a merge where the first value wins.
 """
 from __future__ import annotations
 
@@ -259,19 +251,11 @@ _STREAM_MAP = (
 
 
 class Stream(BaseModel):
-    """A playable media stream from a known platform (spec: §7.1).
+    """A playable stream of a known platform, made by ``ExternalIds.streams``.
 
-    A *view*, not a persisted record (§7.1): the canonical data is the
-    underlying ``external_ids`` key. Constructed from
-    :meth:`ExternalIds.streams` — aggregates playable URLs and IDs stored in
-    ``ExternalIds.extra`` into a typed, uniform list. Consumers building players should iterate
-    ``ids.streams`` rather than reaching into the raw dict.
-
-    `kind` is the platform's *asset category* ("track", "album",
-    "video", "playlist", "stream") — distinct from `MediaType` (the
-    canonical mediavocab schema-axis enum). Two different concepts;
-    a YouTube "video" Stream may carry a Work of `MediaType.MOVIE`,
-    `MUSIC_VIDEO`, or `EPISODIC_SERIES`.
+    It is a view of an ``external_ids`` key and is not stored. ``kind`` is what
+    the platform calls the asset ("track", "video", "playlist"), not a
+    ``MediaType``.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -287,22 +271,11 @@ class Stream(BaseModel):
 # ---------------------------------------------------------------------------
 
 class ExternalIds(BaseModel):
-    """Typed, validated companion to the ``Dict[str, str]`` ``external_ids``
-    field (spec: A7, §7.1).
+    """A typed view of an ``external_ids`` dict, with ``to_dict`` and ``from_dict``.
 
-    *Not* the canonical persistence form — ``Dict[str, str]`` is (§7.1); per A7
-    the dict is the single source of truth. Use this when you want IDE
-    completion, ISBN auto-pairing, typed merging, or stream extraction. The model can serialise to and from a
-    plain dict via :meth:`to_dict` / :meth:`from_dict` so consumers that
-    prefer the dict representation stay compatible.
-
-    Known fields are first-class so the schema is explicit; unknown keys
-    land in :attr:`extra` (string → string), so a new provider can ship
-    without breaking validation.
-
-    A value that does not fit its field logs one warning and stays in
-    :attr:`extra` under its name, if that key is free. An unknown field name
-    raises.
+    An unknown key goes to ``extra``. A value that does not fit its field logs one
+    warning and stays in ``extra`` under its name, if that key is free. An unknown
+    field name raises.
     """
 
     model_config = ConfigDict(extra="forbid")

@@ -1,15 +1,12 @@
-"""VariantKind — the restructuring axis, Work-only (spec: §3.4/§4.3).
-
-Identity axis: ``variant_kind`` is a ``work_hash`` input (§6.3). Each cut is its
-own Work (§3.4) linked to siblings via ``WorkRelation``; Release-side packaging
-(deluxe, reissue, regional, bootleg, box-set) lives on ``ReleasePackaging``
-(§4.4), which is description-family.
-"""
+"""The variants of a work and the packaging of a release."""
 from enum import Enum
 
 
 class VariantKind(str, Enum):
-    """Work-level restructuring axis (spec: §3.4/§4.3). None = canonical/default (A2)."""
+    """The kind of a changed version of a work. ``None`` is the usual version.
+
+    ``work_hash`` reads it: each cut is its own work.
+    """
 
     # Cuts — official or fan, treated uniformly
     THEATRICAL = "theatrical"
@@ -34,10 +31,9 @@ class VariantKind(str, Enum):
 
 
 class ReleasePackaging(str, Enum):
-    """Packaging axis of a Release, independent of which Works it carries
-    (spec: §3.5/§4.4). Description-family (§1.5): excluded from ``release_hash``
-    (A6) — re-labelling an SKU across catalogues does not make a new Release.
-    None is the unmarked default (A2)."""
+    """The packaging of a release, such as deluxe or box set. ``None`` is unmarked.
+    ``release_hash`` does not read it.
+    """
 
     DELUXE = "deluxe"
     REISSUE = "reissue"

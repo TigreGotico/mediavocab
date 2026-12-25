@@ -1,7 +1,4 @@
-"""mediavocab — reference vocabulary and pydantic data model for media cataloguing.
-
-See `docs/mediavocab_spec.md` for the full design rationale.
-"""
+"""Vocabulary and pydantic data model for media cataloguing."""
 from mediavocab.version import __version__
 
 from mediavocab.taxonomy import (

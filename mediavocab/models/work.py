@@ -1,15 +1,7 @@
-"""Work, Release, Appearance, Chapter, AccessibilityTrack, AvailabilityWindow,
-WorkRelation, ReleaseRelation (spec: §5, models).
+"""Work, Release, their parts and the relations between them.
 
-The object graph closes at six models (§1.4 — Work/Release/Entity +
-Appearance/Credit/Membership); a scheduled broadcast (§5.5) and a playable
-device (§5.6) are *applications* of these, not additional models (A9 forbids
-new structure an existing combination already expresses).
-
-`Work` is embedded directly inside `Appearance.work`, `Release.work`,
-`WorkRelation.target`, etc. Per §5.1, Work/Release have no dedicated Ref type:
-a pointer is a Work / Release populated with identity fields only — what
-consumers pass here, wire-format-equivalent.
+A pointer to a work or a release is a ``Work`` or a ``Release`` with only its
+identity fields set.
 """
 from __future__ import annotations
 
@@ -50,8 +42,7 @@ _OLD_COUNTRY_NAMES = ("production_country", "publication_country", "broadcaster_
 
 
 class LocalizedTitle(BaseModel):
-    """Language-tagged title (spec: §5.1). Discovery/description-family (§1.5);
-    not a ``work_hash`` input (A6)."""
+    """A title in one language. ``work_hash`` does not read it."""
 
     model_config = _CFG
 
@@ -61,12 +52,10 @@ class LocalizedTitle(BaseModel):
 
 
 class Appearance(BaseModel):
-    """Position of a Work within a container Release / parent Work — the §1.4
-    edge (spec: §1.4, §5.3).
+    """The place of a work in a release or in a parent work.
 
-    `offset` carries absolute time-into-the-parent where this member starts —
-    used by continuous mixes (DJ sets, megamixes, live concerts). None = the
-    parent uses ordering only.
+    ``offset`` is the start time in the parent, for a continuous mix. ``None``
+    leaves only the order.
     """
 
     model_config = _CFG
@@ -82,8 +71,7 @@ class Appearance(BaseModel):
 
 
 class Chapter(BaseModel):
-    """A timestamped marker within a Release (spec: §5.4). Navigation aid, NOT a
-    Work (T2); a per-manifestation asset excluded from ``release_hash`` (A6)."""
+    """A marked time in a release, to navigate. It is not a work and no hash reads it."""
 
     model_config = _CFG
 
@@ -98,8 +86,7 @@ class Chapter(BaseModel):
 
 
 class AccessibilityTrack(BaseModel):
-    """Per-Release accessibility asset (spec: §5.4). Acquired over a Release's
-    lifetime; excluded from ``release_hash`` (A6)."""
+    """An accessibility file of a release. No hash reads it."""
 
     model_config = _CFG
 
@@ -112,11 +99,11 @@ class AccessibilityTrack(BaseModel):
 
 
 class AvailabilityWindow(Checked):
-    """A single (start, end) availability window — the §5.5 broadcast-slot
-    derivation, not a model (spec: §5.4/§5.5). None = open-ended on that side
-    (A2 — absence is not a value). `start` / `end` are the `IsoDate` boundary
-    type (§6.7): an ISO-8601 date or a datetime with offset; the datetime form
-    lets one window carry a broadcast slot (§5.5)."""
+    """A time in which a release is available, such as a broadcast slot.
+
+    ``start`` and ``end`` are ISO-8601 dates or datetimes. ``None`` leaves that
+    side open.
+    """
 
     model_config = _CFG
 
@@ -133,7 +120,7 @@ class AvailabilityWindow(Checked):
 
 
 def _window_fault(windows: List[AvailabilityWindow], key: Callable[[str], Any]) -> str:
-    """The §5.5 rule that the windows break when `key` orders the boundaries, or ""."""
+    """The rule that the windows break when ``key`` orders the boundaries, or ""."""
     wins = sorted(windows, key=lambda w: (w.start is not None, key(w.start) if w.start else 0))
     for prev, cur in zip(wins, wins[1:]):
         if prev.end is None or cur.start is None:
@@ -144,8 +131,7 @@ def _window_fault(windows: List[AvailabilityWindow], key: Callable[[str], Any]) 
 
 
 class WorkRelation(BaseModel):
-    """Work→Work relation (spec: A9, §4.13/§5.1). Navigation/description, never
-    identity (A6) — absent from ``work_hash``."""
+    """A relation from a work to a work. ``work_hash`` does not read it."""
 
     model_config = _CFG
 
@@ -155,9 +141,7 @@ class WorkRelation(BaseModel):
 
 
 class ReleaseRelation(BaseModel):
-    """Release→Release lineage (spec: A9, §4.13/§5.1). Navigation/description,
-    never identity (A6). Use sparingly — most distinctions are encoded by
-    format/packaging fields plus `release_hash`."""
+    """A relation from a release to a release. ``release_hash`` does not read it."""
 
     model_config = _CFG
 
@@ -171,12 +155,10 @@ _ARTIST_ROLES = (RelationRole.DIRECTOR, RelationRole.PERFORMER, RelationRole.AUT
 
 
 class Work(BaseModel):
-    """The canonical creative artefact — the first identity of §1.3 (spec: T2, §5.3).
+    """A creative work, without its copies.
 
-    Distinct from Release and Appearance by T2. Its identity fields (§1.5) are
-    the ``work_hash`` inputs (§6.3); its routing and description fields are
-    excluded by A6. Does not contain playback URIs — those live on Release (A3).
-    Two records describing the same song on two different albums share a Work.
+    ``work_hash`` reads its identity fields. Playback addresses are on ``Release``.
+    One song on two albums is one work.
     """
 
     model_config = _CFG
@@ -368,13 +350,10 @@ class Work(BaseModel):
 
 
 class Release(Checked):
-    """A specific physical or digital manifestation of a Work — the second
-    identity of §1.3 (spec: T2/A3/T6, §5.4).
+    """One physical or digital manifestation of a work.
 
-    Distinct from the Work by T2 and varying independently of it by A3 (delivery
-    is not identity). Every technical attribute here is a Release field by T6;
-    none back-propagates into the Work. Identity fields are the ``release_hash``
-    inputs (§6.4); packaging/quality/availability are description (A6).
+    ``release_hash`` reads the work, region, container, codec, bitrate, platform,
+    resolution and audio language.
     """
 
     model_config = _CFG
@@ -465,9 +444,7 @@ class Release(Checked):
     @field_validator("license", mode="before")
     @classmethod
     def _coerce_license(cls, v):
-        """Canonical license is a string (A7). Accept a typed `License`
-        (or None) on intake and reduce it to its SPDX identifier so the
-        string stays the single source of truth."""
+        """Store a ``License`` as its SPDX identifier."""
         if v is None:
             return ""
         if isinstance(v, License):
@@ -476,15 +453,13 @@ class Release(Checked):
 
     @property
     def license_model(self) -> Optional[License]:
-        """Read-only typed view of `license` (§7.2). `None` when unknown
-        (empty string); otherwise `License.from_spdx(self.license)`. The
-        string is canonical — set `release.license`, not this overlay."""
+        """``license`` read as a ``License``, or ``None`` when it is empty. Set ``license``."""
         s = (self.license or "").strip()
         return License.from_spdx(s) if s else None
 
     @model_validator(mode="after")
     def _check(self) -> "Release":
-        # §5.5 closure: availability windows ordered, non-overlapping, at most
+        # §5.4: availability windows ordered, non-overlapping, at most
         # one open-ended (must be last) — the broadcast-slot invariant that lets
         # AvailabilityWindow subsume a Schedule/Programme model (§1.4 closure).
         fault = _window_fault(self.availability_windows, cmp_to_key(iso_compare))
