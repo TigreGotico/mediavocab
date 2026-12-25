@@ -1,5 +1,5 @@
 {
- "mediavocab": "4.0.0a1",
+ "mediavocab": "4.0.0a2",
  "headline": {
   "positive": 1057,
   "negative": 1142,
@@ -555,42 +555,56 @@
   }
  },
  "hand": {
-  "positive": 8,
-  "negative": 14,
+  "positive": 11,
+  "negative": 17,
   "precision": 1.0,
-  "recall": 0.875,
-  "f1": 0.9333,
-  "signal_hash_equal": 0.5,
-  "match_key_equal": 1.0,
-  "match_key_collision": 0.5714,
+  "recall": 0.9091,
+  "f1": 0.9524,
+  "signal_hash_equal": 0.3636,
+  "match_key_equal": 0.7273,
+  "match_key_collision": 0.5294,
   "by_kind": {
    "negative/ft_length": {
     "pairs": 6,
-    "share_of_side": 0.4286,
+    "share_of_side": 0.3529,
     "compare_signals_match": 0.0,
     "signal_hash_equal": 0.0,
     "match_key_equal": 0.0
    },
    "negative/other_artist": {
     "pairs": 8,
-    "share_of_side": 0.5714,
+    "share_of_side": 0.4706,
     "compare_signals_match": 0.0,
     "signal_hash_equal": 0.0,
     "match_key_equal": 1.0
    },
+   "negative/volume_mark": {
+    "pairs": 3,
+    "share_of_side": 0.1765,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 0.3333,
+    "match_key_equal": 0.3333
+   },
    "positive/artist_form": {
     "pairs": 4,
-    "share_of_side": 0.5,
+    "share_of_side": 0.3636,
     "compare_signals_match": 0.75,
     "signal_hash_equal": 0.0,
     "match_key_equal": 1.0
    },
    "positive/ft_credit": {
     "pairs": 4,
-    "share_of_side": 0.5,
+    "share_of_side": 0.3636,
     "compare_signals_match": 1.0,
     "signal_hash_equal": 1.0,
     "match_key_equal": 1.0
+   },
+   "positive/volume_form": {
+    "pairs": 3,
+    "share_of_side": 0.2727,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
    }
   }
  }

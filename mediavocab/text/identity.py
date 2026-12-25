@@ -133,6 +133,8 @@ def _number_at(words: List[str], i: int) -> Optional[int]:
     if _ARABIC.fullmatch(word):
         return int(word)
     if i and words[i - 1] in _COUNTED:
+        if word == "0":
+            return 0
         return _NUMBER_WORDS.get(word) or _ROMAN.get(word) or _ordinal(word)
     # One letter is a word: "I", "C".
     return _ROMAN.get(word) if len(word) > 1 else None
@@ -162,7 +164,7 @@ def _other_inner_number(na: str, nb: str) -> bool:
     if len(differ) != 1:
         return False
     first, second = _number_at(x, differ[0]), _number_at(y, differ[0])
-    return bool(first and second and first != second)
+    return first is not None and second is not None and first != second
 
 
 def _sequel(normalized: str) -> Tuple[str, Optional[int], bool]:
@@ -177,9 +179,9 @@ def _sequel(normalized: str) -> Tuple[str, Optional[int], bool]:
                 return " ".join(words[:-2] + [last]), number, False
         number = int(last) if _ARABIC.fullmatch(last) else _ROMAN.get(last)
         counted = words[-2] in _COUNTED
-        if not number and counted:
-            number = _NUMBER_WORDS.get(last) or _ordinal(last)
-        if number:
+        if number is None and counted:
+            number = 0 if last == "0" else _NUMBER_WORDS.get(last) or _ordinal(last)
+        if number is not None:
             # After "part" a single letter is no word.
             return " ".join(words[:-1]), number, len(last) == 1 and last.isalpha() and not counted
     return " ".join(words), None, False
@@ -202,20 +204,28 @@ def _other_number(x: tuple, y: tuple) -> bool:
     from the year at their end. A number on one side only differs when it is not
     1 and the other title is the rest of the numbered one."""
     (rest_a, number_a, _), (rest_b, number_b, _) = x, y
-    if number_a and number_b:
+    if number_a is not None and number_b is not None:
         return number_a != number_b
-    if number_a or number_b:
-        return (number_a or number_b) != 1 and rest_a.replace(" ", "") == rest_b.replace(" ", "")
+    if number_a is not None or number_b is not None:
+        only = number_b if number_a is None else number_a
+        return only != 1 and rest_a.replace(" ", "") == rest_b.replace(" ", "")
     # "Annual 2009" and "Annual 2010"; the rest of each title is all of it here.
     year_a, year_b = _YEAR_AT_END.fullmatch(rest_a), _YEAR_AT_END.fullmatch(rest_b)
     return bool(year_a and year_b and year_a[1] == year_b[1] and year_a[2] != year_b[2])
 
 
+_VOLUME_MARK = r"volume|volumen|vol\.?|v\.|tome|band|n[º°]\.?|#"
+_PART_MARK = r"part|parte|partie|teil|pt\.?"
 # A title that ends in a numbered part: what stands before, the word, the number.
 _NUMBERED = re.compile(
     r"(.*?[^\s,:;\u2013\u2014-])[\s,:;\u2013\u2014-]*(?<![^\W_])"
-    r"(?:(volume|volumen|vol\.?|v\.|tome|band|n[º°]\.?|#)|(part|parte|partie|teil|pt\.?))"
+    rf"(?:({_VOLUME_MARK})|({_PART_MARK}))"
     r"\s*([0-9]{1,3}|[^\W\d_]+)$",
+    re.IGNORECASE)
+# The same mark and number in brackets, with no number in a later bracket.
+_BRACKETED_NUMBER = re.compile(
+    rf"(?<!\s)\s*[(\[]\s*((?:{_VOLUME_MARK}|{_PART_MARK})\s*(?:[0-9]{{1,3}}|[^\W\d_]+))\s*[)\]]"
+    r"(?:\s*[(\[][^()\[\]0-9]*[)\]])*$",
     re.IGNORECASE)
 
 
@@ -224,6 +234,8 @@ def _numbered(title: str) -> Optional[Tuple[str, bool, int]]:
     end = title.rstrip()
     if not end:
         return None
+    if end[-1] in ")]":
+        end = _BRACKETED_NUMBER.sub(r" \1", end)
     # The expression is costly, so ask first whether the title can end in a number.
     word = end.rsplit(None, 1)[-1].rsplit(".", 1)[-1].lower()
     if not (end[-1].isdigit() or word in _ROMAN or word in _NUMBER_WORDS or not word.isascii()):
@@ -240,11 +252,17 @@ def _numbered(title: str) -> Optional[Tuple[str, bool, int]]:
 
 
 def _one_form(a: str, b: str) -> Tuple[str, str]:
-    """When both titles end in one number of one kind, what stands before it:
-    "Vol. 3" and "Volume 3" are one, "Part 3" and "Volume 3" are not."""
+    """When both titles end in a number of one kind, one form of each: what
+    stands before an equal number, so "Vol. 3" and "(Volume 03)" are one, else
+    the title with a plain mark and number. "Part 3" and "Volume 3" are not one."""
     x = _numbered(a)
     y = _numbered(b) if x else None
-    return (x[0], y[0]) if y and x[1:] == y[1:] else (a, b)
+    if not y or x[1] != y[1]:
+        return a, b
+    if x[2] == y[2]:
+        return x[0], y[0]
+    mark = "Part" if x[1] else "Vol"
+    return f"{x[0]} {mark} {x[2]}", f"{y[0]} {mark} {y[2]}"
 
 
 def _numbers_differ(a: str, b: str, na: str, nb: str) -> Tuple[bool, Optional[tuple]]:
@@ -437,6 +455,8 @@ def _episode_forms(x: str, y: str, a: Any, b: Any) -> Tuple[str, str]:
 def _same_numbers(x: str, y: str) -> bool:
     """True when two titles of two words or more differ only in how they write
     numbers: "Three Kings" and "3 Kings", but not "Seven" and "7"."""
+    # First, because normalize() drops a bracket that holds a volume number.
+    x, y = _one_form(x, y)
     a, b = normalize(x).split(), normalize(y).split()
     if len(a) != len(b) or len(a) < 2:
         return False
@@ -494,7 +514,7 @@ def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
     if not pair:
         return False
     (rest_a, number_a, _), (rest_b, number_b, _) = pair
-    if number_a and number_b:
+    if number_a is not None and number_b is not None:
         return number_a == number_b and _reaches(rest_a, rest_b)
     # "Dune: Part One" is "Dune": no number is 1 only after a word such as "part".
     numbered, other = (rest_a, rest_b) if number_a else (rest_b, rest_a)
@@ -505,7 +525,7 @@ def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
 def _stem(title: str) -> str:
     """The title without its sequel number or the year at its end."""
     rest, number, _ = _sequel(normalize(title))
-    year = None if number else _YEAR_AT_END.fullmatch(rest)
+    year = None if number is not None else _YEAR_AT_END.fullmatch(rest)
     return year[1] if year else rest
 
 
@@ -568,8 +588,10 @@ def best_ratio(ours: List[str], theirs: List[str], others: Optional[int] = None)
     if len(ours) == len(theirs) == 1:
         return title_score(ours[0], theirs[0])
     left, right = ([(t, normalize(t)) for t in titles] for titles in (ours, theirs))
-    # Titles that normalize() writes alike score 1.0, the most there is.
-    if not {text for _, text in left if text}.isdisjoint(text for _, text in right):
+    # Titles that normalize() writes alike score 1.0, the most there is, unless
+    # it dropped a bracket with another volume number.
+    alike = {text for _, text in left if text} & {text for _, text in right}
+    if alike and any(title_score(a, b) == 1.0 for a, x in left if x in alike for b, y in right if x == y):
         return 1.0
     # The ratio of every pair costs too much for records with many other titles.
     if others is not None:
