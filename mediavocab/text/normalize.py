@@ -274,6 +274,8 @@ def normalise_edition(text: str) -> str:
     if not text:
         return ""
     s = text.lower() if text.isascii() else unicodedata.normalize("NFKD", text).lower()
+    if "." not in s and "+" not in s:
+        return _fold_marks_and_punctuation(s).replace(" ", "") or s.strip()
     # split() puts the signs that it keeps at the odd places.
     parts = _NUMBER_SIGN_RE.split(s)
     return "".join(part if i % 2 else _fold_marks_and_punctuation(part).replace(" ", "")
