@@ -2632,4 +2632,4 @@ downstream. Patterns resolve to existing `MediaType`, `ContentForm`,
 - Multiple episode orderings → see `Work.episode_orderings` field docs in §5.3
 
 ---
-[← Overview](overview.md) · [Home](README.md) · [Quickstart →](quickstart.md)
+[← Playback type: the derived player-surface axis](patterns/playback-type.md) · [Home](index.md) · [Stability policy →](stability.md)

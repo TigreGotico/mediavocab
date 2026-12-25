@@ -48,4 +48,4 @@ motion_comic = Work(
 ```
 
 ---
-[← Soundtracks](soundtracks.md) · [Home](../README.md) · [Independent creators, YouTube, AI-generated content →](independent-creators.md)
+[← Interactive fiction and voice games](interactive-fiction.md) · [Home](../index.md) · [Independent creators, YouTube, AI-generated content →](independent-creators.md)
