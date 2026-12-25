@@ -454,4 +454,4 @@ The embedded ISO data was generated from `pycountry` once at build
 time. `pycountry` is **not** a runtime dependency.
 
 ---
-[← Models reference](models.md) · [Home](index.md) · [Match two records →](patterns/matching.md)
+[← Models reference](models.md) · [Home](index.md) · [Benchmarks →](benchmarks.md)

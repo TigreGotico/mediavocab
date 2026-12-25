@@ -1,0 +1,44 @@
+[
+ {
+  "name": "anime",
+  "names": 71,
+  "f1": 0.2548,
+  "exact": 0.0141
+ },
+ {
+  "name": "scene",
+  "names": 69,
+  "f1": 0.5278,
+  "exact": 0.0
+ },
+ {
+  "name": "plain",
+  "names": 137,
+  "f1": 0.8859,
+  "exact": 0.8613
+ },
+ {
+  "name": "video",
+  "names": 71,
+  "f1": 0.9681,
+  "exact": 0.9577
+ },
+ {
+  "name": "japanese",
+  "names": 79,
+  "f1": 0.9744,
+  "exact": 0.9747
+ },
+ {
+  "name": "podcast_radio",
+  "names": 74,
+  "f1": 0.9754,
+  "exact": 0.9595
+ },
+ {
+  "name": "portuguese",
+  "names": 100,
+  "f1": 0.9783,
+  "exact": 0.96
+ }
+]

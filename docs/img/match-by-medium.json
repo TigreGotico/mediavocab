@@ -1,0 +1,51 @@
+[
+ {
+  "name": "anime",
+  "same": 125,
+  "different": 89,
+  "precision": 1.0,
+  "recall": 0.792
+ },
+ {
+  "name": "book",
+  "same": 159,
+  "different": 217,
+  "precision": 1.0,
+  "recall": 0.8679
+ },
+ {
+  "name": "music",
+  "same": 148,
+  "different": 171,
+  "precision": 0.9562,
+  "recall": 0.8851
+ },
+ {
+  "name": "series",
+  "same": 142,
+  "different": 178,
+  "precision": 0.9845,
+  "recall": 0.8944
+ },
+ {
+  "name": "film",
+  "same": 380,
+  "different": 363,
+  "precision": 0.9971,
+  "recall": 0.9158
+ },
+ {
+  "name": "episode",
+  "same": 82,
+  "different": 124,
+  "precision": 1.0,
+  "recall": 0.9878
+ },
+ {
+  "name": "game",
+  "same": 21,
+  "different": 0,
+  "precision": null,
+  "recall": 1.0
+ }
+]
