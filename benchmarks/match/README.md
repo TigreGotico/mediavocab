@@ -1,6 +1,6 @@
 # Match set
 
-`pairs.jsonl`, `hard.jsonl` and `hand.jsonl` hold pairs of records. The answer of each pair is `same`: the two
+`pairs.jsonl`, `hard.jsonl`, `hand.jsonl` and `aka.jsonl` hold pairs of records. The answer of each pair is `same`: the two
 records are the same work, or they are not. `results.json` holds the scores of
 `compare_signals` on these pairs.
 
@@ -208,6 +208,65 @@ the `hand` part of `results.json`. No other part counts them.
 | `volume_form` | yes | one volume number in brackets or with a leading zero, and in plain form |
 | `artist_form` | yes | two usual forms of one artist name, such as "P!nk" and "Pink" |
 | `other_artist` | no | two artists with names that look alike, such as "May-a" and "Maya", and "Various Artists" against a name |
+
+## Pairs that turn on an other title
+
+The pairs above hold no `aka`. `aka.jsonl` holds 199 pairs that do, from
+[Wikidata](https://www.wikidata.org) (CC0 1.0): the films of each film series,
+with their English labels and other names. A film is an item whose class at
+Wikidata is "film" or a subclass of it, and not "film series". `run.py` scores them on their own,
+in the `aka` part of `results.json`. No other part counts them.
+
+| `kind` | `same` | Pairs | Matched | The two records |
+| :--- | :--- | ---: | ---: | :--- |
+| `only_the_other_title` | yes | 150 | 150 | one film under an other name, and under its label with its other names |
+| `shared_other_title` | no | 16 | 4 | two films that share a name, with main titles that differ |
+| `series_name` | no | 33 | 31 | a record of a whole series, and a film that lists the name of the series |
+
+```bash
+PYTHONPATH=. python benchmarks/match/aka.py             # one query to query.wikidata.org
+PYTHONPATH=. python benchmarks/match/aka.py answer.json # or a saved answer, with no request
+```
+
+Each true pair was chosen so that `compare_signals` does not join it when `aka`
+is taken away from both records. Thus the recall of `compare_signals` on this
+part without `aka` was 0 at the draw, and the recall with `aka` shows what the
+other names add. `signal_hash_equal` and `match_key_equal` of the true pairs are
+0 by the same choice. `match_quality`, the score, still gives 6 of the 150 true
+pairs 0.9 or more with no `aka`, and 68 of them 0.6 or more.
+
+Of 902 candidate pairs, `aka.py` drops 272 whose two titles differ only in
+accents, signs, articles or the spelling of a numeral. Its own rule finds
+these. It drops 62 more that `compare_signals` joins with no `aka`. That is a
+function under test, so the choice depends on the rules of the version that drew
+the set. 568 pairs are left, and `aka.py` draws 150 of them. It writes these
+counts to `aka_counts.json`.
+
+Read the figures with these limits:
+
+- The name of the first record of a true pair is one of the other names of the
+  second record. Both come from one item. Thus the recall shows that the rules
+  read the name, not how often two sources share one.
+- `aka.py` dropped 100 pairs of two films that can be one film: the main titles
+  differ in signs only, or one is the other behind a name and a colon. Some of
+  them are probably two films, and the rules could join them. Thus the drop
+  makes the precision look better. No reader checked the other pairs.
+- The precision depends on the choice of 150 true pairs. With more true pairs
+  and the same false pairs it is higher.
+- A record of a series has `medium: "movie"` and no year. It looks like a
+  record of a film with no year.
+- `aka.py` takes the earliest year of an item with several years. The other
+  builders leave such a field absent.
+- Two of the four wrong joins of `shared_other_title` come from what looks like
+  a wrong other name in Wikidata: "My Super Psycho Sweet 16" lists the name of
+  its part 2, and "Garage Sale Mystery: Picture a Murder" lists the name of
+  "The Beach Murder".
+- Many series carry the name of their first film. A record of such a series and
+  that film count as two works here.
+- `aka.py` leaves out newsreel issues with a placeholder for a number, "No. 001"
+  included.
+- Some names at the source are odd, for true pairs too. No reader checked them
+  all.
 
 ## A fresh sample
 

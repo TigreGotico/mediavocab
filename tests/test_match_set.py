@@ -101,6 +101,23 @@ def test_the_readme_shows_the_fresh_results():
             assert cells in readme
 
 
+def test_the_readme_counts_of_the_other_title_pairs():
+    readme = (FOLDER / "README.md").read_text(encoding="utf-8")
+    part = json.loads((FOLDER / "results.json").read_text(encoding="utf-8"))["aka"]
+    for key, row in part["by_kind"].items():
+        side, kind = key.split("/")
+        matched = round(row["pairs"] * row["compare_signals_match"])
+        same = "yes" if side == "positive" else "no"
+        assert f"| `{kind}` | {same} | {row['pairs']} | {matched} |" in readme
+    assert f"`aka.jsonl` holds {part['positive'] + part['negative']} pairs" in readme
+    counts = json.loads((FOLDER / "aka_counts.json").read_text(encoding="utf-8"))
+    text = " ".join(readme.split())
+    for sentence in ("Of {candidate_true_pairs} candidate pairs, `aka.py` drops {dropped_by_folding} whose",
+                     "It drops {dropped_by_compare_signals} more", "{true_pairs_left} pairs are left",
+                     "`aka.py` dropped {dropped_films_that_can_be_one} pairs"):
+        assert sentence.format(**counts) in text
+
+
 def test_committed_scores_equal_a_fresh_run():
     committed = json.loads((FOLDER / "results.json").read_text(encoding="utf-8"))
     fresh = run.run()
@@ -110,11 +127,12 @@ def test_committed_scores_equal_a_fresh_run():
     assert committed == fresh
 
 
-def test_the_hand_rows_have_a_score_of_their_own():
+def test_the_hand_rows_and_the_aka_rows_have_scores_of_their_own():
     rows = run.load()
-    other = [r for r in rows if not r["hand"] and r["kind"] != "different_title"]
-    hand = [r for r in rows if r["hand"]]
+    other = [r for r in rows if not r["apart"] and r["kind"] != "different_title"]
     results = run.run()
     headline = results["headline"]
     assert headline["positive"] + headline["negative"] == len(other)
-    assert results["hand"]["positive"] + results["hand"]["negative"] == len(hand) > 0
+    for name in ("hand", "aka"):
+        part = [r for r in rows if r["apart"] == name]
+        assert results[name]["positive"] + results[name]["negative"] == len(part) > 0
