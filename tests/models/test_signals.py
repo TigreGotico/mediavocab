@@ -4,7 +4,8 @@ import hashlib
 import pytest
 
 from mediavocab import (
-    MediaType, Signals, SignalConflict, VariantKind,
+    AccessibilityKind, MediaType, PictureFormat, PlaybackType, ProgrammeFormat,
+    Signals, SignalConflict, VariantKind,
 )
 from mediavocab.models.signals import (
     compare_signals, match_quality, merge_signals, signal_hash,
@@ -299,3 +300,25 @@ def test_the_hash_of_a_name_that_is_no_iso_country(name, key):
     # 14 parts; the country is the fourth.
     assert signal_hash(Signals(country=name)) == hashlib.sha1(
         ("|||" + key + "|" * 10).encode()).hexdigest()
+
+
+@pytest.mark.parametrize("field, first, second", [
+    ("playback_type", PlaybackType.AUDIO, PlaybackType.VIDEO),
+    ("programme_format", ProgrammeFormat.DOCUMENTARY, ProgrammeFormat.NEWS),
+    ("picture_format", PictureFormat.BLACK_AND_WHITE, PictureFormat.COLOR),
+])
+def test_merge_keeps_the_first_set_value(field, first, second):
+    empty, one, two = Signals(), Signals(**{field: first}), Signals(**{field: second})
+    assert getattr(merge_signals(empty, one), field) == first
+    assert getattr(merge_signals(one, two), field) == first
+    assert getattr(merge_signals(two, one), field) == second
+
+
+def test_merge_joins_accessibility_in_a_stable_order():
+    one = Signals(accessibility=[AccessibilityKind.AUDIO_DESCRIPTION])
+    two = Signals(accessibility=[AccessibilityKind.SUBTITLES, AccessibilityKind.AUDIO_DESCRIPTION])
+    expected = [AccessibilityKind.AUDIO_DESCRIPTION, AccessibilityKind.SUBTITLES]
+    merged = merge_signals(one, two)
+    assert merged.accessibility == expected
+    assert merge_signals(merged, two).accessibility == expected
+    assert "accessibility" not in merge_signals(Signals(), Signals()).model_dump(exclude_unset=True)

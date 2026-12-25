@@ -1,7 +1,7 @@
 """The artist is part of the fingerprint of a music Work (spec: §6.3)."""
 import pytest
 
-from mediavocab import Credit, EntityKind, EntityRef, MediaType, RelationRole, Signals, Work
+from mediavocab import Appearance, Credit, EntityKind, EntityRef, MediaType, RelationRole, Signals, Work
 from mediavocab.models.signals import signals_from
 from mediavocab.text import IdentityConflict, merge, work_hash
 
@@ -28,9 +28,22 @@ def test_other_media_keep_the_hash_without_credits():
     assert work_hash(song("A", media_type=MediaType.MOVIE)) == work_hash(song(media_type=MediaType.MOVIE))
 
 
-@pytest.mark.parametrize("other", [song("M83"), song()], ids=["another artist", "no artist"])
-def test_a_strict_merge_names_the_artist(other):
+def test_a_strict_merge_names_two_artists():
     with pytest.raises(IdentityConflict) as error:
-        merge(song("The xx"), other, strict=True)
-    assert error.value.field == "artist"
-    assert error.value.values == [["The xx"], other._artist_names()]
+        merge(song("The xx"), song("M83"), strict=True)
+    assert (error.value.field, error.value.values) == ("artist", ["The xx", "M83"])
+
+
+@pytest.mark.parametrize("other", [song(), song("THE XX"), song("The xx", "Sampha")],
+                         ids=["no artist", "another case", "one name shared"])
+def test_a_strict_merge_takes_an_artist_that_does_not_differ(other):
+    merge(song("The xx"), other, strict=True)
+
+
+def test_a_track_by_another_artist_is_not_the_same_track():
+    def album(*artists):
+        return Work(title="Mix", media_type=MediaType.MUSIC, tracklist=[
+            Appearance(work=song(name), position=1) for name in artists])
+
+    assert len(merge(album("The xx"), album("The xx")).tracklist) == 1
+    assert [a.work._artist_names() for a in merge(album("The xx"), album("M83")).tracklist] == [["The xx"]]

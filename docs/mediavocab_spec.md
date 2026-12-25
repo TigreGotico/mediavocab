@@ -2304,37 +2304,65 @@ class MergeStrategy(BaseModel):
 DEFAULT_STRATEGY = MergeStrategy()
 
 
-def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
+def merge(*works: Work, strategy: MergeStrategy | None = None,
           strict: bool = False) -> Work:
     """Combine partial records. Contract:
 
-    1. With `strict=True`, the inputs MUST have one work_hash. If not, the merge
-       raises `IdentityConflict(field, values, fields)`: `fields` names the
-       fields that compare() reports, or the hash inputs that differ when it
-       reports none.
+    1. Each input is compared with the result so far, by `compare()`, and two
+       artists (§6.3) of a piece of music that share no name are a conflict
+       too. A value that only one side has is no conflict. Two main titles that differ are no conflict when
+       nothing else differs, they carry no other live or remix mark, and one is
+       a known title of the other record; the title that loses goes into `aka`.
+       On a conflict, `strict=True` raises
+       `IdentityConflict(field, values, fields)`. The default keeps the first
+       value and logs one warning for each different conflict.
 
-    2. Scalar mutable fields use the strategy's tie-breaker. Empty strings and
-       None are treated as "no opinion" and skipped.
+    2. `title` and `edition` use the tie-breaker of the strategy. Without a
+       `strategy`, `DEFAULT_STRATEGY` applies, and a conflict keeps the first
+       value. A strategy that the caller gives is followed on a conflict too,
+       so a second merge of the same record can then change the result. Other scalar fields keep the first value. Empty
+       strings and
+       None are treated as "no opinion" and skipped. A `release_status`,
+       `match_confidence` or `stream_mode` that a record does not state is no
+       opinion. A record states a field when its constructor or an assignment
+       gives it. After a dump and a load, each field of the dump is stated.
 
-    3. List fields union with per-field dedup keys:
-         aka:                case-folded normalised title
+    3. List fields are joined, the first record first, only when the step has
+       no conflict. An item is added when the first list has no equal item:
+         aka, content_genres, original_languages: the string
          localized_titles:   (language, normalised title)
-         content_genres:     verbatim string (already canonical)
-         credits:            (entity.external_ids first match, relation_role, role)
-         tracklist:          (position, disc) — collisions are conflicts, not merges
-         relations:          (kind, target.work_hash or first external_id)
-         external_ids:       key; first-writer-wins per key
-       Order preserves first-seen, then provider_priority order.
+         credits:            the person and the role. A person is equal by
+                             external ID, and two IDs of one kind are two
+                             persons; without one, by the name without case.
+                             A role is equal by relation_role, or by the role
+                             text when one side has none. An ID that only the
+                             second credit has is taken over.
+         tracklist:          the work, by `compare()`. The two lists are joined
+                             only when each (disc, position) that both fill
+                             holds the same works.
+         relations:          the kind, and `compare()` of the targets
+       A join of two filled track lists is sorted by (disc, position).
 
-    4. `extra` dicts are key-unioned; on key collision, first-writer wins unless
-       `provider_priority` overrides.
+    4. `extra` and `external_ids` are key-unioned; on key collision, the first
+       writer wins.
 
-    5. `release_status` collapses to the highest-confidence state:
+    5. Of two stated `release_status` values, the highest-confidence one wins:
        RELEASED > WITHDRAWN > ANNOUNCED > IN_PRODUCTION > CANCELLED > UNKNOWN."""
 
 
-def merge_releases(*releases: Release, strategy: MergeStrategy = DEFAULT_STRATEGY) -> Release:
-    """Same contract scoped to Release. Identity inputs are `release_hash` inputs."""
+def merge_releases(*releases: Release, strategy: MergeStrategy = DEFAULT_STRATEGY,
+                   strict: bool = False) -> Release:
+    """The same contract for Release; the `work` of the first release stays.
+    Identity is the work, and region,
+    container, codec, bitrate, platform, resolution and audio_language, each
+    as `release_hash` reads it.
+
+    Joined lists and their keys: subtitle_languages and regions_available (the
+    string), chapters (offset, sorted by it), accessibility (kind, language,
+    sdh, forced), contents (as tracklist), relations (kind, and the identity of
+    the two releases). An availability window is added when the list stays
+    valid (§5.5). `region_locked=False` and regions are never joined into one
+    release."""
 ```
 
 `compare(a, b)` MUST be called before `merge` when callers cannot rule out

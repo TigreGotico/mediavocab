@@ -182,7 +182,8 @@ RUNTIME_HASH_QUANTUM_S: dict[MediaType, int]
 compare(a, b) -> List[Conflict]   # only overlapping disagreements
 score(query, candidate) -> float  # [0, 1] match quality
 match_keys(record) -> set[str]    # candidate keys of a Work or Signals
-merge(*works) -> Work             # longest title, else first non-empty value; aka unioned
+merge(*works) -> Work             # longest agreeing title, else first value; lists joined
+merge_releases(*releases) -> Release
 work_hash(w) -> str               # SHA-256 fingerprint of the Work identity fields
 release_hash(r) -> str            # stable SHA-256 over Release identity fields
 
@@ -196,10 +197,44 @@ constitutes two different Works (and can raise `IdentityConflict` in strict merg
 Import via `from mediavocab.text import IDENTITY_FIELDS` or
 `from mediavocab.text.compare import IDENTITY_FIELDS`.
 
-A strict `merge` raises `IdentityConflict` when the two `work_hash` values
-differ. `.fields` names the fields that `compare` reports, or the hash inputs
-that differ when `compare` reports none. `.field` is the first of them, and
-`.values` holds its two values.
+`merge` and `merge_releases` compare each record with the result so far, by
+`compare`. For music, two artists that share no name are a conflict too.
+A value that only one record has is no conflict. With
+`strict=True` a conflict raises `IdentityConflict`. `.fields` names the fields
+in conflict, `.field` is the first of them, and `.values` holds its two values.
+Without `strict`, the first value stays, and one warning names both titles and
+the field.
+
+Without a `strategy`, `merge` takes the longest of two titles that `compare`
+takes as equal, and keeps the first `title` and `edition` on a conflict. A
+`MergeStrategy` that you give is followed on a conflict too. A second merge of
+the same record can then change the result.
+
+Two main titles that differ are no conflict when nothing else differs, they
+carry no other live or remix mark, and one is a known title of the other
+record. Then `merge` keeps one title and puts the other into `aka`.
+
+The lists of two records are joined only when the records have no conflict.
+An item of the second record is added when the first has no equal item:
+
+| List | Two items are equal when |
+|---|---|
+| `credits` | the role and the person are equal |
+| `tracklist`, `contents` | `compare` finds no conflict between the works |
+| `relations` | the kind is equal, and the targets have no conflict |
+| `localized_titles` | the language and the normalised title are equal |
+| `chapters` | the offset is equal |
+| `accessibility` | `kind`, `language`, `sdh` and `forced` are equal |
+| `aka`, `content_genres`, `original_languages`, `subtitle_languages`, `regions_available` | the strings are equal |
+
+A person is equal by external ID. Two different IDs of one kind are two persons.
+Without an ID of one kind on both sides, the name decides, without case. A role
+is equal by `relation_role`, or by the `role` text when one side has none.
+`creator` and `performer` are two roles.
+
+Two track lists are joined only when each slot (disc, position) that both fill
+holds the same works. A join of two filled lists sorts tracks by slot and
+chapters by offset. `merge_releases` keeps the `work` of the first release.
 
 `work_hash` is a fingerprint, not an ID: it changes when a record learns a
 year, a runtime or another identity field. Do not use it as a stored key.
