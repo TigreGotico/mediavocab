@@ -20,7 +20,15 @@ This pattern shows how to implement release ranking for your use case.
 Before ranking, filter to releases the user can actually access:
 
 ```python
+from mediavocab import MediaType, Release, Work
 from mediavocab.helpers import is_available
+
+film_a = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982)
+film_b = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1983)
+releases = [
+    Release(work=film_a, resolution="1080p", uri="file:///br-1080.mkv"),
+    Release(work=film_a, resolution="2160p", uri="file:///br-2160.mkv"),
+]
 
 region = "US"
 now = "2026-05-28"

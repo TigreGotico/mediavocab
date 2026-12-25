@@ -1,4 +1,4 @@
-"""The python blocks of each page outside FRAGMENTS run. The start pages, the quickstart and
+"""The python blocks of each page run. The start pages, the quickstart and
 the task guides print what their comments say."""
 import contextlib
 import io
@@ -10,12 +10,6 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = sorted([ROOT / "README.md", *(ROOT / "docs").rglob("*.md")])
-#: Pages with blocks that are fragments and do not run on their own.
-FRAGMENTS = {
-    "docs/models.md", "docs/taxonomy.md", "docs/text-utilities.md",
-    "docs/patterns/playback-type.md", "docs/patterns/playlists-and-channels.md",
-    "docs/patterns/quality-and-ranking.md", "docs/patterns/soundtracks.md",
-}
 
 
 def _blocks(page):
@@ -34,20 +28,15 @@ def _run(page):
             exec(compile(block, _name(page), "exec"), namespace)
 
 
-@pytest.mark.parametrize("page", [p for p in PAGES if _blocks(p) and _name(p) not in FRAGMENTS], ids=_name)
+@pytest.mark.parametrize("page", [p for p in PAGES if _blocks(p)], ids=_name)
 def test_page_examples_run(page):
     _run(page)
 
 
-@pytest.mark.parametrize("name", sorted(FRAGMENTS))
-def test_fragment_page_still_fails(name):
-    """A page whose blocks run leaves FRAGMENTS, so the list only gets shorter."""
-    with pytest.raises((NameError, SyntaxError)):
-        _run(ROOT / name)
-
-
-@pytest.mark.parametrize("name", ["README.md", "docs/index.md", "docs/quickstart.md", *(
-    f"docs/patterns/{page}.md" for page in ("matching", "storing", "box-sets", "radio", "writing-a-provider"))])
+@pytest.mark.parametrize("name", [
+    "README.md", "docs/index.md", "docs/quickstart.md", "docs/text-utilities.md", "docs/patterns/playback-type.md",
+    *(f"docs/patterns/{page}.md" for page in ("matching", "storing", "box-sets", "radio", "writing-a-provider")),
+])
 def test_start_page_prints_what_it_says(name):
     code = "".join(_blocks(ROOT / name))
     said = re.findall(r"^ *print\(.*\) +# (.*)$", code, re.M)
