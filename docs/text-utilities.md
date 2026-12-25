@@ -403,9 +403,10 @@ At the start of a title, the article belongs to the mark only with such a word:
 "O Official Trailer" gives "O". Between pipes, a part that holds only the name
 of a service, such as "Netflix", is not the title.
 
-A year after a name is read up to 2029. A later number without brackets is part
-of the name, as in "Agenda 2030". The limit is a constant, so the answer for a
-title is the same in each year.
+A year after a name is read up to 2029, also when it is part of the name, as in
+"Wonder Woman 1984". A later number without brackets is part of the name, as in
+"Agenda 2030". The limit is a constant, so the answer for a title is the same in
+each year.
 
 ## `mediavocab.text.classify`
 
