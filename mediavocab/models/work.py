@@ -325,6 +325,7 @@ class Work(BaseModel):
             ("language",     "language"),
             ("season",       "season"),
             ("episode",      "episode"),
+            ("series_title", "series_title"),
             ("variant_kind", "variant_kind"),
             ("content_form", "content_form"),
             ("edition",      "edition"),

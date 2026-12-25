@@ -60,7 +60,7 @@ print(compare_signals(signals_from(one), signals_from(two)), other_ids(one, two)
 | `compare_signals` | two `Signals` | the fields that disagree, with the artist |
 | `compare` | two `Work` | the fields that disagree, **without** the artist and `aka` |
 | `score` | two `Work` | a likeness from 0 to 1, **without** the artist |
-| `match_quality` | two `Signals` | a likeness from 0 to 1 by title, year and media type |
+| `match_quality` | two `Signals` | a likeness from 0 to 1 by title, year, media type and series |
 
 Use `compare_signals` to decide. `compare` reads the two main titles only. `score` compares
 the main title of each record with all titles of the other. Both take two songs of one title
@@ -83,7 +83,7 @@ print([c.signal for c in compare_signals(signals_from(a), signals_from(b))])    
 ## 3. Join
 
 `merge` makes one `Work` from records of one work. It raises `IdentityConflict` for records
-that disagree. It also reads fields that `Signals` do not have, such as `series_title`, so it
+that disagree. It does not know the subtitle exception of `compare_signals`, so for a book it
 can raise after an empty list. With `strict=False` it keeps the first value and logs a warning.
 It logs a warning for a dropped external ID of one kind too; an equal line comes once in a
 process.

@@ -247,7 +247,7 @@ DUNE = EntityRef(name="Frank Herbert", kind=EntityKind.PERSON)
 SIGNALS = {
     "title": "Dune", "aka": ["Arrakis"], "artist": "Frank Herbert", "year": 1984, "country": "US",
     "runtime": 8220.0, "medium": MediaType.MOVIE, "language": "en", "season": 1, "episode": 2,
-    "content_genres": ["science fiction"], "variant_kind": list(VariantKind)[0], "edition": "Extended",
+    "series_title": "Dune", "content_genres": ["science fiction"], "variant_kind": list(VariantKind)[0], "edition": "Extended",
     "region": "PT", "source_format": "BluRay", "fanedit_subtype": "FanFix", "include_variants": True,
     "content_form": ContentForm.TRAILER, "playback_type": PlaybackType.VIDEO,
     "picture_format": list(PictureFormat)[0], "programme_format": list(ProgrammeFormat)[0],
