@@ -20,6 +20,12 @@ def test_no_pair_twice_or_with_two_answers():
     assert [key for key, count in seen.items() if count > 1] == []
 
 
+def test_hard_negatives_are_there():
+    kinds = Counter(r["kind"] for r in run.load())
+    for kind in ("same_author_other_volume", "spin_off", "remake_near_runtime", "two_parts"):
+        assert kinds[kind] >= 30, (kind, kinds[kind])
+
+
 def test_the_outside_id_decides():
     for row in run.load():
         a, b = row["a"]["outside_ids"], row["b"]["outside_ids"]
@@ -46,7 +52,7 @@ def test_one_comparison_of_two_works_counts_once():
 def test_the_readme_shows_both_headline_lines():
     results = json.loads((FOLDER / "results.json").read_text(encoding="utf-8"))
     readme = (FOLDER / "README.md").read_text(encoding="utf-8")
-    for line in ("headline", "headline_without_one_side_lacks"):
+    for line in [key for key in results if key.startswith("headline")]:
         figures = " | ".join(f"{results[line][k]:.3f}" for k in ("precision", "recall", "f1"))
         assert f"| `{line}` | {figures} |" in readme
 
