@@ -2248,9 +2248,9 @@ numbered one. One to ten are numbers after a word such as "part", "volume",
 equal without spaces and signs agree.
 
 Two titles that are equal apart from a different year at the end do not agree.
-For a book or music, a title with a subtitle on one side only does not agree
-either, unless
-`compare_signals` has the year and the artist on both sides and these agree.
+For a book, a title with a subtitle on one side only does not agree either,
+unless `compare_signals` has the year and the artist on both sides and these agree.
+Music, films and series have no subtitle rule: the title ratio decides.
 The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
 a name that is only a part of another name is another artist. A title of a
 person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that

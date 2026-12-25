@@ -247,23 +247,23 @@ def test_one_artist_name_is_inside_another_only_as_a_whole_name(a, b, agrees):
     assert (_signals("artist", b, a, MediaType.MUSIC) == []) is agrees
 
 
-# --- a subtitle on one side, for books and music -------------------------------
+# --- a subtitle on one side, for books ------------------------------------------
 
 def _titles(a, b, medium=MediaType.BOOK, **both):
     x, y = (Signals(title=t, medium=medium, **both) for t in (a, b))
     return [c.signal for c in compare_signals(x, y)]
 
 
-@pytest.mark.parametrize("medium", [MediaType.BOOK, MediaType.MUSIC])
 @pytest.mark.parametrize("a,b", [("Alien", "Alien: Covenant"), ("Dune", "Dune - Part One")])
-def test_a_subtitle_on_one_side_needs_the_year_and_the_creator(a, b, medium):
+def test_a_subtitle_on_one_side_needs_the_year_and_the_creator(a, b):
+    medium = MediaType.BOOK
     assert _titles(a, b, medium, year=2017, artist="Ridley Scott") == []
     assert _titles(a, b, medium, year=2017) == ["title"]
     assert _titles(a, b, medium, artist="Ridley Scott") == ["title"]
     assert _titles(a, b, medium) == ["title"]
 
 
-@pytest.mark.parametrize("medium", [MediaType.MOVIE, MediaType.EPISODIC_SERIES, None])
+@pytest.mark.parametrize("medium", [MediaType.MUSIC, MediaType.MOVIE, MediaType.EPISODIC_SERIES, None])
 def test_no_creator_vouches_for_a_subtitle_of_another_medium(medium):
     assert _titles("Alien", "Alien: Covenant", medium, year=2017, artist="Ridley Scott") == ["title"]
 
@@ -276,9 +276,19 @@ def test_a_long_title_does_not_hide_the_subtitle_of_a_book():
 
 
 def test_a_subtitle_with_another_year_or_creator_is_a_conflict():
-    a = Signals(title="Alien", year=1979, artist="Ridley Scott", medium=MediaType.MUSIC)
-    b = Signals(title="Alien: Covenant", year=2017, artist="Ridley Scott", medium=MediaType.MUSIC)
-    assert [c.signal for c in compare_signals(a, b)] == ["title", "year"]
+    a = Signals(title="Alien", year=1979, artist="Ridley Scott", medium=MediaType.BOOK)
+    b = Signals(title="Alien: Covenant", year=2017, artist="Ridley Scott", medium=MediaType.BOOK)
+    assert [c.signal for c in compare_signals(a, b)] == ["title"]
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Song", "Song - Live"), ("Song", "Song - Instrumental"), ("Song", "Song - Acoustic"),
+    ("Song", "Song - Karaoke Version"), ("Song", "Song - Demo"), ("Song", "Song - Remix"),
+    ("1989", "1989: The Remixes"), ("Requiem", "Requiem: Lacrimosa"),
+    ("The Four Seasons", "The Four Seasons: Spring"),
+])
+def test_a_version_or_a_movement_is_not_the_whole_piece_of_music(a, b):
+    assert _titles(a, b, MediaType.MUSIC, year=2000, artist="Jane Doe") == ["title"]
 
 
 # --- the year of a book --------------------------------------------------------
