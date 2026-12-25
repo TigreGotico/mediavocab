@@ -219,8 +219,9 @@ _RELEASE_STATUS_RANK: Dict[ReleaseStatus, int] = {
 }
 
 
-def _pick_title(base: str, new: str, strategy: str) -> str:
-    """Apply a scalar tie-breaker for the title / edition fields."""
+def _pick_title(base: Optional[str], new: Optional[str], strategy: str) -> Optional[str]:
+    """One of two titles or editions, without the spaces at its ends."""
+    base, new = base and base.strip(), new and new.strip()
     if not new:
         return base
     if not base:
@@ -472,9 +473,10 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
     withdrawn, announced, in production, cancelled, unknown. Lists are joined only
     when the two records have no conflict.
 
-    ``title`` and ``edition`` follow ``strategy``. Without one, the first value
-    stays on a conflict. A ``strategy`` that the caller gives applies on a conflict
-    too, so a second merge of the same record can then change the result.
+    ``title`` and ``edition`` follow ``strategy``, and lose the spaces at their
+    ends. Without one, the first value stays on a conflict. A ``strategy`` that
+    the caller gives applies on a conflict too, so a second merge of the same
+    record can then change the result.
 
     Main titles that differ are no conflict when nothing else differs, they carry
     no other live or remix mark, and one is a known title of the other record. The
@@ -497,7 +499,7 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
         if other_title:
             conflicts = []  # one work under two main titles
         _report(conflicts, strict, base, w)
-        ours = base.title
+        ours = base.title.strip()
         for name in type(w).model_fields:
             if name in LIST_FIELDS:
                 continue
@@ -539,7 +541,7 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
             continue  # two works: the lists of the second are not of the first
         aka = w.aka
         if other_title:
-            aka = [t for t in dict.fromkeys((ours, w.title, *aka)) if t != base.title]
+            aka = [t for t in dict.fromkeys((ours, w.title.strip(), *aka)) if t != base.title]
         _join(base, "aka", aka)
         for list_field in ("content_genres", "original_languages"):
             _join(base, list_field, getattr(w, list_field))

@@ -243,7 +243,9 @@ logs a warning for a dropped external ID of one kind, in strict mode too. An
 equal line comes once in a process.
 
 Without a `strategy`, `merge` takes the longest of two titles that `compare`
-takes as equal, and keeps the first `title` and `edition` on a conflict. A
+takes as equal, and keeps the first `title` and `edition` on a conflict. The
+spaces at the ends do not count and are not stored. Of two titles that differ
+in case only, the first stays. A
 `MergeStrategy` that you give is followed on a conflict too. A second merge of
 the same record can then change the result.
 
