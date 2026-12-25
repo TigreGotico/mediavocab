@@ -519,7 +519,8 @@ class ExternalIds(BaseModel):
         keys into ``extra``.
 
         A known key that names the ID of a typed field fills that field, if
-        the field has no good value, and stays in ``extra``. ``media_type`` is
+        the field has no good value. It stays in ``extra`` only when the field
+        holds another ID or takes none, so each ID is there once. ``media_type`` is
         the type of the work that holds the dict. Without it, the keys that
         can also name a person or a company fill nothing.
         """
@@ -531,10 +532,14 @@ class ExternalIds(BaseModel):
                 kwargs[k] = v
             else:
                 extras[k] = v
-        for key, value in extras.items():
+        for key, value in list(extras.items()):
             if key == ISBN:
                 # A second ISBN can be another edition: do not pair the two.
-                if kwargs.get("isbn_10") or kwargs.get("isbn_13"):
+                given = [normalize_isbn(str(kwargs[n])) for n in ("isbn_10", "isbn_13") if kwargs.get(n)]
+                if given:
+                    text = normalize_isbn(str(value or ""))
+                    if text and (text in given or isbn10_to_13(text) in given):
+                        del extras[key]
                     continue
             elif key == TMDB:
                 if media_type not in _TMDB_FIELD:
@@ -557,11 +562,13 @@ class ExternalIds(BaseModel):
                 _warn_bad_value(key, value)
                 continue
             current = kwargs.get(name)
-            if current not in (None, ""):
-                if _fits(annotation, current):
-                    continue
+            if current in (None, ""):
+                kwargs[name] = text
+            elif not _fits(annotation, current):
                 _warn_bad_value(name, current, f"replaced by {key}")
-            kwargs[name] = text
+                kwargs[name] = text
+            if str(kwargs[name]) == text:
+                del extras[key]
         return cls(**kwargs, extra=extras)
 
 

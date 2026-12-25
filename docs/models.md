@@ -308,9 +308,9 @@ ids.to_dict()     # plain Dict[str, str]
 `from_dict(data, media_type=None)` reads the dict form. A known key that names
 the ID of a typed field fills that field, if the field has no good value:
 `anilist`, `anidb`, `myanimelist`, `igdb`, `librivox`, `podcast_index`,
-`apple_podcasts`, `audible`, `openlibrary` and `isbn`. The key also stays in
-`extra`, so `to_dict` gives it back. Thus `anilist_id = None` does not clear the
-ID while `anilist` is in `extra`.
+`apple_podcasts`, `audible`, `openlibrary`, `tmdb` and `isbn`. The dict then
+holds the ID once: `to_dict` gives the field name and not the other key. The
+other key stays in `extra` when the field holds another ID or takes none.
 
 `media_type` is the type of the work that holds the dict. `anilist`,
 `myanimelist` and `openlibrary` can also name a person or a company, so they

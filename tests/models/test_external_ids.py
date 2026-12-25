@@ -229,7 +229,7 @@ def test_known_keys_hold_every_typed_field_once():
 def test_a_known_key_fills_its_typed_field(key, value, field, expected):
     ids = ExternalIds.from_dict({key: value}, media_type=MediaType.BOOK)
     assert getattr(ids, field) == expected
-    assert ids.to_dict()[key] == value
+    assert key not in ids.to_dict()
     assert ExternalIds.from_dict(ids.to_dict(), media_type=MediaType.BOOK) == ids
 
 
@@ -240,7 +240,7 @@ def test_a_known_key_fills_its_typed_field(key, value, field, expected):
 ])
 def test_the_media_type_selects_the_tmdb_field(media_type, movie, tv):
     ids = ExternalIds.from_dict({"tmdb": "603"}, media_type=media_type)
-    assert (ids.tmdb_movie, ids.tmdb_tv, ids.extra) == (movie, tv, {"tmdb": "603"})
+    assert (ids.tmdb_movie, ids.tmdb_tv, ids.extra) == (movie, tv, {} if movie or tv else {"tmdb": "603"})
 
 
 def test_a_work_and_a_release_pass_their_media_type():
@@ -271,7 +271,7 @@ def test_a_bad_value_stays_in_extra(build):
 
 def test_a_bad_value_under_the_other_name_stays_under_it():
     ids = ExternalIds.from_dict({"anilist": "abc", "igdb": "7"}, media_type=MediaType.MOVIE)
-    assert (ids.anilist_id, ids.igdb_id, ids.extra) == (None, 7, {"anilist": "abc", "igdb": "7"})
+    assert (ids.anilist_id, ids.igdb_id, ids.extra) == (None, 7, {"anilist": "abc"})
 
 
 def test_a_bad_value_logs_one_warning(caplog):
@@ -312,7 +312,7 @@ def test_a_key_of_a_person_fills_no_work_field(key, field):
 @pytest.mark.parametrize("bad", ["abc", "", None])
 def test_the_other_name_fills_an_empty_or_bad_typed_value(bad):
     ids = ExternalIds.from_dict({"anilist": "1", "anilist_id": bad}, media_type=MediaType.MOVIE)
-    assert (ids.anilist_id, ids.to_dict()) == (1, {"anilist": "1", "anilist_id": "1"})
+    assert (ids.anilist_id, ids.to_dict()) == (1, {"anilist_id": "1"})
 
 
 def test_a_replaced_bad_value_is_in_the_log(caplog):
