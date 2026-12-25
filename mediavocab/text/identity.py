@@ -662,6 +662,9 @@ def _names(artist: str) -> set:
     return {name for name in map(_person, _BETWEEN_NAMES.split(artist)) if name}
 
 
+_ASCII_LETTER = re.compile("[A-Za-z]")
+
+
 def _scripts(text: str) -> set:
     return {unicodedata.name(c, "").partition(" ")[0] for c in text if c.isalpha()}
 
@@ -670,6 +673,9 @@ def in_other_scripts(a: str, b: str) -> bool:
     """True when two names have letters and no script in common, such as "Katya
     Lel" and "Катя Лель": their characters say nothing about who they name."""
     if a.isascii() and b.isascii():
+        return False
+    # An ASCII letter on each side is one script in common.
+    if _ASCII_LETTER.search(a) and _ASCII_LETTER.search(b):
         return False
     x, y = _scripts(normalize(a)), _scripts(normalize(b))
     return bool(x and y) and not x & y
