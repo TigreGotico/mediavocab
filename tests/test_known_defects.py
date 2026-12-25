@@ -66,10 +66,6 @@ def one_hash(digest, record, field, first, second):
     assert digest(record(**{field: first})) == digest(record(**{field: second}))
 
 
-def assign_text_as_year():
-    movie().year = "abc"
-
-
 def classified(title, field, expected, **kwargs):
     assert getattr(classify_video(title, **kwargs), field) == expected
 
@@ -134,10 +130,6 @@ ROWS = {
         ("signal-hash-edition", one_hash, (signal_hash, Signals, "edition", "Director's Cut", "Directors Cut")),
         ("signal-hash-blu-ray", one_hash, (signal_hash, Signals, "source_format", "Blu-ray", "BluRay")),
     ],
-    "strict-models": [
-        ("negative-runtime", raises, (ValidationError, lambda: movie(runtime=-5)), DID_NOT_RAISE),
-        ("assigned-year", raises, (ValidationError, assign_text_as_year), DID_NOT_RAISE),
-    ],
     "classify": [
         ("trailer-park-boys-episode", classified,
          ("Trailer Park Boys episode 3", "media_type", MediaType.EPISODIC_SERIES)),
@@ -165,7 +157,6 @@ ISSUE = {
     "merge-identity": "#39",
     "merge-loses": "#40",
     "hash-compare": "#41",
-    "strict-models": "#42",
     "classify": "#44",
     "#33": "#33",
     "norm-credits": "#46",

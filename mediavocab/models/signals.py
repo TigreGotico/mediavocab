@@ -43,6 +43,7 @@ Comparison rules (encoded in :func:`compare_signals`):
 from __future__ import annotations
 
 import hashlib
+import logging
 from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -95,6 +96,9 @@ _ARTIST_ROLES = (RelationRole.DIRECTOR, RelationRole.PERFORMER, RelationRole.AUT
                  RelationRole.HOST, RelationRole.CREATOR)
 
 
+_LOG = logging.getLogger(__name__)
+
+
 class Signals(BaseModel):
     """Resolver-pipeline bag, normalised for cross-provider comparison
     (spec: A6/§1.7 — resolver-only, not a persisted model).
@@ -110,7 +114,7 @@ class Signals(BaseModel):
     live in ``edition`` / ``fanedit_subtype`` as free strings.
     """
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
     title: Optional[str] = None
     # Other titles of the same work. A title agrees when a main title agrees with
@@ -136,6 +140,15 @@ class Signals(BaseModel):
     # Sub-classifications excluded from the foundation VariantKind enum
     # (e.g. "fanfix", "fanmix", "fanedit_short").
     fanedit_subtype: Optional[str] = None
+
+    @field_validator("runtime")
+    @classmethod
+    def _clean_runtime(cls, v):
+        # A source can give a negative one: it must not stop a stored file from loading.
+        if v is not None and v < 0:
+            _LOG.warning("%r is not a runtime: left empty", v)
+            return None
+        return v
 
     @field_validator("country")
     @classmethod

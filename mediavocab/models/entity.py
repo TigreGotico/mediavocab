@@ -22,7 +22,7 @@ from mediavocab.taxonomy import (
 )
 
 
-_CFG = ConfigDict(extra="forbid", populate_by_name=True)
+_CFG = ConfigDict(extra="forbid", populate_by_name=True, validate_assignment=True)
 _LOG = logging.getLogger(__name__)
 
 

@@ -8,7 +8,10 @@ see: text-utilities.md
 -->
 
 All models are pydantic v2. An unknown field name raises a validation error.
-Data that has no field goes into `extra`.
+Data that has no field goes into `extra`. A negative `runtime` of a `Work`
+raises; `Signals` drops it and logs a warning, because it holds what a source
+says. `Work`,
+`Release`, `Entity`, `Credit` and `Signals` also check a later assignment.
 
 ## `Work`: the canonical creative work
 

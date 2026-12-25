@@ -42,7 +42,7 @@ from mediavocab.taxonomy import (
     ReleaseRelationKind,
 )
 
-_CFG = ConfigDict(extra="forbid", populate_by_name=True)
+_CFG = ConfigDict(extra="forbid", populate_by_name=True, validate_assignment=True)
 _LOG = logging.getLogger(__name__)
 _OLD_COUNTRY_NAMES = ("production_country", "publication_country", "broadcaster_country")
 
@@ -182,7 +182,7 @@ class Work(BaseModel):
 
     # Temporal — identity (year, runtime are work_hash inputs; §6.3)
     year: Optional[int] = None
-    runtime: Optional[float] = None                  # quantum-rounded per MediaType in work_hash (§6.2/§6.3)
+    runtime: Optional[float] = Field(None, ge=0)     # quantum-rounded per MediaType in work_hash (§6.2/§6.3)
 
     # Language — identity (`language` is a work_hash input; original_languages is description)
     language: str = ""
