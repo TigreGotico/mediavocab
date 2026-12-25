@@ -44,8 +44,28 @@ flexibility at consumer boundaries.
 | `extra` | `Dict[str, Any]` | Escape hatch for JSON-serialisable values |
 
 The model validator rejects pipeline sentinels and enforces at most one
-country slot non-empty. The `country` property returns the slot that is
-set, or `""`.
+country slot non-empty.
+
+`country` is the value of the slot that is set, or `""`. The constructor takes
+it as an input and puts it in the slot of the media type. A value stays as
+written. When the input holds `country` and a slot name, the two values must be
+equal. An empty slot beside `country="PT"` raises.
+
+A dump holds the three slots and not `country`. To change the country of a
+dumped Work, set the slot. `country` also takes no assignment.
+
+`model_copy(update={"country": ...})` keeps the slot that is set. Pydantic does
+not check a `model_copy` update, so a value of any type stays as given. When one
+update holds `country` and a slot name, `country` can replace the slot value
+without an error.
+
+```python
+from mediavocab import MediaType, Work
+
+work = Work(title="Battery", media_type=MediaType.MUSIC, country="US")
+work.country              # "US"
+work.publication_country  # "US"
+```
 
 ## `Release`: a specific manifestation
 
@@ -343,8 +363,8 @@ Fields: `title`, `artist`, `year`, `country`, `runtime`, `medium`,
 `include_variants`, `content_form`, `playback_type`, `picture_format`,
 `programme_format`, `accessibility`, `role`.
 
-`Signals.country` is a single field (resolver-side hint), distinct from the
-three country slots on `Work`.
+`Signals.country` is a single field (resolver-side hint). `Work.from_signals`
+puts it in the country slot of the media type.
 
 Comparison helpers:
 
