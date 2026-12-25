@@ -72,3 +72,13 @@
 {"name": "Réaction à la bande-annonce de Lupin", "lang": "fr", "medium": null, "form": "reaction", "medium_said": false, "form_said": true, "source": "written for this test", "licence": "CC0 1.0"}
 {"name": "Metallica - Master of Puppets (Full Album)", "lang": "en", "medium": "music", "form": "primary", "medium_said": true, "form_said": false, "source": "written for this test", "licence": "CC0 1.0"}
 {"name": "Adele - Hello (Lyrics)", "lang": "en", "medium": "music_video", "form": "primary", "medium_said": true, "form_said": false, "source": "written for this test", "licence": "CC0 1.0"}
+{"name": "Oppenheimer | Trailer Deutsch", "lang": "de", "medium": null, "form": "trailer", "medium_said": false, "form_said": true, "source": "written for this test", "licence": "CC0 1.0", "description": "Die Reaktion der Welt auf die Bombe"}
+{"name": "Rammstein - Deutschland (Official Video)", "lang": "de", "medium": "music_video", "form": "primary", "medium_said": true, "form_said": false, "source": "written for this test", "licence": "CC0 1.0", "description": "Die Reaktion der Fans war gewaltig"}
+{"name": "Tatort S01E02", "lang": "de", "medium": "episodic_series", "form": "primary", "medium_said": true, "form_said": false, "source": "written for this test", "licence": "CC0 1.0", "description": "Eine Reaktion mit Folgen"}
+{"name": "Dune Trailer", "lang": "en", "medium": null, "form": "trailer", "medium_said": false, "form_said": true, "source": "written for this test", "licence": "CC0 1.0", "description": "The reaction of the world was huge"}
+{"name": "Tráiler de Dune", "lang": "es", "medium": null, "form": "trailer", "medium_said": false, "form_said": true, "source": "written for this test", "licence": "CC0 1.0", "description": "La reacción al tráiler fue enorme"}
+{"name": "Reacción al tráiler de Dune", "lang": "es", "medium": null, "form": "reaction", "medium_said": false, "form_said": true, "source": "written for this test", "licence": "CC0 1.0"}
+{"name": "How I Recorded My First Full Album", "lang": "en", "medium": null, "form": "primary", "medium_said": false, "form_said": false, "source": "written for this test", "licence": "CC0 1.0"}
+{"name": "Full Album Breakdown: Abbey Road", "lang": "en", "medium": null, "form": "primary", "medium_said": false, "form_said": false, "source": "written for this test", "licence": "CC0 1.0"}
+{"name": "Pink Floyd Full Album Vinyl Unboxing", "lang": "en", "medium": null, "form": "primary", "medium_said": false, "form_said": false, "source": "written for this test", "licence": "CC0 1.0"}
+{"name": "Burzum - Filosofem FULL ALBUM", "lang": "en", "medium": "music", "form": "primary", "medium_said": true, "form_said": false, "source": "written for this test", "licence": "CC0 1.0"}

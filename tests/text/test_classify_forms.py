@@ -16,7 +16,8 @@ KNOWN_WRONG = {"One Piece Episode 5"}
 @pytest.mark.parametrize("row", [r for r in ROWS if r["name"] not in KNOWN_WRONG],
                          ids=lambda r: r["name"])
 def test_a_stated_answer_is_right(row):
-    result = classify_video(row["name"], lang=row["lang"], is_live=row.get("is_live", False))
+    result = classify_video(row["name"], row.get("description", ""), lang=row["lang"],
+                            is_live=row.get("is_live", False))
     medium = result.media_type if result.confidence >= STATED else None
     allowed = {row["medium"]} if row["medium_said"] else {row["medium"], None}
     assert (medium and medium.value) in allowed

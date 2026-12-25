@@ -23,14 +23,15 @@ mediavocab types. Nothing domain-specific leaks out.
   6. Behind-the-scenes / reaction → content_form=BEHIND_SCENES / REACTION
   7. Trailer → content_form=TRAILER, movie clip → content_form=EXCERPT
      (both keep the media_type of step 5)
-  8. "Full Album" → MUSIC; music video keywords, "(Lyrics)" or OAC badge → MUSIC_VIDEO
+  8. Music video keywords, "(Lyrics)" or OAC badge → MUSIC_VIDEO
   9. Anime keywords → SHORT_FILM or MOVIE + genre=anime
  10. Concert keywords → MOVIE + ProgrammeFormat.CONCERT
  11. Stand-up keywords → MOVIE + ProgrammeFormat.STAND_UP
  12. Documentary keywords → MOVIE + ProgrammeFormat.DOCUMENTARY
  13. Gaming keywords → GAME
  14. Audiobook keywords → AUDIOBOOK
- 15. Short film keywords or short duration → SHORT_FILM
+ 15. A marked "Full Album" with no kind from the steps above → MUSIC; then
+     short film keywords or short duration → SHORT_FILM
  16. Full-movie keywords or long duration → MOVIE
  17. Station name ("FM" with a frequency, "Rádio" with a station word, an AM
       station) → RADIO
@@ -113,7 +114,9 @@ _NOT_A_TRAILER_RE = re.compile(
     re.IGNORECASE)
 _NOT_A_REACTION_RE = re.compile(r"\b(?:chain|chemical|allergic) reaction\b", re.IGNORECASE)
 
-_FULL_ALBUM_RE = re.compile(r"\bfull album\b(?!\W+(?:review|ranking)\b)", re.IGNORECASE)
+# "My First Full Album" is talk about an album. An upload of one marks it in a
+# bracket, or ends "Artist - Name Full Album" with it.
+_FULL_ALBUM_RE = re.compile(r"[(\[【]\s*full album\s*[)\]】]|\s[-–—]\s.*\bfull album\s*$", re.IGNORECASE)
 _LYRICS_RE = re.compile(r"[(\[]\s*(?:lyrics|with lyrics)\s*[)\]]", re.IGNORECASE)
 
 # "Season 2023/24" is the year of a league or an orchestra, not a season number.
@@ -143,6 +146,14 @@ _NAME_AM_RE = re.compile(
     r'(?<![^\W_])(?!(?i:the|who)\b)[^\W\d_]{2,}\d* '
     r'(?:(?:AM|am)(?=\s*(?:$|[|,:()\[\]–—-])| (?i:ao vivo|en vivo|en direct|(?:en )?directo)\b)|AM(?= LIVE\b))'
 )
+
+
+def _names_a_station(title: str) -> bool:
+    """A station name in a title that no live flag or other word explains."""
+    named = _AO_VIVO_RE.sub("", title) if _RECORD_WORD_RE.search(title) else title
+    return bool(_FM_STATION_RE.search(title)
+                or _RADIO_NAME_RE.search(title) and _STATION_WORD_RE.search(named)
+                or _AM_STATION_RE.search(_TIME_RE.sub("", title)))
 
 
 def _is_am_station(text: str) -> bool:
@@ -214,6 +225,26 @@ def _trailer_re() -> re.Pattern:
 @lru_cache(maxsize=1)
 def _reaction_re() -> re.Pattern:
     return re.compile(rf"\b(?:{_words_of_all_locales('reaction_keywords')})\b", re.IGNORECASE)
+
+
+# "Reaktion" is the Danish word for a reaction video, and an everyday German word.
+# Outside Danish it names one only beside a trailer word.
+# "første reaktion" and "blind reaktion" are Danish only.
+_REAKTION_RE = re.compile(r"(?<!første )(?<!blind )\breaktion\b", re.IGNORECASE)
+_TRAILER_REAKTION_RE = re.compile(
+    r"\btrailer[\s-]+(?:(?:deutsch|german)[\s-]+)?reaktion\b"
+    r"|\breaktion (?:auf|zum) (?:[\w'’:]+ ){0,4}?trailer\b",
+    re.IGNORECASE)
+
+
+def _is_reaction(title: str, lang: Optional[str]) -> bool:
+    """The title alone decides: a description uses these words of any event."""
+    if not _reaction_re().search(title):
+        return False
+    title = _NOT_A_REACTION_RE.sub("", title)
+    if not (lang or "").lower().startswith("da") and not _TRAILER_REAKTION_RE.search(title):
+        title = _REAKTION_RE.sub("", title)
+    return bool(_reaction_re().search(title))
 
 
 def _is_avance(title: str, season: Optional[re.Match]) -> bool:
@@ -373,7 +404,7 @@ def classify_video(
         result.confidence = 0.82
         return result
 
-    if _reaction_re().search(_NOT_A_REACTION_RE.sub("", combined)):
+    if _is_reaction(title, lang):
         result.content_form = ContentForm.REACTION
         result.confidence = 0.78
         return result
@@ -396,12 +427,6 @@ def classify_video(
     # ------------------------------------------------------------------
     # 8. Music video
     # ------------------------------------------------------------------
-    if _FULL_ALBUM_RE.search(title):
-        result.media_type = MediaType.MUSIC
-        result.confidence = 0.85
-        _detect_music_genres(combined, result, lang)
-        return result
-
     if _match("music_video_keywords", combined, lang) or _LYRICS_RE.search(title) or is_official_artist:
         result.media_type = MediaType.MUSIC_VIDEO
         result.confidence = 0.88 if is_official_artist else 0.80
@@ -459,6 +484,16 @@ def classify_video(
         result.confidence = 0.85
         return result
 
+    # A full album, when no word above names a kind. A length is a weaker sign.
+    if (result.media_type is None and _FULL_ALBUM_RE.search(title)
+            and not _match("short_film_keywords", combined, lang)
+            and not _match("movie_keywords", combined, lang)
+            and not _names_a_station(title)):
+        result.media_type = MediaType.MUSIC
+        result.confidence = 0.85
+        _detect_music_genres(combined, result, lang)
+        return result
+
     # ------------------------------------------------------------------
     # 15. Short film (keyword or duration ≤ 60 min, only if not episodic)
     # ------------------------------------------------------------------
@@ -496,10 +531,7 @@ def classify_video(
     # ------------------------------------------------------------------
     # 18. A station name, or nothing
     # ------------------------------------------------------------------
-    named = _AO_VIVO_RE.sub("", title) if _RECORD_WORD_RE.search(title) else title
-    if (_FM_STATION_RE.search(title)
-            or _RADIO_NAME_RE.search(title) and _STATION_WORD_RE.search(named)
-            or _AM_STATION_RE.search(_TIME_RE.sub("", title))):
+    if _names_a_station(title):
         result.media_type = MediaType.RADIO
         result.confidence = 0.75
         return result
