@@ -2291,8 +2291,10 @@ dropped, and "(1)", ", Part I" and "(Part One)" at the end are one spelling.
 
 For music, a "live" or "remix" mark in a trailing bracket or " - " tail of one
 title only is a title conflict, unless the `edition` of the other record says
-the same. "live" after "I", "we", "you", "they", "to" or "long" is part of a
-phrase, as in "(Where We Live)". No other title removes this conflict.
+the same. "live" after "I", "we", "they", "to" or "long" is part of a phrase,
+as in "(Where We Live)", but "I" after a word such as "part" or "disc" is a
+number: "(Part I Live)" is a live mark. Only the last 8 brackets and tails of a
+title are read for a mark, and only the first 8 subtitle marks of a book title. No other title removes this conflict.
 
 `Signals.aka` holds the other titles of a work. In `compare_signals` the title
 agrees when a main title of one side agrees with any title of the other, by the

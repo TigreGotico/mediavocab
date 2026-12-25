@@ -173,8 +173,10 @@ does not agree with a title that has no such mark: "Lover" and "Lover (Live from
 Paris)" are two recordings. `compare`, `compare_signals`, `score` and
 `match_quality` all read the mark. "live" counts alone, at the end of the tail,
 or before a place or a year, so "(Live and Let Die)" is a name. "live" after
-"I", "we", "you", "they", "to" or "long" is part of a phrase, so "(The Place
-Where We Live)" is no mark. The record
+"I", "we", "they", "to" or "long" is part of a phrase, so "(The Place Where We
+Live)" is no mark. "I" after a word such as "part" or "disc" is a number, so
+"(Part I Live)" is a mark. Only the last 8 brackets and tails of a title are
+read for a mark, and only the first 8 subtitle marks of a book title. The record
 without the mark agrees when its `edition` says "live" or "remix". The words are
 in the `version_*.voc` files of each locale.
 

@@ -516,3 +516,25 @@ def test_many_subtitle_marks_take_linear_time(mark):
     start = time.perf_counter()
     _signals("title", title, title + "y", MediaType.BOOK)
     assert time.perf_counter() - start < 1
+
+
+# --- a phrase that ends in "live", and many brackets ---------------------------
+
+@pytest.mark.parametrize("tail", [
+    "(Love You Live)", "(Part I Live)", "(Disc I Live)", "(Act I Live)", "(Pt. I Live)", "(Remix, Long Live)",
+])
+def test_a_tail_that_only_looks_like_a_phrase_keeps_its_mark(tail):
+    assert _signals("title", "Hot Stuff", f"Hot Stuff {tail}", MediaType.MUSIC) == ["title"]
+
+
+@pytest.mark.parametrize("tail", ["(The Place Where We Live)", "(Born to Live)", "(Long Live)", "(Here I Live)"])
+def test_a_phrase_that_ends_in_live_is_no_mark(tail):
+    assert _signals("title", "Heaven", f"Heaven {tail}", MediaType.MUSIC) == []
+
+
+@pytest.mark.parametrize("bracket", ["(a) ", "(we live) "])
+def test_many_brackets_take_little_time(bracket):
+    title = "x " + bracket * 3000
+    start = time.perf_counter()
+    _signals("title", title, title + "y", MediaType.MUSIC)
+    assert time.perf_counter() - start < 0.3
