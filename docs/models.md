@@ -288,15 +288,24 @@ ids.to_dict()     # plain Dict[str, str]
 ```
 
 `from_dict(data, media_type=None)` reads the dict form. A known key that names
-the ID of a typed field fills that field: `anilist`, `anidb`, `myanimelist`,
-`igdb`, `librivox`, `podcast_index`, `apple_podcasts`, `audible`,
-`openlibrary` and `isbn`. `tmdb` fills `tmdb_movie` for a movie or a short
-film and `tmdb_tv` for an episodic series. The key also stays in `extra`, so
-`to_dict` gives it back.
+the ID of a typed field fills that field, if the field has no good value:
+`anilist`, `anidb`, `myanimelist`, `igdb`, `librivox`, `podcast_index`,
+`apple_podcasts`, `audible`, `openlibrary` and `isbn`. The key also stays in
+`extra`, so `to_dict` gives it back. Thus `anilist_id = None` does not clear the
+ID while `anilist` is in `extra`.
 
-`ExternalIds` never raises on a value. A value that does not fit its field, for
-example `tvdb="abc"`, stays in `extra` under its name and logs one warning. An
-unknown field name raises.
+`media_type` is the type of the work that holds the dict. `anilist`,
+`myanimelist` and `openlibrary` can also name a person or a company, so they
+fill a field only when `media_type` is given. `tmdb` fills `tmdb_movie` for a
+movie or a short film and `tmdb_tv` for an episodic series. `isbn` fills
+nothing when `isbn_10` or `isbn_13` has a value, because it can name another
+edition.
+
+A bad value in a typed field, for example `tvdb="abc"`, does not raise. It logs
+one warning and stays in `extra` under the field name. It is not kept when
+`extra` already has that key, or when `from_dict` fills the field from another
+key, or when a set field has that name in `to_dict`. The warning is then the
+only record of it. `extra` must be a dict, and an unknown field name raises.
 
 On `Work` and `Release` models, use the `external_ids_model` property
 to dynamically access or update `external_ids` using this typed model

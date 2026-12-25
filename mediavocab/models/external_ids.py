@@ -18,7 +18,7 @@ import logging
 from functools import lru_cache
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
 from mediavocab.taxonomy import MediaType
 from mediavocab.text.isbn import isbn10_to_13, isbn13_to_10, normalize_isbn
@@ -205,6 +205,8 @@ _SAME_ID = {
     AUDIBLE: "audible_asin",
     OPENLIBRARY: "olid",
 }
+# These also name a person or a company, so they fill a field only for a work.
+_WORK_ONLY = frozenset({ANILIST, MYANIMELIST, OPENLIBRARY})
 _TMDB_FIELD = {
     MediaType.MOVIE: "tmdb_movie",
     MediaType.SHORT_FILM: "tmdb_movie",
@@ -212,9 +214,30 @@ _TMDB_FIELD = {
 }
 
 
+_INT = TypeAdapter(int)
+
+
 @lru_cache(maxsize=1024)
-def _warn_bad_value(key: str, shown: str) -> None:
-    _LOG.warning("%s: %s is not a valid value: kept in extra", key, shown)
+def _log_bad_value(key: str, shown: str, outcome: str) -> None:
+    _LOG.warning("%s: %s is not a valid value: %s", key, shown, outcome)
+
+
+def _warn_bad_value(key: str, value: Any, outcome: str = "kept in extra") -> None:
+    _log_bad_value(key, repr(value)[:80], outcome)
+
+
+def _fits(annotation: Any, value: Any) -> bool:
+    """True when a field of this type takes the value."""
+    if annotation != Optional[int]:
+        return isinstance(value, str)
+    # The usual ID. It needs no call into pydantic.
+    if type(value) is str and value.isascii() and value.isdigit():
+        return True
+    try:
+        _INT.validate_python(value)
+    except ValidationError:
+        return False
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -277,8 +300,9 @@ class ExternalIds(BaseModel):
     land in :attr:`extra` (string → string), so a new provider can ship
     without breaking validation.
 
-    A value that does not fit its field stays in :attr:`extra` under its name
-    and logs one warning. An unknown field name raises.
+    A value that does not fit its field logs one warning and stays in
+    :attr:`extra` under its name, if that key is free. An unknown field name
+    raises.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -381,7 +405,7 @@ class ExternalIds(BaseModel):
     @model_validator(mode="wrap")
     @classmethod
     def _keep_bad_values(cls, data, handler):
-        """Data from another service never raises."""
+        """A bad value from another service does not raise."""
         try:
             return handler(data)
         except ValidationError as error:
@@ -390,8 +414,11 @@ class ExternalIds(BaseModel):
                 raise
             extra = dict(data.get("extra") or {})
             for name in bad:
-                extra[name] = data[name]
-                _warn_bad_value(name, repr(data[name]))
+                if name in extra:
+                    _warn_bad_value(name, data[name], "dropped")
+                else:
+                    extra[name] = data[name]
+                    _warn_bad_value(name, data[name])
             good = {k: v for k, v in data.items() if k not in bad}
             return handler({**good, "extra": extra})
 
@@ -491,9 +518,10 @@ class ExternalIds(BaseModel):
         """Build an ``ExternalIds`` from a plain dict, routing unknown
         keys into ``extra``.
 
-        A known key that names the ID of a typed field fills that field and
-        stays in ``extra``. ``media_type`` selects the movie or the TV field
-        for ``tmdb``.
+        A known key that names the ID of a typed field fills that field, if
+        the field has no good value, and stays in ``extra``. ``media_type`` is
+        the type of the work that holds the dict. Without it, the keys that
+        can also name a person or a company fill nothing.
         """
         known = set(cls.model_fields) - {"extra"}
         kwargs: dict = {}
@@ -504,25 +532,36 @@ class ExternalIds(BaseModel):
             else:
                 extras[k] = v
         for key, value in extras.items():
+            if key == ISBN:
+                # A second ISBN can be another edition: do not pair the two.
+                if kwargs.get("isbn_10") or kwargs.get("isbn_13"):
+                    continue
+            elif key == TMDB:
+                if media_type not in _TMDB_FIELD:
+                    continue
+            elif key not in _SAME_ID or (media_type is None and key in _WORK_ONLY):
+                continue
             if value in (None, ""):
                 continue
             text = str(value)
             if key == ISBN:
                 text = normalize_isbn(text)
-                name = text and ("isbn_13" if len(text) == 13 else "isbn_10")
-            elif key == TMDB:
-                name = _TMDB_FIELD.get(media_type)
-                if not name:
+                if not text:
+                    _warn_bad_value(key, value)
                     continue
-            elif key in _SAME_ID:
-                name = _SAME_ID[key]
+                name = "isbn_13" if len(text) == 13 else "isbn_10"
             else:
+                name = _TMDB_FIELD[media_type] if key == TMDB else _SAME_ID[key]
+            annotation = cls.model_fields[name].annotation
+            if not _fits(annotation, text):
+                _warn_bad_value(key, value)
                 continue
-            if not name or (cls.model_fields[name].annotation == Optional[int]
-                            and not text.isdecimal()):
-                _warn_bad_value(key, repr(value))
-            else:
-                kwargs.setdefault(name, text)
+            current = kwargs.get(name)
+            if current not in (None, ""):
+                if _fits(annotation, current):
+                    continue
+                _warn_bad_value(name, current, f"replaced by {key}")
+            kwargs[name] = text
         return cls(**kwargs, extra=extras)
 
 
