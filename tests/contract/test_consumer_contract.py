@@ -26,11 +26,11 @@ import os
 from pathlib import Path
 
 import pytest
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 import mediavocab
 import mediavocab.models
-from mediavocab import Work, Release, Entity, Signals
+from mediavocab import MediaType, Work, Release, Entity, Signals
 from mediavocab.taxonomy import PIPELINE_SENTINELS
 from mediavocab.models.signals import signal_hash
 from mediavocab.text import work_hash, release_hash
@@ -81,8 +81,23 @@ _CALLED_MODELS = {name for name, value in vars(mediavocab.models).items()
                   if isinstance(value, type) and issubclass(value, BaseModel)}
 
 
+# The smallest instance of each model that takes an input that is no field.
+_SMALLEST = {Work: {"title": "t", "media_type": MediaType.MOVIE}}
+
+
+def _reads_back(model, name: str) -> bool:
+    """True when ``model`` takes ``name``, no field of it, as the input of a property."""
+    if model not in _SMALLEST or not isinstance(getattr(model, name, None), property):
+        return False
+    try:
+        built = model(**_SMALLEST[model], **{name: "PT"})
+    except ValidationError:
+        return False
+    return getattr(built, name) == "PT"
+
+
 def _unknown_keywords(package: str):
-    """Keywords in a direct model call that are not fields of the model.
+    """Keywords in a direct model call that the model does not take.
 
     A call with ``**kwargs`` gives no names, so this does not see its fields.
     """
@@ -98,7 +113,7 @@ def _unknown_keywords(package: str):
                 model = getattr(mediavocab.models, local[node.func.id])
                 fields = set(model.model_fields) | {f.alias for f in model.model_fields.values()}
                 for keyword in node.keywords:
-                    if keyword.arg and keyword.arg not in fields:
+                    if keyword.arg and keyword.arg not in fields and not _reads_back(model, keyword.arg):
                         yield f"{file}:{node.lineno}: {model.__name__}({keyword.arg}=)"
 
 
@@ -204,6 +219,18 @@ def test_consumer_keywords_are_fields(consumer):
     if not _installed(consumer.package):
         pytest.skip(f"{consumer.package} not installed")
     assert not list(_unknown_keywords(consumer.package))
+
+
+def test_a_wrong_keyword_is_found(tmp_path, monkeypatch):
+    """``country`` is an input of Work that is no field; a misspelling of it is not."""
+    (tmp_path / "wrong_keywords.py").write_text(
+        "from mediavocab import Work, Release\n"
+        "Work(title='t', country='PT', countri='PT', external_ids_model=None)\n"
+        "Release(work=None, country='PT')\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    importlib.invalidate_caches()
+    assert [line.split(": ")[1] for line in _unknown_keywords("wrong_keywords")] == [
+        "Work(countri=)", "Work(external_ids_model=)", "Release(country=)"]
 
 
 @pytest.mark.parametrize("enum_name", STORED_VALUES)

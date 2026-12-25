@@ -57,14 +57,6 @@ def adapted_from(title):
     return WorkRelation(kind=WorkRelationKind.ADAPTED_FROM, target=Work(title=title, media_type=MediaType.MOVIE))
 
 
-def candidate_keys():
-    from mediavocab.text import match_keys
-    dune = match_keys(movie())
-    assert dune & match_keys(movie(year=2021))
-    assert not dune & match_keys(Work(title="Arrival", media_type=MediaType.MOVIE))
-    assert not dune & match_keys(Work(title="Dune", media_type=MediaType.BOOK))
-
-
 def one_hash(digest, record, field, first, second):
     assert digest(record(**{field: first})) == digest(record(**{field: second}))
 
@@ -124,7 +116,6 @@ ROWS = {
          (lambda: compare_signals(Signals(edition="Director's Cut"), Signals(edition="Directors Cut")), [])),
         ("blu-ray-spelling", equal,
          (lambda: compare(movie(source_format="Blu-ray"), movie(source_format="BluRay")), [])),
-        ("match-keys", candidate_keys, (), ImportError),
         ("work-hash-edition", one_hash, (work_hash, movie, "edition", "Director's Cut", "Directors Cut")),
         ("work-hash-blu-ray", one_hash, (work_hash, movie, "source_format", "Blu-ray", "BluRay")),
         ("signal-hash-edition", one_hash, (signal_hash, Signals, "edition", "Director's Cut", "Directors Cut")),

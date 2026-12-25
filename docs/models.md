@@ -378,7 +378,7 @@ assert obs.role    == SignalsRole.OBSERVATION
 assert result.role == SignalsRole.RESULT
 ```
 
-Fields: `title`, `artist`, `year`, `country`, `runtime`, `medium`,
+Fields: `title`, `aka`, `artist`, `year`, `country`, `runtime`, `medium`,
 `language`, `season`, `episode`, `content_genres`, `variant_kind`,
 `edition`, `region`, `source_format`, `fanedit_subtype`,
 `include_variants`, `content_form`, `playback_type`, `picture_format`,
@@ -391,9 +391,39 @@ Comparison helpers:
 
 ```python
 compare_signals(a, b) -> List[SignalConflict]   # overlapping disagreements
-merge_signals(*bags)  -> Signals                # first-non-empty wins; genres and accessibility unioned
+merge_signals(*bags)  -> Signals                # first-non-empty wins; genres, aka and accessibility unioned
 match_quality(local, candidate) -> float        # [0, 1]; 0 for another sequel
 signal_hash(s) -> str                           # canonical-id seed
+```
+
+### Other titles, stored Works and candidate keys
+
+`aka` holds the other titles of the same work. In `compare_signals` a title
+agrees when a main title of one side agrees with any title of the other. An
+other title with no letter or digit, or of one Latin letter, does not count. Two main titles that are two numbers of one title ("Taxi", "Taxi 2")
+never agree. No hash reads `aka`.
+
+`signals_from` gives the signals of a stored `Work`, so that a Work can go into
+`compare_signals`, `match_keys` and `signal_hash`. `aka` holds its `aka` and
+`localized_titles`. `artist` is the first of the director, performer, author,
+host and creator credits, or else the name that `Work.from_signals` stored.
+`Work.from_signals` copies `aka` to the Work.
+
+`match_keys` takes a `Work` or `Signals` and gives one key for each known title:
+the medium and the normalised title without a leading English article. Use the keys to
+find candidates in an index, and `compare_signals` to decide: a pair can share a
+key and still conflict.
+
+```python
+from mediavocab import MediaType, Signals, Work, compare_signals, signals_from
+from mediavocab.text import match_keys
+
+stored = Work(title="The Punisher", media_type=MediaType.EPISODIC_SERIES,
+              aka=["Marvel's The Punisher"])
+found = Signals(title="Marvel's The Punisher", medium=MediaType.EPISODIC_SERIES)
+
+assert match_keys(stored) & match_keys(found)
+assert compare_signals(signals_from(stored), found) == []
 ```
 
 ## `MetadataProvider` ABC

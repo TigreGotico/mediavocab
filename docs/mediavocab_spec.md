@@ -2251,6 +2251,10 @@ numbered one. One to ten are numbers after a word such as "part", "volume",
 equal without spaces and signs agree.
 
 Two titles that are equal apart from a different year at the end do not agree.
+Two titles that end in the same number after a word for a volume ("volume",
+"vol.", "v.", "tome", "band", "nº", "#"), or both after a word for a part
+("part", "pt."), agree when what stands before agrees. A part and a volume are
+not one.
 For a book, a title with a subtitle on one side only does not agree either,
 unless `compare_signals` has the year and the artist on both sides and these agree.
 Music, films and series have no subtitle rule: the title ratio and the sequel numbers decide.
@@ -2260,6 +2264,24 @@ person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that
 names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
 A tail that is no subtitle ("Educated: A Memoir") is left to the title ratio.
 `score` and `match_quality` do not know the subtitle rule.
+
+`Signals.aka` holds the other titles of a work. In `compare_signals` the title
+agrees when a main title of one side agrees with any title of the other, by the
+same rules. Two other titles are never compared with each other. An other title
+with no letter or digit, or of one Latin letter, does not count, and `score`
+leaves it out also. When the two main titles are two numbers of one title, no
+other title joins them, and `match_quality` gives 0. Otherwise the title part of
+`match_quality` takes an equal title, else the best ratio over `title` and the
+first five of `aka` on each side, so the order of `aka` counts.
+`signals_from(work)` fills `aka` from `Work.aka` and
+`Work.localized_titles`. No hash reads `aka`.
+
+`match_keys(record)` gives candidate keys for a `Work` or `Signals`: the medium
+and each known title, normalised, without a leading English article ("the",
+"a", "an"). A shared key names a candidate, and `compare_signals` decides: a pair can share
+a key and still conflict. A
+record without a medium shares no key with one that has it. Search each medium,
+or fill it first.
 
 The runtime tolerance of `compare` is a rule of the comparison. It is not the
 rounding of `work_hash`. Two films of 5400 s and 6000 s agree, and have two
