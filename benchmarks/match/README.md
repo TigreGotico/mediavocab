@@ -1,6 +1,6 @@
 # Match set
 
-`pairs.jsonl` holds pairs of records. The answer of each pair is `same`: the two
+`pairs.jsonl` and `hard.jsonl` hold pairs of records. The answer of each pair is `same`: the two
 records are the same work, or they are not. `results.json` holds the scores of
 `compare_signals` on these pairs.
 
@@ -12,11 +12,18 @@ The script measures the mediavocab that Python imports, and prints its path.
 
 | Line in `results.json` | Precision | Recall | F1 |
 | :--- | ---: | ---: | ---: |
-| `headline` | 0.979 | 0.868 | 0.920 |
-| `headline_without_one_side_lacks` | 0.948 | 0.733 | 0.827 |
+| `headline` | 0.979 | 0.858 | 0.915 |
+| `headline_without_one_side_lacks` | 0.948 | 0.716 | 0.816 |
+| `headline_without_hard` | 0.979 | 0.868 | 0.920 |
+| `headline_without_hard_or_one_side_lacks` | 0.948 | 0.733 | 0.827 |
 
-Work on the lower line. A `one_side_lacks` pair is easy, because a field that is
-absent on one side cannot disagree.
+The `without_hard` lines score `pairs.jsonl` alone. A `one_side_lacks` pair is easy,
+because a field that is absent on one side cannot disagree.
+
+Judge a rule by `false_matches` in `results.json`: for each medium and kind, the
+negative pairs that `compare_signals` takes as one work. The number of pairs of a
+kind is a choice of the builder, so a precision over the whole set depends on it.
+The book precision is not a figure for books in general.
 
 ## A row
 
@@ -61,13 +68,14 @@ An ISBN names an edition, so the set does not use it.
   that the builder asks for. An item can hold a second id that the builder does
   not ask for. Such an item stays, with the id that it was asked by.
 - An IMDb id that two TVmaze shows or two DBpedia films hold.
-- A Wikidata item whose class (P31) does not fit the medium of the record.
+- A Wikidata item whose class (P31) does not fit the medium of the record. A
+  `cut` pair is exempt: a version of a film has its own classes.
 - An episode of two parts that aired on one date, when the two sources give it
   different part numbers.
 - A second comparison of the same two works, whichever side stands first.
-- Two books, unless each has one author, the authors share no name, both have a
-  year and the years differ, and both ids are work ids. Open Library holds many
-  works twice.
+- In `pairs.jsonl`, two books, unless each has one author, the authors share no
+  name, both have a year and the years differ, and both ids are work ids. Open
+  Library holds many works twice.
 - A MusicBrainz remix group in a positive pair.
 - A negative pair that a person read and found to be one work. `ONE_WORK` in
   `build.py` lists it.
@@ -76,11 +84,12 @@ An ISBN names an edition, so the set does not use it.
 - Two recordings of one title by one artist. They can be the same song.
 - An episode whose air date differs between the two sources. As a result, the
   year never differs in a positive episode pair.
-- A trailer or a cut against its film. No source gives an id for one.
+- A trailer against its film. No source gives an id for one.
 
 ## Positive pairs
 
-The two records of a positive pair come from two sources.
+The two records of a positive pair come from two sources. The kinds below are
+those of `pairs.jsonl`; `hard.jsonl` adds `volume_spelling`.
 
 | `kind` | Meaning |
 | :--- | :--- |
@@ -105,8 +114,8 @@ for example `(1984 film)`. The bracket is a page name of Wikipedia.
 
 Each `same_title_other_author` and `cut_title` book negative has one author and a
 year on both sides, and the names of the two authors never overlap. So the artist
-always disagrees there. The titles of the `other_title` pairs disagree. The book
-precision of `compare_signals` is therefore 1.000 by construction.
+always disagrees there, and the titles of the `other_title` pairs disagree. These
+kinds cannot show a false match on a book. `same_author_other_volume` below can.
 
 `other_title` pairs are easy: the titles differ. `other_season` pairs are two
 episodes of one series with the same number in different seasons, and their
@@ -114,6 +123,56 @@ titles also differ. `cut_title` pairs are two works whose titles differ only
 after a word that ends in `ft` or `feat`, such as `Left` or `Soft`: a pattern
 for featured artists must not cut there. All other kinds have the same or nearly
 the same title.
+
+## Hard pairs
+
+`hard.jsonl` holds these. `hard.py` chooses them from titles, names and ids. It
+does not ask mediavocab. `run.py` scores them with `pairs.jsonl`.
+
+```bash
+python benchmarks/match/hard.py CACHE_DIR DATA_DIR
+```
+
+| `kind` | `same` | The two records | From |
+| :--- | :--- | :--- | :--- |
+| `same_author_other_volume` | no | one author, two volume or year numbers | Open Library |
+| `name_inside_name` | no | one title; one artist name is a whole run of words in the other | MusicBrainz |
+| `spin_off` | no | "X" and "X: Y" | TVmaze, Wikidata |
+| `remake_near_runtime` | no | a film and its remake, runtimes within 10 % | Wikidata |
+| `cut` | no | a film and a version of it that has its own IMDb id | Wikidata |
+| `two_parts` | no | two parts of one story | TVmaze |
+| `volume_spelling` | yes | one book; its volume number is written in two ways | Wikidata, Open Library |
+
+A record keeps only the fields that its source gives, so a side lacks a field
+only when the source has none or more than one value. 8 of the 61 remakes lack a
+runtime on one side. A comparison that `pairs.jsonl` already holds is not in
+`hard.jsonl`. When a service refuses a search, the script stops and does not store
+that part.
+
+A version that Wikidata classes as a series has the medium `episodic_series`.
+`NOT_A_CUT` in `hard.py` lists links of Wikidata that are left out, because no
+source shows one film in two cuts.
+
+`volume_spelling` shows what a rule on volume numbers costs. It takes a Wikidata
+item of a series with an Open Library work id, where the two titles give one
+number in two forms, for example "Volume 1" and "Vol. 1". It takes at most four
+books of one series, chosen by the seed. Most are manga volumes, and most
+differ only as "Volume N" and "Vol. N".
+The sources give fewer pairs than wanted for some kinds:
+
+- `name_inside_name`: 6 music pairs, from 18 answered searches, one for each of
+  18 artist names, because two such artists rarely give one title. No book pairs: in Open Library,
+  two works of one title under such names are nearly always one book of one person
+  ("Miller" and "I. J. Miller"), so no id proves that they differ.
+- `cut`: only the films that Wikidata links as a version with its own IMDb id.
+- "Selected Poems" and alike, two works by one author: the local Open Library
+  files give none, so the set does not hold the kind.
+
+## A fresh sample
+
+`fresh.py` draws 200 pairs of works that the set does not hold, 100 same
+and 100 not, into `fresh.jsonl`. Run it once, after the rules under test are
+written. It sends requests to the sources.
 
 ## How far to trust the film pairs
 
