@@ -1,6 +1,6 @@
 # Match set
 
-`pairs.jsonl`, `hard.jsonl` and `hand.jsonl` hold pairs of records. The answer of each pair is `same`: the two
+`pairs.jsonl`, `hard.jsonl`, `hand.jsonl` and `aka.jsonl` hold pairs of records. The answer of each pair is `same`: the two
 records are the same work, or they are not. `results.json` holds the scores of
 `compare_signals` on these pairs.
 
@@ -208,6 +208,35 @@ the `hand` part of `results.json`. No other part counts them.
 | `volume_form` | yes | one volume number in brackets or with a leading zero, and in plain form |
 | `artist_form` | yes | two usual forms of one artist name, such as "P!nk" and "Pink" |
 | `other_artist` | no | two artists with names that look alike, such as "May-a" and "Maya", and "Various Artists" against a name |
+
+## Pairs that turn on an other title
+
+The pairs above hold no `aka`. `aka.jsonl` holds 205 pairs that do, all films
+from [Wikidata](https://www.wikidata.org) (CC0 1.0): the films of each film
+series, with their English labels and other names. `run.py` scores them on their
+own, in the `aka` part of `results.json`. No other part counts them.
+
+| `kind` | `same` | Pairs | Matched | The two records |
+| :--- | :--- | ---: | ---: | :--- |
+| `only_the_other_title` | yes | 150 | 150 | one film under an other name, and under its label with its other names |
+| `shared_other_title` | no | 22 | 5 | two films that share a name, with main titles that differ |
+| `series_name` | no | 33 | 31 | a record of a whole series, and a film that lists the name of the series |
+
+```bash
+python benchmarks/match/aka.py             # one query to query.wikidata.org
+python benchmarks/match/aka.py answer.json # or a saved answer, with no request
+```
+
+Read the figures with these limits:
+
+- The name of the first record of a true pair is one of the other names of the
+  second record. Both come from one item. Thus the recall shows that the rules
+  read the name, not how often two sources share one.
+- `aka.py` drops a pair of two films when the main titles differ in signs only,
+  or when one is the other behind a name and a colon. Such items can be one film.
+  No reader checked the other pairs.
+- Many series carry the name of their first film. A record of such a series and
+  that film count as two works here.
 
 ## A fresh sample
 

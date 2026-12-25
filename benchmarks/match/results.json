@@ -1,5 +1,5 @@
 {
- "mediavocab": "4.0.3a1",
+ "mediavocab": "4.0.5a2",
  "headline": {
   "positive": 1057,
   "negative": 1142,
@@ -633,6 +633,39 @@
     "compare_signals_match": 1.0,
     "signal_hash_equal": 0.0,
     "match_key_equal": 0.0
+   }
+  }
+ },
+ "aka": {
+  "positive": 150,
+  "negative": 55,
+  "precision": 0.8065,
+  "recall": 1.0,
+  "f1": 0.8929,
+  "signal_hash_equal": 0.1933,
+  "match_key_equal": 0.1933,
+  "match_key_collision": 0.0,
+  "by_kind": {
+   "negative/series_name": {
+    "pairs": 33,
+    "share_of_side": 0.6,
+    "compare_signals_match": 0.9394,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   },
+   "negative/shared_other_title": {
+    "pairs": 22,
+    "share_of_side": 0.4,
+    "compare_signals_match": 0.2273,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   },
+   "positive/only_the_other_title": {
+    "pairs": 150,
+    "share_of_side": 1.0,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 0.1933,
+    "match_key_equal": 0.1933
    }
   }
  }

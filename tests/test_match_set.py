@@ -110,11 +110,12 @@ def test_committed_scores_equal_a_fresh_run():
     assert committed == fresh
 
 
-def test_the_hand_rows_have_a_score_of_their_own():
+def test_the_hand_rows_and_the_aka_rows_have_scores_of_their_own():
     rows = run.load()
-    other = [r for r in rows if not r["hand"] and r["kind"] != "different_title"]
-    hand = [r for r in rows if r["hand"]]
+    other = [r for r in rows if not r["apart"] and r["kind"] != "different_title"]
     results = run.run()
     headline = results["headline"]
     assert headline["positive"] + headline["negative"] == len(other)
-    assert results["hand"]["positive"] + results["hand"]["negative"] == len(hand) > 0
+    for name in ("hand", "aka"):
+        part = [r for r in rows if r["apart"] == name]
+        assert results[name]["positive"] + results[name]["negative"] == len(part) > 0
