@@ -57,20 +57,22 @@ and recall over all fields. **All fields right** is the share of names with no w
 missed field.
 
 <!-- figure: titles -->
-![parse_title has its lowest F1 on anime names (0.25) and scene names (0.53); the next is plain names (0.89)](img/title-score-by-kind.png)
+![parse_title has an F1 of 0.95 on titles, lowest on plain names (0.89); on file names it has 0.25 (anime) and 0.53 (scene)](img/title-score-by-kind.png)
 
 | Kind of name | Names | F1 | All fields right |
 | :--- | ---: | ---: | ---: |
-| anime | 71 | 0.255 | 0.014 |
-| scene | 69 | 0.528 | 0.000 |
+| all titles | 461 | 0.954 | 0.933 |
 | plain | 137 | 0.886 | 0.861 |
 | video | 71 | 0.968 | 0.958 |
 | japanese | 79 | 0.974 | 0.975 |
 | podcast and radio | 74 | 0.975 | 0.960 |
 | portuguese | 100 | 0.978 | 0.960 |
+| anime (file names) | 71 | 0.255 | 0.014 |
+| scene (file names) | 69 | 0.528 | 0.000 |
 
-The title is right in 2 of 71 anime names and 1 of 69 scene names. In the same names, the source
-format has an F1 of 0.920 and 0.897.
+The anime and scene names are file names, so the score of all titles leaves
+them out. The title is right in 2 of 71 anime names and 1 of 69 scene names. In the
+same names, the source format has an F1 of 0.920 and 0.897.
 <!-- /figure -->
 
 The [title set](https://github.com/TigreGotico/mediavocab/blob/dev/benchmarks/titles/README.md)

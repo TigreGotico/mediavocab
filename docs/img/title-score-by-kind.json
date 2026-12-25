@@ -1,19 +1,10 @@
 [
  {
-  "name": "anime",
-  "names": 71,
-  "f1": 0.2548,
-  "exact": 0.0141,
-  "title_right": 2,
-  "source_format_f1": 0.92
- },
- {
-  "name": "scene",
-  "names": 69,
-  "f1": 0.5278,
-  "exact": 0.0,
-  "title_right": 1,
-  "source_format_f1": 0.8972
+  "name": "all titles",
+  "names": 461,
+  "f1": 0.9537,
+  "exact": 0.9328,
+  "file_names": false
  },
  {
   "name": "plain",
@@ -21,7 +12,8 @@
   "f1": 0.8859,
   "exact": 0.8613,
   "title_right": 130,
-  "source_format_f1": null
+  "source_format_f1": null,
+  "file_names": false
  },
  {
   "name": "video",
@@ -29,7 +21,8 @@
   "f1": 0.9681,
   "exact": 0.9577,
   "title_right": 69,
-  "source_format_f1": 0.0
+  "source_format_f1": 0.0,
+  "file_names": false
  },
  {
   "name": "japanese",
@@ -37,7 +30,8 @@
   "f1": 0.9744,
   "exact": 0.9747,
   "title_right": 77,
-  "source_format_f1": 1.0
+  "source_format_f1": 1.0,
+  "file_names": false
  },
  {
   "name": "podcast_radio",
@@ -45,7 +39,8 @@
   "f1": 0.9754,
   "exact": 0.9595,
   "title_right": 72,
-  "source_format_f1": null
+  "source_format_f1": null,
+  "file_names": false
  },
  {
   "name": "portuguese",
@@ -53,6 +48,25 @@
   "f1": 0.9783,
   "exact": 0.96,
   "title_right": 97,
-  "source_format_f1": 1.0
+  "source_format_f1": 1.0,
+  "file_names": false
+ },
+ {
+  "name": "anime",
+  "names": 71,
+  "f1": 0.2548,
+  "exact": 0.0141,
+  "title_right": 2,
+  "source_format_f1": 0.92,
+  "file_names": true
+ },
+ {
+  "name": "scene",
+  "names": 69,
+  "f1": 0.5278,
+  "exact": 0.0,
+  "title_right": 1,
+  "source_format_f1": 0.8972,
+  "file_names": true
  }
 ]

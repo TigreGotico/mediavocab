@@ -116,6 +116,12 @@ value of the parser is missed. A value where the label is null is wrong.
 labels. `exact` is the share of rows with no wrong and no missed field. `aka` counts
 as one value: the whole list is right or wrong.
 
+`headline` and `by_field` cover the titles. The `scene` and `anime` names are
+file names, and their score is in `file_names` and `by_kind`. `parse_title` reads
+a title as a person writes it. In a file name, dots, numbers and hyphens mean
+other things, and a file parser such as
+[guessit](https://github.com/guessit-io/guessit) reads it.
+
 A change to the parser or to the rows changes `results.json`. Before you merge
 such a change, merge `dev` into the branch and run `run.py` again. Two changes
 that pass alone can fail together.

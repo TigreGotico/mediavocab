@@ -1,107 +1,118 @@
 {
- "mediavocab": "3.8.0a1",
+ "mediavocab": "4.0.9a3",
  "headline": {
-  "rows": 601,
-  "exact": 0.7171,
-  "labelled": 1051,
-  "right": 751,
-  "wrong": 196,
-  "missed": 143,
-  "precision": 0.793,
-  "recall": 0.7146,
-  "f1": 0.7518
+  "rows": 461,
+  "exact": 0.9328,
+  "labelled": 618,
+  "right": 597,
+  "wrong": 37,
+  "missed": 5,
+  "precision": 0.9416,
+  "recall": 0.966,
+  "f1": 0.9537
  },
  "by_field": {
   "title": {
-   "labelled": 601,
-   "right": 448,
-   "wrong": 153,
+   "labelled": 461,
+   "right": 445,
+   "wrong": 16,
    "missed": 0,
-   "precision": 0.7454,
-   "recall": 0.7454,
-   "f1": 0.7454
+   "precision": 0.9653,
+   "recall": 0.9653,
+   "f1": 0.9653
   },
   "year": {
-   "labelled": 94,
-   "right": 66,
+   "labelled": 56,
+   "right": 56,
    "wrong": 6,
-   "missed": 28,
-   "precision": 0.9167,
-   "recall": 0.7021,
-   "f1": 0.7952
+   "missed": 0,
+   "precision": 0.9032,
+   "recall": 1.0,
+   "f1": 0.9492
   },
   "season": {
-   "labelled": 51,
-   "right": 40,
-   "wrong": 1,
-   "missed": 10,
-   "precision": 0.9756,
-   "recall": 0.7843,
-   "f1": 0.8696
+   "labelled": 8,
+   "right": 8,
+   "wrong": 0,
+   "missed": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
   },
   "episode": {
-   "labelled": 124,
-   "right": 61,
-   "wrong": 1,
-   "missed": 62,
-   "precision": 0.9839,
-   "recall": 0.4919,
-   "f1": 0.6559
-  },
-  "variant_kind": {
-   "labelled": 3,
-   "right": 2,
+   "labelled": 29,
+   "right": 28,
    "wrong": 0,
    "missed": 1,
    "precision": 1.0,
-   "recall": 0.6667,
-   "f1": 0.8
+   "recall": 0.9655,
+   "f1": 0.9825
   },
-  "packaging": {
-   "labelled": 1,
+  "variant_kind": {
+   "labelled": 0,
    "right": 0,
    "wrong": 0,
-   "missed": 1,
+   "missed": 0,
    "precision": null,
-   "recall": 0.0,
-   "f1": 0.0
+   "recall": null,
+   "f1": null
+  },
+  "packaging": {
+   "labelled": 0,
+   "right": 0,
+   "wrong": 0,
+   "missed": 0,
+   "precision": null,
+   "recall": null,
+   "f1": null
   },
   "edition": {
-   "labelled": 8,
-   "right": 2,
-   "wrong": 1,
-   "missed": 5,
-   "precision": 0.6667,
-   "recall": 0.25,
-   "f1": 0.3636
+   "labelled": 3,
+   "right": 1,
+   "wrong": 0,
+   "missed": 2,
+   "precision": 1.0,
+   "recall": 0.3333,
+   "f1": 0.5
   },
   "source_format": {
-   "labelled": 94,
-   "right": 79,
+   "labelled": 8,
+   "right": 8,
    "wrong": 1,
-   "missed": 15,
-   "precision": 0.9875,
-   "recall": 0.8404,
-   "f1": 0.908
+   "missed": 0,
+   "precision": 0.8889,
+   "recall": 1.0,
+   "f1": 0.9412
   },
   "language_hint": {
-   "labelled": 60,
-   "right": 40,
-   "wrong": 11,
-   "missed": 19,
-   "precision": 0.7843,
-   "recall": 0.6667,
-   "f1": 0.7207
+   "labelled": 38,
+   "right": 38,
+   "wrong": 0,
+   "missed": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0
   },
   "aka": {
    "labelled": 15,
    "right": 13,
-   "wrong": 22,
+   "wrong": 14,
    "missed": 2,
-   "precision": 0.3714,
+   "precision": 0.4815,
    "recall": 0.8667,
-   "f1": 0.52
+   "f1": 0.619
   }
+ },
+ "file_names": {
+  "rows": 140,
+  "exact": 0.0071,
+  "labelled": 433,
+  "right": 154,
+  "wrong": 159,
+  "missed": 138,
+  "precision": 0.492,
+  "recall": 0.3557,
+  "f1": 0.4129
  },
  "by_kind": {
   "anime": {

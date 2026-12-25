@@ -326,6 +326,8 @@ like `"Blade Runner (1982) [Director's Cut] [4K UHD]"`. The
 The input is a title as a person writes it: a search result, a page or an
 upload name. Names of files belong to [guessit](https://github.com/guessit-io/guessit),
 for example `guessit.guessit("Show.Name.S01E02.720p.WEB-DL.x264-GRP.mkv")`.
+[metadatarr](https://github.com/TigreGotico/metadatarr) reads the files of a
+library with guessit.
 
 A live or remix mark in a bracket or a " - " tail stays in `title`, as in
 "Song (Live at Wembley)" or "Song - Live at Wembley": it names another

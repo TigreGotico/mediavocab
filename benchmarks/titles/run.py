@@ -12,6 +12,8 @@ from mediavocab.version import __version__
 HERE = Path(__file__).parent
 FIELDS = ("title", "year", "season", "episode", "variant_kind", "packaging",
           "edition", "source_format", "language_hint", "aka")
+# Names of files. parse_title reads titles, so the headline leaves these out.
+FILE_NAMES = ("anime", "scene")
 
 
 def load() -> list:
@@ -73,10 +75,12 @@ def group(rows: list) -> dict:
 def run() -> dict:
     rows = [measure(row) for row in load()]
     kinds = sorted({r["kind"] for r in rows})
+    titles = [r for r in rows if r["kind"] not in FILE_NAMES]
     return {
         "mediavocab": __version__,
-        "headline": group(rows),
-        "by_field": {f: scores(rows, (f,)) for f in FIELDS},
+        "headline": group(titles),
+        "by_field": {f: scores(titles, (f,)) for f in FIELDS},
+        "file_names": group([r for r in rows if r["kind"] in FILE_NAMES]),
         "by_kind": {
             kind: {**group(members), "by_field": {f: scores(members, (f,)) for f in FIELDS}}
             for kind in kinds for members in [[r for r in rows if r["kind"] == kind]]

@@ -31,12 +31,18 @@ def match_data():
 
 
 def titles_data():
-    """One row for each kind of name, the lowest F1 first."""
+    """One row for each kind of name: titles first, then file names, the lowest F1 first.
+    The first row is the headline, all titles together."""
+    results = _results("titles")
     rows = [{"name": kind, "names": s["rows"], "f1": s["f1"], "exact": s["exact"],
              "title_right": s["by_field"]["title"]["right"],
-             "source_format_f1": s["by_field"]["source_format"]["f1"]}
-            for kind, s in _results("titles")["by_kind"].items()]
-    return sorted(rows, key=lambda r: r["f1"])
+             "source_format_f1": s["by_field"]["source_format"]["f1"],
+             "file_names": kind in ("anime", "scene")}
+            for kind, s in results["by_kind"].items()]
+    headline = results["headline"]
+    total = {"name": "all titles", "names": headline["rows"], "f1": headline["f1"], "exact": headline["exact"],
+             "file_names": False}
+    return [total, *sorted(rows, key=lambda r: (r["file_names"], r["f1"]))]
 
 
 def _number(value):
@@ -60,16 +66,23 @@ def match_block(rows):
 
 
 def titles_block(rows):
-    worst, second, third = [{**r, "name": r["name"].replace("_", " and ")} for r in rows[:3]]
-    alt = (f"parse_title has its lowest F1 on {worst['name']} names ({worst['f1']:.2f}) and {second['name']} names "
-           f"({second['f1']:.2f}); the next is {third['name']} names ({third['f1']:.2f})")
-    titles = (f"The title is right in {worst['title_right']} of {worst['names']} {worst['name']} names and "
-              f"{second['title_right']} of {second['names']} {second['name']} names. In the same names, the source\n"
-              f"format has an F1 of {worst['source_format_f1']:.3f} and {second['source_format_f1']:.3f}.")
+    rows = [{**r, "name": r["name"].replace("_", " and ")} for r in rows]
+    total = rows[0]
+    worst = next(r for r in rows[1:] if not r["file_names"])
+    first, second = [r for r in rows if r["file_names"]]
+    alt = (f"parse_title has an F1 of {total['f1']:.2f} on titles, lowest on {worst['name']} names "
+           f"({worst['f1']:.2f}); on file names it has {first['f1']:.2f} ({first['name']}) and "
+           f"{second['f1']:.2f} ({second['name']})")
+    files = (f"The {first['name']} and {second['name']} names are file names, so the score of all titles leaves\n"
+             f"them out. The title is right in {first['title_right']} of {first['names']} {first['name']} names and "
+             f"{second['title_right']} of {second['names']} {second['name']} names. In the\n"
+             f"same names, the source format has an F1 of {first['source_format_f1']:.3f} and "
+             f"{second['source_format_f1']:.3f}.")
     return f"![{alt}](img/title-score-by-kind.png)\n\n" + _table(
         ["Kind of name", "Names", "F1", "All fields right"],
-        [[r["name"].replace("_", " and "), r["names"], _number(r["f1"]), _number(r["exact"])] for r in rows]
-    ) + f"\n{titles}\n"
+        [[r["name"] + (" (file names)" if r["file_names"] else ""), r["names"], _number(r["f1"]),
+          _number(r["exact"])] for r in rows]
+    ) + f"\n{files}\n"
 
 
 def _bars(fig, theme, rows, series, label):
@@ -93,7 +106,7 @@ def draw_match(fig, theme, rows):
 
 def draw_titles(fig, theme, rows):
     _bars(fig, theme, rows, [("f1", "F1 of the fields"), ("exact", "Names with all fields right")],
-          lambda r: f"{r['name'].replace('_', ' and ')} ({r['names']})")
+          lambda r: f"{r['name'].replace('_', ' and ')} ({r['names']}{', file names' if r['file_names'] else ''})")
 
 
 FIGURES = {"match": ("match-by-medium", match_data, match_block, draw_match),
