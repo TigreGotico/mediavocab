@@ -455,7 +455,7 @@ whether aired, streamed or pressed (A4). One airing is a `Release` of the progra
 `AvailabilityWindow(start, end)`, the slot `[start, end)`. `Release.relations`, or a `Credit` to the station Work or
 Entity, links the airing to the channel. A repeat or a live airing is `StreamMode.LIVE` (A3) and a later window.
 
-"On now" is not a method: select the Release whose window holds the clock of the consumer. A new schedule replaces the
+"On now" is not a method: select the Release whose window holds the clock of the consumer. A refreshed schedule replaces the
 affected Releases, which validate at construction.
 
 ### 5.6 Device as Work
