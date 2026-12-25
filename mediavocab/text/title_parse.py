@@ -195,6 +195,23 @@ def _episode_re(lang: Optional[str]) -> re.Pattern:
         re.IGNORECASE)
 
 
+@lru_cache(maxsize=None)
+def _promo_re() -> re.Pattern:
+    """A promo mark at the end of a text, so that a "#" after it numbers the promo."""
+    return re.compile(rf"(?<!\w)(?:{_words('marker_promo')})\s*$", re.IGNORECASE)
+
+
+@lru_cache(maxsize=None)
+def _trailer_mark(lang: Optional[str]) -> re.Pattern:
+    """An upload mark of a trailer, with the number of the trailer.
+
+    A number without "#" is that of the trailer only up to 5: "9" and "21" are names.
+    """
+    return re.compile(
+        rf"{_mark('marker_trailer', lang).pattern}(?:\s*#\d+|\s+[1-5](?=\s*(?:$|[|(\[]|[-–—:](?!\S))))?",
+        re.IGNORECASE)
+
+
 @dataclass
 class _Mark:
     start: int
@@ -232,7 +249,7 @@ def _find_marks(text: str, lang: Optional[str]) -> List[_Mark]:
     for voc_name, *_ in _CUT_LOCALE:
         if rx := _re(voc_name, lang):
             marks += [_Mark(*m.span(), ends="") for m in rx.finditer(text)]
-    marks += [_Mark(*m.span(), always=True) for m in _mark("marker_trailer", lang).finditer(text)]
+    marks += [_Mark(*m.span(), always=True) for m in _trailer_mark(lang).finditer(text)]
     for voc_name, hint in _LANG_LOCALE:
         marks += [_Mark(*m.span(), hint=hint) for m in _mark(voc_name).finditer(text)]
     for rx in (_mark("marker_tail", lang), _RESOLUTION_RE, _CODEC_RE):
@@ -340,6 +357,8 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
                 text = text[:m.start()] + " " + text[m.end():]
                 break
 
+    unyeared = text
+
     # --- Source format FIRST so "[DVD]" isn't mis-detected as a language code ---
     source_format: Optional[str] = None
     for voc_name, fmt_label in _FORMAT_LOCALE if _any_format(lang).search(text) else ():
@@ -363,7 +382,8 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         season, episode = g
         text = text[:m.start()] + _EPISODE_END + text[m.end():]
     marks = _find_marks(text, lang)
-    if episode is None and (m := _episode_re(lang).search(text)):
+    if episode is None and (m := _episode_re(lang).search(text)) and not (
+            "#" in m.group(0) and _promo_re().search(text[:m.start()])):
         episode = int(m.group(1))
         if _counts(text, m, marks, lang):
             text = text[:m.start()] + _EPISODE_END + text[m.end():]
@@ -428,7 +448,10 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         return ""
 
     text = _AKA_PARENS_RE.sub(_collect_aka, text)
-    text = _PIPE_SPLIT_RE.sub("", text)
+    # The first piece between pipes that holds more than marks.
+    if "|" in text:
+        segments = text.split("|")
+        text = next((p for p in segments if _clean(p.replace(_END, " "))), segments[0]).rstrip()
 
     # --- Cut / edition ---
     _BRACKET_CONTENT_RE = re.compile(r"\[([^\[\]]{2,40})\]")
@@ -484,7 +507,7 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
     aka.extend(second)
 
     if not title:
-        title = _PIPE_SPLIT_RE.sub("", raw.strip()).strip() or raw.strip()
+        title = _clean(_PIPE_SPLIT_RE.sub("", unyeared)) or raw.strip()
 
     return TitleParseResult(
         title=title,
