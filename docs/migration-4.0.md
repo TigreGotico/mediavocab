@@ -8,7 +8,7 @@ see: stability.md
 -->
 
 **Update media-archivist first.** Use media-archivist 0.32.5a1 or later. An
-older media-archivist with mediavocab 4.0 loses the IDs of records in an
+older media-archivist with mediavocab 4.0 can lose IDs or split records of an
 existing database. Then update mediavocab.
 
 ## What breaks
@@ -68,7 +68,9 @@ gives an old country name, and `Work` raises.
   negative `Work` runtime. The error names the field.
 - media-archivist 0.32.5a1 converts its database at the first run. The records
   keep their IDs. It keeps a copy of each old file beside the new one, with the
-  suffix `.before-permanent-ids.bak` or `.before-title-version-3.bak`.
+  suffix `.before-permanent-ids.bak` or `.before-title-version-3.bak`. A row
+  that a provider names a trailer, when the row does not, goes to quarantine
+  and stays listed in its record.
 - A program that stores hashes must compute them again from the source fields.
 
 ---
