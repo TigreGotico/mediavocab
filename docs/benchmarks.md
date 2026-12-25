@@ -19,48 +19,58 @@ MusicBrainz ID, says for each pair if the two records are one work. The figure s
 - **Precision**: of the pairs that it matches, the share that are one work.
 - **Recall**: of the pairs that are one work, the share that it matches.
 
-The pairs of this figure leave out those whose titles share no word of three letters or more,
-because no title comparison can match them. A pair in which one record lacks a year or a
-runtime is easy, and such pairs are part of the figure. The game pairs hold no different pairs,
-so they have no precision.
+The figure leaves out the pairs of one work whose titles share no word of three letters or
+more, because no title comparison can match them. Different pairs of that kind stay in, and
+they are easy. Some more pairs are written by hand. They have a score of their own and are not
+in this figure. A pair in which one record lacks a year or a runtime is easy, and such pairs
+are part of the figure. The game pairs hold no different pairs, so they have no precision.
+After each medium, the figure gives the number of pairs of one work and the number of different
+pairs, as in "(125 / 89)".
 
 <!-- figure: match -->
-![compare_signals has a precision of 0.96 or more in each medium that has different pairs; there, recall goes from 0.79 (anime) to 0.99 (episode)](img/match-by-medium.png)
+![compare_signals has its lowest precision on music (0.96); recall goes from 0.79 (anime) to 0.99 (episode) in the media that have different pairs](img/match-by-medium.png)
 
 | Medium | Same pairs | Different pairs | Precision | Recall |
 | :--- | ---: | ---: | ---: | ---: |
-| anime | 125 | 89 | 1.00 | 0.79 |
-| book | 159 | 217 | 1.00 | 0.87 |
-| music | 148 | 171 | 0.96 | 0.89 |
-| series | 142 | 178 | 0.98 | 0.89 |
-| film | 380 | 363 | 1.00 | 0.92 |
-| episode | 82 | 124 | 1.00 | 0.99 |
-| game | 21 | 0 | none | 1.00 |
+| anime | 125 | 89 | 1.000 | 0.792 |
+| book | 159 | 217 | 1.000 | 0.868 |
+| music | 148 | 171 | 0.956 | 0.885 |
+| series | 142 | 178 | 0.985 | 0.894 |
+| film | 380 | 363 | 0.997 | 0.916 |
+| episode | 82 | 124 | 1.000 | 0.988 |
+| game | 21 | 0 | none | 1.000 |
 <!-- /figure -->
 
-The number of pairs of each kind is a choice of the set, so these figures are not the error
-rate of a catalogue. The [match set](https://github.com/TigreGotico/mediavocab/blob/dev/benchmarks/match/README.md)
-gives the false matches of each kind of pair, and the figures without the easy pairs.
+The two film sources both take facts from Wikipedia, so the film recall is higher than on
+unrelated catalogues. The number of pairs of each kind is a choice of the set, so these figures
+are not the error rate of a catalogue. The [match
+set](https://github.com/TigreGotico/mediavocab/blob/dev/benchmarks/match/README.md) gives the
+false matches of each kind of pair, and the figures without the easy pairs.
 
 ## Reading names
 
 The title set holds names of media as they occur, with the values that a reader finds in the
-text. The figure shows `parse_title` for each kind of name. **F1** is the balance of precision
+text. The names come from Wikipedia, MusicBrainz, the Internet Archive and the test data of
+guessit and anitopy. One reader made the labels, and a second reader checked a sample. The
+figure shows `parse_title` for each kind of name. **F1** is the balance of precision
 and recall over all fields. **All fields right** is the share of names with no wrong and no
 missed field.
 
 <!-- figure: titles -->
-![parse_title has an F1 of 0.89 or more on 5 kinds of name, and 0.25 on anime names and 0.53 on scene names](img/title-score-by-kind.png)
+![parse_title has its lowest F1 on anime names (0.25) and scene names (0.53); the next is plain names (0.89)](img/title-score-by-kind.png)
 
 | Kind of name | Names | F1 | All fields right |
 | :--- | ---: | ---: | ---: |
-| anime | 71 | 0.25 | 0.01 |
-| scene | 69 | 0.53 | 0.00 |
-| plain | 137 | 0.89 | 0.86 |
-| video | 71 | 0.97 | 0.96 |
-| japanese | 79 | 0.97 | 0.97 |
-| podcast and radio | 74 | 0.98 | 0.96 |
-| portuguese | 100 | 0.98 | 0.96 |
+| anime | 71 | 0.255 | 0.014 |
+| scene | 69 | 0.528 | 0.000 |
+| plain | 137 | 0.886 | 0.861 |
+| video | 71 | 0.968 | 0.958 |
+| japanese | 79 | 0.974 | 0.975 |
+| podcast and radio | 74 | 0.975 | 0.960 |
+| portuguese | 100 | 0.978 | 0.960 |
+
+The title is right in 2 of 71 anime names and 1 of 69 scene names. In the same names, the source
+format has an F1 of 0.920 and 0.897.
 <!-- /figure -->
 
 The [title set](https://github.com/TigreGotico/mediavocab/blob/dev/benchmarks/titles/README.md)
