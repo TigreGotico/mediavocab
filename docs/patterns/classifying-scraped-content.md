@@ -29,6 +29,10 @@ r = classify_video("Inception (2010) Official Trailer", is_official_artist=False
 
 `media_type` is `None` because the title does not say what the trailer is for.
 
+`media_type` is also `None` when the input holds no evidence, for example a bare
+film name with no length. Do not read `None` as a type. Leave the medium of a
+query unset.
+
 For finer signal extraction, parse the title and build a `Signals` bag.
 
 ## Step 1: Parse the title
