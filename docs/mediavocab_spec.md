@@ -2284,7 +2284,8 @@ the same. No other title removes this conflict.
 agrees when a main title of one side agrees with any title of the other, by the
 same rules. Two other titles are never compared with each other. An other title
 with no letter or digit, or of one Latin letter, does not count, and `score`
-leaves it out also. When the two main titles are two numbers of one title, no
+leaves it out also: a main title "V" does not agree with an other title "V".
+When the two main titles are two numbers of one title, no
 other title joins them, and `match_quality` gives 0. Otherwise the title part of
 `match_quality` takes an equal title, else the best ratio over `title` and the
 first five of `aka` on each side, so the order of `aka` counts.

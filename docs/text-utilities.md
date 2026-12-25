@@ -101,7 +101,8 @@ subtitle rule.
 main title with each title of the other side. Two other titles are never compared
 with each other, because a source often puts the name of a series or a franchise
 there. An other title with no letter or digit, or of one Latin letter, does not
-count; `score` leaves it out also. `match_quality` takes an equal title, else the
+count; `score` leaves it out also. So a main title "V" does not agree with an
+other title "V". `match_quality` takes an equal title, else the
 best ratio over the main title and the first five others of each side, so the
 order of `aka` counts. `compare` reads the main title only. `match_keys(record)` gives the candidate
 keys of a `Work` or `Signals`: the medium and each known title without a leading

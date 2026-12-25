@@ -112,8 +112,8 @@ class Signals(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: Optional[str] = None
-    # Other titles of the same work. A title agrees when any known title does;
-    # no hash reads them.
+    # Other titles of the same work. A title agrees when a main title agrees with
+    # one of them; no hash reads them.
     # A dump without other titles stays readable for models with no such field.
     aka: List[str] = Field(default_factory=list, exclude_if=lambda titles: not titles)
     artist: Optional[str] = None       # for music/podcast: artist; for video: director
@@ -241,17 +241,19 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     """
     conflicts: List[SignalConflict] = []
     given = ours.title, theirs.title
-    ours, theirs = _as_compared(ours, theirs)
     shared = shared_medium(ours.medium, theirs.medium)
+    # From the given titles: a compared title can lose the bracket with the mark.
+    marked = other_version(ours, theirs, shared)
+    ours, theirs = _as_compared(ours, theirs)
     values, others = ours.__dict__, theirs.__dict__
     for field, rule in _COMPARED:
         a, b = values[field], others[field]
         # No rule reports two equal values.
-        if a is None or b is None or a == b:
+        if a is None or b is None or a == b and not (marked and field == "title"):
             continue
         medium = (shared,) if field in ("title", "year", "runtime") else ()
         # Before the title rule: normalize drops the brackets that hold a mark.
-        version = field == "title" and other_version(ours, theirs, shared)
+        version = marked and field == "title"
         unsure = (field == "artist" and bool(a and b) and in_other_scripts(a, b)
                   and not vouches_for_name(ours, theirs, shared))
         if version or unsure or disagree(rule, a, b, *medium):
@@ -339,9 +341,10 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     compare against.
     """
     score = 1.0
+    marked = other_version(local, candidate, shared_medium(local.medium, candidate.medium))
     local, candidate = _as_compared(local, candidate)
     if local.title and candidate.title:
-        if other_version(local, candidate, shared_medium(local.medium, candidate.medium)):
+        if marked:
             score = 0.0
         elif local.aka or candidate.aka:
             score *= best_title_score([local.title, *local.aka], [candidate.title, *candidate.aka])

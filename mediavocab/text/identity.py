@@ -299,7 +299,10 @@ def _heads(title: str) -> set:
     return heads
 
 
-_TAIL = re.compile(r"\s*(?:[(\[]([^()\[\]]*)[)\]]|\s[-\u2013\u2014]\s([^()\[\]]*?))\s*$")
+# The expressions for the end of a title start at the start of a run of spaces
+# only. A try from each place in a run takes a time that grows as the cube of
+# the length of the run.
+_TAIL = re.compile(r"(?<!\s)\s*(?:[(\[]([^()\[\]]*)[)\]]|\s[-\u2013\u2014]\s([^()\[\]]*?))\s*$")
 
 
 def _alternation(name: str) -> str:
@@ -348,8 +351,9 @@ def other_version(a: Any, b: Any, medium: Optional[MediaType]) -> bool:
 
 # "(1)", ", Part II" or "(Part Two)" at the end of an episode title.
 _PART_AT_END = re.compile(
-    r"(?:\s*[(\[]\s*([1-9])\s*[)\]]"
-    r"|[\s,:\u2013\u2014-]*[(\[]?\s*\b(?:part|pt|parte|partie|teil)\b\.?\s*([^\W_]+)\s*[)\]]?)\s*$",
+    r"(?:(?<!\s)\s*[(\[]\s*([1-9])\s*[)\]]"
+    r"|(?<![\s,:\u2013\u2014-])[\s,:\u2013\u2014-]*(?:[(\[]\s*)?\b(?:part|pt|parte|partie|teil)\b\.?\s*([^\W_]+)"
+    r"(?:\s*[)\]])?)\s*$",
     re.IGNORECASE)
 
 
@@ -390,7 +394,7 @@ def _part(title: str) -> Optional[Tuple[str, int]]:
 _ENGLISH_NUMBERS = {word: str(number) for number, word in enumerate(
     "one two three four five six seven eight nine ten eleven twelve thirteen".split(), 1)}
 _DIGIT = re.compile(r"[0-9]")
-_A_NOVEL = re.compile(r"\s*[:,]\s*a novel\s*$", re.IGNORECASE)
+_A_NOVEL = re.compile(r"(?<!\s)\s*[:,]\s*a novel\s*$", re.IGNORECASE)
 
 
 @lru_cache(maxsize=None)
