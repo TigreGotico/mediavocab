@@ -38,7 +38,9 @@ print(stored == later, row["keys"])             # True ['movie:blade runner']
 1. Find the rows that share a key with the new record.
 2. Drop each row that is another work: `compare_signals` gives a conflict, an external ID differs, or
    `compare` gives a conflict on `series_title`. `Signals` have no series name, so without the last
-   test the pilots of two series look like one work.
+   test the pilots of two series look like one work. Two names of one series that `compare` does not
+   match, such as "Star Trek: TNG" and "Star Trek: The Next Generation", also give two rows, even when
+   both records have the same `imdb` ID. Write each series name in one form before you store the record.
 3. No row is left: add the record with a new ID.
 4. One row is left: `merge` the two, keep the ID, and write the keys and the hash again.
 5. More than one row is left, or `merge` raises: do not choose without more data.
