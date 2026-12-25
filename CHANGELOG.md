@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.8.1a1](https://github.com/TigreGotico/mediavocab/tree/3.8.1a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.8.0a1...3.8.1a1)
+
+**Merged pull requests:**
+
+- fix: keep a live or remix mark in the title that parse\_title returns [\#115](https://github.com/TigreGotico/mediavocab/pull/115) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.8.0a1](https://github.com/TigreGotico/mediavocab/tree/3.8.0a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.7.1a1...3.8.0a1)
