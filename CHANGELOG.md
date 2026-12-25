@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.11a4](https://github.com/TigreGotico/mediavocab/tree/4.0.11a4) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.11a3...4.0.11a4)
+
+**Merged pull requests:**
+
+- test: add pairs that turn on an other title to the match set [\#163](https://github.com/TigreGotico/mediavocab/pull/163) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.11a3](https://github.com/TigreGotico/mediavocab/tree/4.0.11a3) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.11a2...4.0.11a3)
@@ -8,7 +16,6 @@
 
 - docs: two names of a series give two rows, and narrow two index links [\#174](https://github.com/TigreGotico/mediavocab/pull/174) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - test: score the file names of the title set apart from the titles [\#171](https://github.com/TigreGotico/mediavocab/pull/171) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- test: add pairs that turn on an other title to the match set [\#163](https://github.com/TigreGotico/mediavocab/pull/163) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [4.0.11a2](https://github.com/TigreGotico/mediavocab/tree/4.0.11a2) (2026-12-25)
 
