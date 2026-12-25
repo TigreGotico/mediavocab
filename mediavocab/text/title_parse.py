@@ -18,11 +18,12 @@ from dataclasses import dataclass, field
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import mediavocab.locale
 from mediavocab.locale import voc_regex, voc_set
 from mediavocab.taxonomy import VariantKind, ReleasePackaging
+from mediavocab.text.identity import is_version_mark, version_word
 
 
 # ---------------------------------------------------------------------------
@@ -63,6 +64,11 @@ _CLEANUP_RE = re.compile(r"(?:[\s,;:\[\(\{【]|(?<=\s)[-–—])+$")
 _LEADING_RE = re.compile(r"^[\s,;:\]\)\}】\-–—]+")
 _OTHER_SCRIPT_RE = re.compile(r"[\u0600-\u06ff\u3040-\u30ff\u3400-\u9fff]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
+# The last " - " tail of a name, which brackets may follow.
+_LAST_TAIL_RE = re.compile(
+    r"(?<=\s[-–—]\s)[^-–—()\[\]{}【】|]+(?=(?:(?:\([^()]*\)|\[[^\[\]]*\]|【[^【】]*】)\s*)*$)")
+_ANY_YEAR_RE = re.compile(r"(?<!\d)(?:18|19|20)\d\d(?!\d)")
+_COMMA_YEAR_RE = re.compile(r",[^()]*?\b((?:18|19|20)\d\d)\b")
 # A remix is another recording, so "[HD Remix]" is not a mark.
 _REMIX_RE = re.compile(r"\bremix(?:es)?\b", re.IGNORECASE)
 
@@ -329,6 +335,39 @@ def _split_scripts(name: str) -> List[str]:
     return [" ".join(part) for part in parts]
 
 
+def _reads_in(tail: str, lang: Optional[str]) -> bool:
+    """True when the parser reads something in ``tail`` besides a version mark."""
+    return bool(
+        _ANY_YEAR_RE.search(tail) or _SEASON_EPISODE_RE.search(tail)
+        or _season_re(lang).search(tail) or _episode_re(lang).search(tail)
+        or _mark("marker_video", lang).search(tail) or _any_format(lang).search(tail)
+        # A cut counts wherever it stands.
+        or any(mark.counts or not mark.ends for mark in _find_marks(tail, lang)))
+
+
+def _set_apart(text: str, lang: Optional[str]) -> Tuple[str, List[Tuple[str, str]]]:
+    """``text`` with each live or remix mark behind a placeholder, so that no step
+    cuts it, and each placeholder with what it stands for."""
+    marks: List[Tuple[str, str]] = []
+
+    def hold(content: str) -> str:
+        if not is_version_mark(content.strip("()[]【】 ")):
+            return content
+        # Braces separate as a bracket does, and no step reads a private-use character.
+        marks.append(("{%s}" % chr(0xE000 + len(marks)), content))
+        return marks[-1][0]
+
+    def hold_tail(found: re.Match) -> str:
+        tail = found.group(0)
+        if _reads_in(tail, lang):
+            return tail
+        mark = tail.rstrip()
+        return hold(mark) + tail[len(mark):]
+
+    text = _BRACKET_RE.sub(lambda m: hold(m.group(0)), text)
+    return _LAST_TAIL_RE.sub(hold_tail, text), marks
+
+
 def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
     """Extract structured signals from a raw title string.
 
@@ -336,6 +375,9 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
     ``lang`` (default: active language from ``mediavocab.locale``).
     """
     text = raw.strip()
+    versions: List[Tuple[str, str]] = []
+    if version_word().search(text):
+        text, versions = _set_apart(text, lang)
 
     # --- Year ---
     year: Optional[int] = None
@@ -356,6 +398,9 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
                 year = y
                 text = text[:m.start()] + " " + text[m.end():]
                 break
+    # "(Live at Paris, 1972)" still names its year.
+    if year is None and (m := next(filter(None, (_COMMA_YEAR_RE.search(v) for _, v in versions)), None)):
+        year = int(m.group(1))
 
     unyeared = text
 
@@ -453,6 +498,8 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         segments = text.split("|")
         text = next((p for p in segments if _clean(p.replace(_END, " "))), segments[0]).rstrip()
 
+    piece = text
+
     # --- Cut / edition ---
     _BRACKET_CONTENT_RE = re.compile(r"\[([^\[\]]{2,40})\]")
 
@@ -508,6 +555,14 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
 
     if not title:
         title = _clean(_PIPE_SPLIT_RE.sub("", unyeared)) or raw.strip()
+
+    for held, mark in versions:
+        # A mark that left with an upload mark goes back; one of an episode title or of
+        # another piece between pipes does not.
+        if held not in title and held in piece.partition(_EPISODE_END)[0]:
+            title += f" {mark}" if mark[0] in "([【" else f" - {mark}"
+        title = title.replace(held, mark)
+        aka = [name.replace(held, mark) for name in aka]
 
     return TitleParseResult(
         title=title,

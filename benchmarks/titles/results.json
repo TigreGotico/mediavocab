@@ -1,25 +1,25 @@
 {
- "mediavocab": "3.0.2a3",
+ "mediavocab": "3.7.0a1",
  "headline": {
-  "rows": 568,
-  "exact": 0.7236,
-  "labelled": 1015,
-  "right": 717,
+  "rows": 588,
+  "exact": 0.733,
+  "labelled": 1035,
+  "right": 737,
   "wrong": 184,
   "missed": 141,
-  "precision": 0.7958,
-  "recall": 0.7064,
-  "f1": 0.7484
+  "precision": 0.8002,
+  "recall": 0.7121,
+  "f1": 0.7536
  },
  "by_field": {
   "title": {
-   "labelled": 568,
-   "right": 415,
+   "labelled": 588,
+   "right": 435,
    "wrong": 153,
    "missed": 0,
-   "precision": 0.7306,
-   "recall": 0.7306,
-   "f1": 0.7306
+   "precision": 0.7398,
+   "recall": 0.7398,
+   "f1": 0.7398
   },
   "year": {
    "labelled": 94,
@@ -311,24 +311,24 @@
    }
   },
   "plain": {
-   "rows": 104,
-   "exact": 0.9423,
-   "labelled": 105,
-   "right": 99,
+   "rows": 124,
+   "exact": 0.9516,
+   "labelled": 125,
+   "right": 119,
    "wrong": 12,
    "missed": 0,
-   "precision": 0.8919,
-   "recall": 0.9429,
-   "f1": 0.9167,
+   "precision": 0.9084,
+   "recall": 0.952,
+   "f1": 0.9297,
    "by_field": {
     "title": {
-     "labelled": 104,
-     "right": 98,
+     "labelled": 124,
+     "right": 118,
      "wrong": 6,
      "missed": 0,
-     "precision": 0.9423,
-     "recall": 0.9423,
-     "f1": 0.9423
+     "precision": 0.9516,
+     "recall": 0.9516,
+     "f1": 0.9516
     },
     "year": {
      "labelled": 0,
