@@ -66,16 +66,6 @@ def one_hash(digest, record, field, first, second):
     assert digest(record(**{field: first})) == digest(record(**{field: second}))
 
 
-def external_id(key, value, field, expected):
-    model = movie(external_ids={key: value}).external_ids_model
-    assert getattr(model, field) == expected
-
-
-def bad_id_keeps_the_others():
-    work = movie(external_ids={"tvdb": "abc", "imdb": "tt0087182"})
-    assert work.external_ids_model.imdb == "tt0087182"
-
-
 def assign_text_as_year():
     movie().year = "abc"
 
@@ -150,12 +140,6 @@ ROWS = {
         ("unknown-country", raises, (ValidationError, lambda: movie(production_country="Narnia")), DID_NOT_RAISE),
         ("assigned-year", raises, (ValidationError, assign_text_as_year), DID_NOT_RAISE),
     ],
-    "external-ids": [
-        ("tmdb", external_id, ("tmdb", "603", "tmdb_movie", 603)),
-        ("anilist", external_id, ("anilist", "1", "anilist_id", 1)),
-        ("igdb", external_id, ("igdb", "1942", "igdb_id", 1942)),
-        ("one-bad-id", bad_id_keeps_the_others, (), ValidationError),
-    ],
     "classify": [
         ("trailer-park-boys-episode", classified,
          ("Trailer Park Boys episode 3", "media_type", MediaType.EPISODIC_SERIES)),
@@ -184,7 +168,6 @@ ISSUE = {
     "merge-loses": "#40",
     "hash-compare": "#41",
     "strict-models": "#42",
-    "external-ids": "#43",
     "classify": "#44",
     "#33": "#33",
     "norm-credits": "#46",

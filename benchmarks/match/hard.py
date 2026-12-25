@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 import build as kit
+import common
 import pyarrow.parquet as pq
 import requests
 from fetch import Fetcher
@@ -109,7 +110,7 @@ def volume_spelling(f, pairs, data, cache):
  ?i wdt:P179 ?series ; wdt:P648 ?v ; rdfs:label ?l . FILTER(STRENDS(?v, "W") && lang(?l) = "en")
  FILTER(REGEX(?l, "\\b(vol\\.?|volume|book|part|tome|band) *([0-9]+|[ivx]+|one|two|three|four|five)\\b", "i")) }""")
     labels = {r["v"]: volume(r["l"]) for r in rows}
-    wanted = sorted(olid for olid, found in labels.items() if found)
+    wanted = sorted(olid for olid, found in labels.items() if found and olid not in kit.NOT_ONE_BOOK)
     local = {}
     columns = ["olid", "title", "authors", "first_publish_year"]
     for part in sorted(data.glob("openlibrary-books-*.parquet")):
@@ -250,6 +251,7 @@ PARTS = {
     "two_parts": two_parts,
     "films": lambda f, pairs, data, cache: films(f, pairs),
     "music": lambda f, pairs, data, cache: music(f, pairs),
+    **common.PARTS,
 }
 
 
@@ -268,7 +270,7 @@ def collect(cache: Path, data: Path, held) -> list:
             key = kit.works(row["a"], row["b"])
             if key not in held:
                 rows.setdefault(key, row)
-    # A version of a film is not of the class film: its query already asked for it.
+    # A version of a film has its own classes, so no class check fits it.
     cuts = [r for r in rows.values() if r["kind"] == "cut"]
     return kit.fitting(f, [r for r in rows.values() if r["kind"] != "cut"]) + cuts
 

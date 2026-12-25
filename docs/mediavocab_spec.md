@@ -1478,6 +1478,9 @@ class Work(BaseModel):
         return self
 ```
 
+`country` is an input of the constructor, which puts it in the slot of the
+media type, and a read-only property of the slot that is set.
+
 **Country slots.** Per MediaType:
 
 | MediaType                                                      | Slot                  |
