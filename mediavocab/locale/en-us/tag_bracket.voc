@@ -1,0 +1,61 @@
+# Bracket text that is a tag and not a part of the name. It leaves the title
+# and stays in `aka`.
+music video
+lyric video
+lyrics video
+lyrics
+audio
+visualizer
+official visualizer
+official clip
+movie clip
+full movie
+trailer
+teaser
+official trailer
+audiobook
+audio book
+full audiobook
+unabridged
+abridged
+podcast
+old time radio
+manga
+novel
+light novel
+novella
+miniseries
+reissue
+limited edition
+french edition
+german edition
+japanese edition
+spanish edition
+portuguese edition
+chinese edition
+official
+visualiser
+official visualiser
+# Italian: the package has no it-it locale.
+video ufficiale
+audio ufficiale
+full album
+full episode
+full concert
+documentary
+short film
+karaoke
+with lyrics
+video
+videoclip
+videoclipe
+clip
+letra
+paroles
+testo
+áudio
+official lyrics
+official performance video
+movie trailer
+full documentary
+karaoke version

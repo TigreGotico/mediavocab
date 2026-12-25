@@ -64,9 +64,16 @@ _CLEANUP_RE = re.compile(r"(?:[\s,;:\[\(\{【]|(?<=\s)[-–—])+$")
 _LEADING_RE = re.compile(r"^[\s,;:\]\)\}】\-–—]+")
 _OTHER_SCRIPT_RE = re.compile(r"[\u0600-\u06ff\u3040-\u30ff\u3400-\u9fff]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
+_NON_LATIN_LETTER_RE = re.compile(r"[^\W\d_A-Za-z\u00aa\u00ba\u00c0-\u024f\u1e00-\u1eff]")
+# What follows a bracket that starts a name: "(500) Days of Summer".
+_WORD_AFTER_RE = re.compile(r"\s+[^\W\d_]")
 # The last " - " tail of a name, which brackets may follow.
 _LAST_TAIL_RE = re.compile(
     r"(?<=\s[-–—]\s)[^-–—()\[\]{}【】|]+(?=(?:(?:\([^()]*\)|\[[^\[\]]*\]|【[^【】]*】)\s*)*$)")
+# The year of "(2015 Reissue)" or "(Reissue 2015)".
+_TAG_YEAR_RE = re.compile(r"^(?:19|20)\d\d\s+|\s+(?:19|20)\d\d$")
+# What may follow the name of a language: "(Spanish Sub)".
+_LANGUAGE_TAIL_RE = re.compile(r"\s+(?:dub|dubbed|sub|subbed|subtitles|subtitled|version)$", re.IGNORECASE)
 _ANY_YEAR_RE = re.compile(r"(?<!\d)(?:18|19|20)\d\d(?!\d)")
 _COMMA_YEAR_RE = re.compile(r",[^()]*?\b((?:18|19|20)\d\d)\b")
 # A remix is another recording, so "[HD Remix]" is not a mark.
@@ -184,6 +191,13 @@ def _mark(voc_name: str, lang: Optional[str] = None) -> re.Pattern:
 
 
 @lru_cache(maxsize=None)
+def _tag() -> re.Pattern:
+    """A tag of an upload or of a release, for the whole text of a bracket."""
+    lists = ("tag_bracket", "trailer_keywords", "marker_promo", "music_video_keywords")
+    return re.compile("|".join(_mark(name).pattern for name in lists), re.IGNORECASE)
+
+
+@lru_cache(maxsize=None)
 def _season_re(lang: Optional[str]) -> re.Pattern:
     word = rf"(?:{_words('season_keywords', lang)})"
     return re.compile(
@@ -264,6 +278,8 @@ def _find_marks(text: str, lang: Optional[str]) -> List[_Mark]:
     marks += [_Mark(*m.span()) for m in re.finditer(count, text, re.IGNORECASE)]
     for m in _LANG_BRACKET_RE.finditer(text):
         code = m.group(0).strip("[]() ")
+        if code.lower() == "rec":  # no language: "[REC]" is a name
+            continue
         known = not _mark("marker_bracket", lang).fullmatch(code)
         marks.append(_Mark(*m.span(), hint=code.lower() if known else None, always=m.group(2) is None))
 
@@ -472,12 +488,13 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
 
     def _collect_aka(mo):
         content = mo.group(1).strip()
+        leads = not mo.string[:mo.start()].strip() and _WORD_AFTER_RE.match(mo.string, mo.end())
         if _EPISODE_END in mo.string[:mo.start()]:
             return ""
         if re.fullmatch(r"\d{4}", content):
             return mo.group(0)
         if re.fullmatch(r"[\d\s\-–—]+", content):
-            return ""
+            return mo.group(0) if leads else ""
         if _END in content or _EPISODE_END in content:
             return _END
         if len(content) < 4:
@@ -490,6 +507,16 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         if (rx := _re("title_bracket", lang)) and rx.match(content):
             return mo.group(0)
         aka.extend(_split_scripts(content))
+        # Words that no list knows are a part of the name too, unless they stand
+        # in another script or in a line that carries tags of a release.
+        rest = mo.string[:mo.start()] + mo.string[mo.end():]
+        tagged = year is not None or source_format or language_hint
+        words = _TAG_YEAR_RE.sub("", content)
+        tag = (_tag().fullmatch(words) and not _mark("tag_except").fullmatch(words)
+               or _mark("tag_language").fullmatch(_LANGUAGE_TAIL_RE.sub("", content)))
+        if (not tag and (leads or not tagged)
+                and bool(_NON_LATIN_LETTER_RE.search(content)) == bool(_NON_LATIN_LETTER_RE.search(rest))):
+            return mo.group(0)
         return ""
 
     text = _AKA_PARENS_RE.sub(_collect_aka, text)

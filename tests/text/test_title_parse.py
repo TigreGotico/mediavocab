@@ -1,10 +1,13 @@
 """Tests for `mediavocab.text.title_parse` — raw-title field extraction."""
 from dataclasses import fields
+from pathlib import Path
 
 import pytest
 
+import mediavocab.locale
 from mediavocab import ReleasePackaging, VariantKind
 from mediavocab import MediaType, Signals, compare_signals
+from mediavocab.locale import voc_set
 from mediavocab.text import TitleParseResult, parse_title
 
 
@@ -472,6 +475,60 @@ def test_a_year_that_ends_a_tail_is_still_the_year():
     assert (r.title, r.year) == ("Artist - Live at X", 1979)
 
 
+@pytest.mark.parametrize("raw, aka", [
+    ("Sweet Dreams (Are Made of This)", ["Are Made of This"]),
+    ("You Make Me Feel (Mighty Real)", ["Mighty Real"]),
+    ("Another Brick in the Wall (Part 2)", ["Part 2"]),
+    ("City of God (Cidade de Deus)", ["Cidade de Deus"]),
+    ("(I Can't Get No) Satisfaction", ["I Can't Get No"]),
+    ("(500) Days of Summer", []),
+    ("[REC] 2", []),
+    ("[REC]", []),
+])
+def test_a_bracket_that_no_list_knows_stays_in_the_name(raw, aka):
+    r = parse_title(raw)
+    assert (r.title, r.aka, r.language_hint) == (raw, aka, None)
+
+
+@pytest.mark.parametrize("tag", [
+    "Music Video", "Lyric Video", "Lyrics", "Audio", "Trailer", "Teaser", "Audiobook",
+    "Unabridged", "Abridged", "Podcast", "Old Time Radio", "Reissue", "Limited Edition",
+    "miniseries", "English", "Japanese", "German Edition", "2015 Reissue", "Reissue 2015",
+    "Video Oficial", "Vídeo Oficial", "Videoclip Oficial", "Clipe Oficial", "Videoclipe Oficial",
+    "Áudio Oficial", "Audio Oficial", "Clip Officiel", "Vidéo Officielle", "Video Officielle",
+    "Audio Officiel", "Offizielles Video", "Offizielles Musikvideo", "Video Ufficiale",
+    "Audio Ufficiale", "Official", "Visualizer", "Visualiser", "Official Visualizer",
+    "Full Album", "Full Episode", "Full Concert", "Documentary", "Short Film", "Karaoke",
+    "With Lyrics", "Spanish", "Hindi", "Catalan", "Spanish Sub", "Korean Subbed",
+    "Portuguese Version",
+])
+def test_a_tag_in_a_bracket_leaves_the_title_and_stays_in_aka(tag):
+    r = parse_title(f"Some Name ({tag})")
+    assert (r.title, r.aka) == ("Some Name", [tag])
+
+
+@pytest.mark.parametrize("raw, lang", [("[ITA] Some Name", "ita"), ("[ENG] 1917 (2019)", "eng")])
+def test_a_language_code_at_the_start_is_a_tag(raw, lang):
+    r = parse_title(raw)
+    assert (r.title, r.language_hint) == (raw.split("] ")[1].split(" (")[0], lang)
+
+
+@pytest.mark.parametrize("raw, title, aka", [
+    ("Pulse (Kairo) [2001]", "Pulse", "Kairo"),
+    ("Snowdrop (Floco de neve) Dublado 720p", "Snowdrop", "Floco de neve"),
+    ("Dynamite (다이너마이트)", "Dynamite", "다이너마이트"),
+])
+def test_another_name_is_still_an_aka(raw, title, aka):
+    r = parse_title(raw)
+    assert r.title == title
+    assert r.aka == [aka]
+
+
+def test_a_name_keeps_its_leading_bracket_with_a_year():
+    r = parse_title("(Don't Fear) The Reaper (1976)")
+    assert (r.title, r.year, r.aka) == ("(Don't Fear) The Reaper", 1976, ["Don't Fear"])
+
+
 
 @pytest.mark.parametrize("raw, title, year", [
     ("Queen - Live at Wembley 1986 HD", "Queen - Live at Wembley", 1986),
@@ -515,7 +572,7 @@ _AFTER_A_LIVE_TAIL = [
     (" HD", {}),
     (" Official Video", {}),
     (" (Official Video)", {}),
-    (" (Kairo)", {"aka": ["Kairo"]}),
+    (" (Kairo)", {"title": "X - Live at Y (Kairo)", "aka": ["Kairo"]}),
 ]
 
 
@@ -559,3 +616,32 @@ def test_a_date_after_live_and_a_comma_stays(raw):
 def test_a_tail_with_a_year_is_read_as_any_text(raw, title, year):
     r = parse_title(raw)
     assert (r.title, r.year) == (title, year)
+
+
+@pytest.mark.parametrize("tag", [
+    "Trailer Oficial", "Tráiler Oficial", "Bande-annonce", "Final Trailer", "Performance Video",
+    "Official Performance Video", "Movie Trailer", "video", "videoclip", "videoclipe", "clip",
+    "letra", "paroles", "testo", "áudio", "Official Lyrics", "Full Documentary",
+    "Karaoke Version", "Spanish Subtitles", "Spanish Subtitled",
+])
+def test_a_tag_of_the_lists_leaves_the_title(tag):
+    assert parse_title(f"Artista - Song ({tag})").title == "Artista - Song"
+
+
+@pytest.mark.parametrize("tag", ["Live Performance", "Acoustic Version", "Unplugged"])
+def test_the_name_of_another_recording_is_no_tag(tag):
+    assert parse_title(f"Artista - Song ({tag})").title == f"Artista - Song ({tag})"
+
+
+def _listed_tags():
+    locales = [path.name for path in Path(mediavocab.locale.__file__).parent.glob("*-*")]
+    lists = ("tag_bracket", "tag_language", "trailer_keywords", "marker_promo",
+             "music_video_keywords")
+    listed = set().union(*(voc_set(name, lang) for name in lists for lang in locales))
+    return sorted(listed - set().union(*(voc_set("tag_except", lang) for lang in locales)))
+
+
+@pytest.mark.parametrize("tag", _listed_tags())
+def test_each_entry_of_the_tag_lists_leaves_the_title(tag):
+    assert parse_title(f"Artista - Song ({tag})").title == "Artista - Song"
+

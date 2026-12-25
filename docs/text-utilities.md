@@ -301,6 +301,33 @@ read as any other text, so "Song - 2011 Remix" gives "Song - Remix" and the year
 month, a date or a year, so "(Live, Episode 5)" is read as any other bracket. A
 mark in another piece between pipes leaves with that piece.
 
+What a bracket does depends on its content. The first row that fits counts:
+
+| Content of the bracket | `title` | Also |
+| :--- | :--- | :--- |
+| a year, or, in a round bracket, a name with a country and a year | leaves | `year`; the name goes to `aka` |
+| a language mark, as in "(Spanish Dub)" | leaves | `language_hint` |
+| a format, as in "(DVD)" | leaves | `source_format` |
+| two or three letters in a square bracket, as in "[Foo]" or "[HD]" (which gives `hd`), but not "[REC]" | leaves | `language_hint`, none for "[ISO]" |
+| a picture size or a codec, as in "(1080p)", "[1080p]" or "[FLAC]"; "[Full HD]" is the exception, issue #123 | leaves | no field |
+| a season or an episode, as in "(Season 2)" or "(Episode 5)" | leaves | `season` or `episode` |
+| an edition that the lists know, as in "(Director's Cut)" | leaves | `edition` |
+| an upload mark, as in "(Official Video)"; "(Movie)" and "(Complete)" only in a round bracket | leaves | |
+| a tag in a round bracket, as in "(Trailer)": an entry of `tag_bracket.voc`, `tag_language.voc`, `trailer_keywords.voc`, `marker_promo.voc` or `music_video_keywords.voc`, but not of `tag_except.voc` | leaves | `aka` |
+| a live or remix mark | stays | |
+| "from" or "feat" words in a round bracket | stays | |
+| other content of fewer than four characters in a round bracket, not three digits | stays | |
+| three or more digits in a round bracket, not a year | leaves; stays when it starts the name | |
+| other words in a round bracket | stays | `aka` |
+| other words in a square bracket | stays | |
+
+Other words in a round bracket also leave the title in two cases, and stay in
+`aka`. The first case is a script change: the bracket has Latin letters only and
+the rest of the line does not, or the reverse. The second case is a line with a
+year, a language or a format, when the bracket does not start the name. So the
+title depends on the rest of the line: "Sweet Dreams (Are Made of This)" keeps
+its bracket, and "Sweet Dreams (Are Made of This) (1983)" gives "Sweet Dreams".
+
 The title ends at an upload mark: a language, a picture size, a codec, a
 season or an episode. Most of these words are also words of names, as in
 "Street Fighter 2 HD Remix". Such a mark counts only in a bracket, at the end,
