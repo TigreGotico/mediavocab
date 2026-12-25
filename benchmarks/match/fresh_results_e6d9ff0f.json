@@ -1,0 +1,167 @@
+{
+ "mediavocab": "3.0.2a7",
+ "with_aka": {
+  "doubtful_out": {
+   "headline": {
+    "positive": 231,
+    "negative": 257,
+    "precision": 0.962,
+    "precision_95": [
+     0.927,
+     0.981
+    ],
+    "recall": 0.883,
+    "recall_95": [
+     0.835,
+     0.918
+    ],
+    "f1": 0.921,
+    "f1_95": [
+     0.893,
+     0.945
+    ]
+   },
+   "without_one_side_lacks": {
+    "positive": 199,
+    "negative": 257,
+    "precision": 0.957,
+    "precision_95": [
+     0.917,
+     0.978
+    ],
+    "recall": 0.889,
+    "recall_95": [
+     0.838,
+     0.926
+    ],
+    "f1": 0.922,
+    "f1_95": [
+     0.893,
+     0.947
+    ]
+   }
+  },
+  "doubtful_in": {
+   "headline": {
+    "positive": 232,
+    "negative": 259,
+    "precision": 0.958,
+    "precision_95": [
+     0.922,
+     0.978
+    ],
+    "recall": 0.884,
+    "recall_95": [
+     0.836,
+     0.919
+    ],
+    "f1": 0.919,
+    "f1_95": [
+     0.891,
+     0.944
+    ]
+   },
+   "without_one_side_lacks": {
+    "positive": 200,
+    "negative": 259,
+    "precision": 0.952,
+    "precision_95": [
+     0.911,
+     0.974
+    ],
+    "recall": 0.89,
+    "recall_95": [
+     0.839,
+     0.926
+    ],
+    "f1": 0.92,
+    "f1_95": [
+     0.891,
+     0.946
+    ]
+   }
+  }
+ },
+ "without_aka": {
+  "doubtful_out": {
+   "headline": {
+    "positive": 231,
+    "negative": 257,
+    "precision": 0.968,
+    "precision_95": [
+     0.932,
+     0.985
+    ],
+    "recall": 0.784,
+    "recall_95": [
+     0.726,
+     0.832
+    ],
+    "f1": 0.866,
+    "f1_95": [
+     0.829,
+     0.9
+    ]
+   },
+   "without_one_side_lacks": {
+    "positive": 199,
+    "negative": 257,
+    "precision": 0.963,
+    "precision_95": [
+     0.921,
+     0.983
+    ],
+    "recall": 0.774,
+    "recall_95": [
+     0.711,
+     0.826
+    ],
+    "f1": 0.858,
+    "f1_95": [
+     0.819,
+     0.891
+    ]
+   }
+  },
+  "doubtful_in": {
+   "headline": {
+    "positive": 232,
+    "negative": 259,
+    "precision": 0.963,
+    "precision_95": [
+     0.925,
+     0.982
+    ],
+    "recall": 0.78,
+    "recall_95": [
+     0.723,
+     0.829
+    ],
+    "f1": 0.862,
+    "f1_95": [
+     0.824,
+     0.896
+    ]
+   },
+   "without_one_side_lacks": {
+    "positive": 200,
+    "negative": 259,
+    "precision": 0.957,
+    "precision_95": [
+     0.913,
+     0.979
+    ],
+    "recall": 0.77,
+    "recall_95": [
+     0.707,
+     0.823
+    ],
+    "f1": 0.853,
+    "f1_95": [
+     0.813,
+     0.889
+    ]
+   }
+  }
+ }
+}

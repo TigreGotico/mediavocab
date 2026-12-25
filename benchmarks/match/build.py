@@ -19,6 +19,7 @@ from fetch import Fetcher
 
 HERE = Path(__file__).parent
 SEED = ""  # fresh.py sets one, to draw other works
+USED = set()  # fresh.py fills it with the ids that no drawn record may have
 
 LICENCES = {
     "wikidata": "CC0-1.0",
@@ -139,6 +140,20 @@ def works(a, b) -> tuple:
     return tuple(sorted(json.dumps(r["outside_ids"], sort_keys=True) for r in (a, b)))
 
 
+def ids(item) -> set:
+    """Every single id of a record; an episode is one id of show, season and number."""
+    outside = item["outside_ids"]
+    if "episode" in outside:
+        keys = {("episode", outside["tvmaze_show"], outside["season"], outside["episode"])}
+    else:
+        keys = {(scheme, str(value)) for scheme, value in outside.items()}
+    return keys | {(item["source"], str(item["id"]))}
+
+
+def used(a, b) -> bool:
+    return bool(USED & (ids(a) | ids(b)))
+
+
 class Pairs:
     def __init__(self):
         self.rows = {}
@@ -147,7 +162,7 @@ class Pairs:
         key = works(a, b)
         if {(a["source"], a["id"]), (b["source"], b["id"])} in ONE_WORK:
             return
-        if key not in self.rows:
+        if key not in self.rows and not used(a, b):
             self.rows[key] = {"medium": medium, "same": same,
                               "kind": kind or positive_kind(a, b), "a": a, "b": b}
 
@@ -157,7 +172,7 @@ class Pairs:
         for name, records in sorted(groups.items()):
             records = take(records, 6, lambda r: (r["source"], r["id"]))
             pairs = [(a, b) for a, b in itertools.combinations(records, 2)
-                     if a["id"] != b["id"] and differs(a, b)]
+                     if a["id"] != b["id"] and differs(a, b) and not used(a, b)]
             pairs.sort(key=lambda p: (p[0]["source"] == p[1]["source"],
                                       order((p[0]["id"], p[1]["id"]))))
             distinct = {}

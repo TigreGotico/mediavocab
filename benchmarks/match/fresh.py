@@ -1,9 +1,10 @@
-"""Draw 200 pairs of works that pairs.jsonl does not hold: 100 same, 100 not.
+"""Draw pairs of works that the set does not hold: at least 200 same, 200 not.
 
 python benchmarks/match/fresh.py CACHE_DIR DATA_DIR
 
 Run it once, after the rules under test are written. A rule that is written
-after its output was read is not confirmed by it.
+after its output was read is not confirmed by it. No id of a drawn record is in
+pairs.jsonl or hard.jsonl.
 """
 import json
 import sys
@@ -12,29 +13,29 @@ from pathlib import Path
 import build
 import hard
 
-SEED = "fresh-1:"
-EACH = 100
+SEED = "fresh-2:"
+EACH = 260  # more than 200, for the labels that a reading marks as wrong
 
 
 def main(cache: Path, data: Path):
-    used = set()
     for name in ("pairs.jsonl", "hard.jsonl"):
         with (build.HERE / name).open(encoding="utf-8") as lines:
-            used |= {json.dumps(row[s]["outside_ids"], sort_keys=True)
-                     for row in map(json.loads, lines) for s in "ab"}
+            for row in map(json.loads, lines):
+                build.USED |= build.ids(row["a"]) | build.ids(row["b"])
     build.SEED = SEED
     base = build.collect(cache, data)
-    rows = list(base.values()) + hard.collect(cache, data, set(base))
-    new = [row for row in rows if not used & {json.dumps(row[s]["outside_ids"], sort_keys=True) for s in "ab"}]
+    hard_rows = [r for r in hard.collect(cache, data, set(base)) if not build.used(r["a"], r["b"])]
+    print("drawn from the steps", len(base), "from the hard parts", len(hard_rows))
     drawn = []
     for same in (True, False):
-        # One medium after the other, so that a large one cannot fill the sample.
-        media = {}
-        for row in build.take([r for r in new if r["same"] is same], len(new),
+        wanted = [r for r in hard_rows if r["same"] is same]
+        # Then one medium and kind after the other, so that a large one cannot fill the sample.
+        groups = {}
+        for row in build.take([r for r in base.values() if r["same"] is same], len(base),
                               lambda r: (r["a"]["id"], r["b"]["id"])):
-            media.setdefault(row["medium"], []).append(row)
-        turns = [row for i in range(len(new)) for _, rows in sorted(media.items()) for row in rows[i:i + 1]]
-        drawn += turns[:EACH]
+            groups.setdefault((row["medium"], row["kind"]), []).append(row)
+        turns = [rows[i] for i in range(len(base)) for _, rows in sorted(groups.items()) if i < len(rows)]
+        drawn += wanted + turns[:max(0, EACH - len(wanted))]
     build.write(build.HERE / "fresh.jsonl", drawn)
 
 

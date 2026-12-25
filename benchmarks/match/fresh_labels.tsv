@@ -1,0 +1,6 @@
+line	mark	a_id	b_id	reason
+151	wrong	OL25899828W	OL25897072W	same book: two Open Library works for 'Chains of Nobility ... Volume 1' and '... Volume I', one author, year and publisher, two ISBNs of one series volume
+290	wrong	Q3989319	The_Singles_Ward_(film_series)@en	The Singles 2nd Ward is the sequel of The Singles Ward; the DBpedia page carries the IMDb id of the first film
+88	doubtful	Q115452853	OL4065727W	the Open Library work of 'Het Duitse verzet tegen Hitler' mixes publishers of two books by van Roon; the English title is that of his Kreisau study
+113	doubtful	OL25636879W	OL25692040W	both works come from Holland Legacy Publishing with one rare title; 'Nora Covington' can be a pen name of Vicki Hopkins (not confirmed by a source)
+422	doubtful	92d8ace0-df1d-37c5-827c-ba3c18872291	276eaa75-4d07-4488-93b1-64aa431eb0f3	two release groups 'Old Days' by Chicago, one without a year: can be a double entry of one single
