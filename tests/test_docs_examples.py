@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGES = sorted([ROOT / "README.md", *(ROOT / "docs").rglob("*.md")])
 #: Pages with blocks that are fragments and do not run on their own.
 FRAGMENTS = {
-    "docs/mediavocab_spec.md", "docs/models.md", "docs/taxonomy.md", "docs/text-utilities.md",
+    "docs/models.md", "docs/taxonomy.md", "docs/text-utilities.md",
     "docs/patterns/box-sets.md", "docs/patterns/playback-type.md",
     "docs/patterns/playlists-and-channels.md", "docs/patterns/quality-and-ranking.md",
     "docs/patterns/writing-a-provider.md", "docs/patterns/soundtracks.md",
