@@ -198,6 +198,8 @@ def spellings(f, pairs, data, cache):
     found = defaultdict(list)
     for source in (series, films, games, books):
         for medium, value, label, other in source(f, data):
+            if kit.USED & kit.ids(other):
+                continue
             found[spelled(label, other["signals"]["title"])].append((medium, value, label, other))
     for kinds, count in SHARES:
         # One kind and medium after the other, so that a large one cannot fill the share.
@@ -236,6 +238,8 @@ def book_packaging(f, pairs, data, cache):
     wd = wikidata_side(f, "book", sorted(plain))
     groups = defaultdict(list)
     for olid in set(plain) & set(wd):
+        if ("openlibrary", olid) in kit.USED:
+            continue
         groups[marked[olid]["authors"][0]].append(olid)
     few = [o for ids in groups.values() for o in kit.take(ids, PER_GROUP, str)]
     for olid in kit.take(few, 20, str):
@@ -269,7 +273,7 @@ def release_packaging(f, pairs, data, cache):
         item, credit = groups[ident]
         year = kit.year(item.get("date"))
         # A later year would add a second difference to the title.
-        if year is None or year == first["signals"].get("year"):
+        if ("musicbrainz_release_group", ident) not in kit.USED and (year is None or year == first["signals"].get("year")):
             other = kit.record("musicbrainz", item["id"], {"musicbrainz_release_group": ident},
                                title=item["title"], artist=credit["name"], medium="music", year=year)
             artists[credit["artist"]["id"]].append((first, other))

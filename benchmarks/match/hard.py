@@ -122,6 +122,8 @@ def volume_spelling(f, pairs, data, cache):
     wd = kit.wikidata(f, "P648", sorted(local), "openlibrary_work", who="P50", language_prop="P407")
     series = {}
     for olid in set(local) & set(wd):
+        if ("openlibrary", olid) in kit.USED:
+            continue
         series.setdefault(kit.fold(re.split(VOLUME, local[olid]["title"])[0]), []).append(olid)
     # At most four books of one series, or two long series would be most of the kind.
     for olid in sorted(o for ids in series.values() for o in kit.take(ids, 4, str)):
