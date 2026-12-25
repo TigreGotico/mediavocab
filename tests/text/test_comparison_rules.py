@@ -1,9 +1,11 @@
 """The rules that decide whether two values of a record agree (spec: §6.5)."""
+import itertools
 import time
 
 import pytest
 
-from mediavocab import MediaType, Signals, Work, compare_signals, signal_hash
+from mediavocab import (Credit, EntityKind, EntityRef, MediaType, RelationRole, Signals, Work, compare_signals,
+                        signal_hash)
 from mediavocab.models.signals import match_quality, signals_from
 from mediavocab.text import IdentityConflict, compare, merge, score, score_breakdown, work_hash
 
@@ -391,6 +393,86 @@ def test_another_volume_among_the_other_titles_does_not_score_in_either_order(ma
     assert max(score(one, two), score(two, one)) < 0.9
     signals = [signals_from(w) for w in (one, two)]
     assert match_quality(*signals) == match_quality(*signals[::-1]) < 0.9
+
+
+# --- usual forms of one artist name -------------------------------------------
+
+@pytest.mark.parametrize("a, b", [
+    ("P!nk", "Pink"),
+    ("AC/DC", "ACDC"),
+    ("Bach, Johann Sebastian", "Johann Sebastian Bach"),
+    ("Various Artist", "Various"),
+    ("Various Artists", "V.A."),
+    ("Various Artists", "Various"),
+])
+def test_usual_forms_of_one_artist_name_agree(a, b):
+    for x, y in ((a, b), (b, a)):
+        assert _signals("artist", x, y, MediaType.MUSIC) == []
+
+
+@pytest.mark.parametrize("a, b", [
+    ("J. R. R. Tolkien", "Christopher John Reuel Tolkien"),
+    ("J. R. R. Tolkien", "John Ronald Reuel Tolkien"),
+    ("M. Jackson", "Michael Jackson"),
+    ("Dan Gelo", "D'Angelo"),
+    ("The M", "Them"),
+    ("H.O.S.T.", "The Host"),
+    ("May-a", "Maya"),
+    ("C/A/T", "Cat"),
+    ("I, Robot", "Roboti"),
+    ("M.I.A.", "MIA"),
+    ("V & A", "Various Artists"),
+    ("J. Smith", "Jane Jones"),
+    ("J. Smith", "Smith"),
+    ("A Tribe", "Alpha Tribe"),
+    ("Plan B", "Plan Bee"),
+    ("Bach, Johann Sebastian", "Johann Christian Bach"),
+    ("Simon, Garfunkel", "Simon Smith"),
+    ("Various Artists", "Queen"),
+    ("Various Artists", "Various Cruelties"),
+    ("V. A.", "Victor Adams"),
+])
+def test_two_artists_stay_two(a, b):
+    for x, y in ((a, b), (b, a)):
+        assert _signals("artist", x, y, MediaType.MUSIC) == ["artist"]
+
+
+@pytest.mark.parametrize("a, b", [("P!nk", "Pink"), ("AC/DC", "ACDC")])
+def test_a_merge_of_two_forms_holds_one_credit(a, b):
+    def song(name):
+        return Work(title="Intro", media_type=MediaType.MUSIC, credits=[Credit(
+            entity=EntityRef(name=name, kind=EntityKind.PERSON), relation_role=RelationRole.PERFORMER)])
+
+    merged = merge(song(a), song(b))
+    assert [c.entity.name for c in merged.credits] == [a]
+    assert work_hash(merged) == work_hash(song(a))
+
+
+def _song(*credits, media_type=MediaType.MUSIC):
+    return Work(title="Intro", media_type=media_type, credits=[
+        Credit(entity=EntityRef(name=name, kind=EntityKind.PERSON, external_ids=ids),
+               relation_role=RelationRole.PERFORMER) for name, ids in credits])
+
+
+@pytest.mark.parametrize("a, b", [("AC/DC", "ACDC"), ("P!nk", "Pink")])
+def test_two_ids_of_one_kind_decide_over_a_form(a, b):
+    with pytest.raises(IdentityConflict):
+        merge(_song((a, {"mb": "1"})), _song((b, {"mb": "2"})))
+
+
+@pytest.mark.parametrize("credits", [
+    [("AC/DC", {"mb": "1"}), ("ACDC", {"mb": "2"}), ("AC DC", {})],
+    [("AC/DC", {"mb": "1"}), ("ACDC", {}), ("AC DC", {"dz": "5"})],
+    [("Pink", {"mb": "1"}), ("P!nk", {"mb": "2"}), ("Pink", {})],
+], ids=["two ids", "one name each", "one name twice"])
+def test_a_merge_moves_no_id_between_forms_in_any_order(credits):
+    results = []
+    for order in itertools.permutations(credits):
+        merged = merge(*[_song(c, media_type=MediaType.MOVIE) for c in order])
+        results.append({(c.entity.name, *sorted(c.entity.external_ids.items())) for c in merged.credits})
+    assert all(result == results[0] for result in results)
+    assert {name for name, *_ in results[0]} == {name for name, _ in credits}
+    assert {item for _, *ids in results[0] for item in ids} == {item for _, ids in credits for item in ids.items()}
 
 
 # --- forms of a version mark and of a number ----------------------------------

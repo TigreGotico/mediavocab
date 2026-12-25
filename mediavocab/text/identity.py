@@ -757,6 +757,46 @@ def _names(artist: str) -> set:
     return {name for name in map(_person, _BETWEEN_NAMES.split(artist)) if name}
 
 
+# What a record writes where no one artist can be named, as normalize() writes it.
+_NO_ARTIST = frozenset({"various artists", "various artist", "various", "va", "v a"})
+# "P!nk": the sign is a letter only between two letters.
+_BANG_IN_WORD = re.compile(r"(?<=[^\W\d_])!(?=[^\W\d_])")
+
+
+def _name_words(artist: str) -> List[str]:
+    """The words of one name. "Bach, Johann" is "Johann Bach". Empty for a list
+    of names."""
+    family, comma, given = artist.partition(",")
+    if comma:
+        artist = f"{given} {family}"
+    if _BETWEEN_NAMES.search(artist):
+        return []
+    return _person(_BANG_IN_WORD.sub("i", artist)).split()
+
+
+def same_name_form(a: str, b: str) -> bool:
+    """True when two texts are usual forms of one artist name: "P!nk" and
+    "Pink", "AC/DC" and "ACDC", "Bach, Johann" and "Johann Bach". "Various
+    Artists" names no one."""
+    x, y = normalize(a), normalize(b)
+    # "V & A" is a name; normalize() drops its sign.
+    no_x, no_y = (x in _NO_ARTIST and "&" not in a), (y in _NO_ARTIST and "&" not in b)
+    if no_x or no_y:
+        return no_x and no_y
+    # Without these signs only the spaces can differ, and most pairs end here.
+    if not ("," in a or "," in b or "!" in a or "!" in b) and x.replace(" ", "") != y.replace(" ", ""):
+        return False
+    p, q = _name_words(a), _name_words(b)
+    if not (p and q):
+        return False
+    if p == q:
+        return True
+    # A word of one letter is an initial or a part of a short name: "May-a" is
+    # not "Maya". A turned name is compared word for word: "I, Robot".
+    return ("," not in a and "," not in b and "".join(p) == "".join(q)
+            and all(len(word) > 1 for word in p + q))
+
+
 _ASCII_LETTER = re.compile("[A-Za-z]")
 
 
@@ -776,8 +816,10 @@ def in_other_scripts(a: str, b: str) -> bool:
     return bool(x and y) and not x & y
 
 
-def _same_artist(a: str, b: str) -> bool:
-    """Names in other scripts cannot be compared and agree here;
+def same_written_artist(a: str, b: str) -> bool:
+    """``_same_artist`` without the forms of ``same_name_form``.
+
+    Names in other scripts cannot be compared and agree here;
     ``compare_signals`` asks for one more fact. One side can name fewer of the artists than the other, each name whole.
     A name that is only a part of a name ("Prince" in "Prince Royce") differs."""
     x, y = normalize(a), normalize(b)
@@ -794,6 +836,10 @@ def _same_artist(a: str, b: str) -> bool:
     if f" {whole_a} " in f" {whole_b} " or f" {whole_b} " in f" {whole_a} ":
         return False
     return _reaches(x, y, ARTIST_MIN)
+
+
+def _same_artist(a: str, b: str) -> bool:
+    return same_written_artist(a, b) or same_name_form(a, b)
 
 
 def _same_year(a: int, b: int, medium: Optional[MediaType] = None) -> bool:
