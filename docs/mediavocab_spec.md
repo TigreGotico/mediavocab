@@ -686,8 +686,10 @@ also agrees with the same text in `aka`.
   ("3. Pilot").
 - For an episode, "(1)", ", Part I" and "(Part One)" at the end are one spelling.
 - For music, a "live" or "remix" mark in a trailing bracket or " - " tail of one title only is a title conflict, unless
-  the `edition` of the other record says the same. No other title removes it. "live" after "I", "we", "you", "they",
-  "to" or "long" is part of a phrase, as in "(Where We Live)".
+  the `edition` of the other record says the same. No other title removes it. "live" after "I", "we", "they", "to" or
+  "long" is part of a phrase, as in "(Where We Live)". "I" after a word such as "part", "disc" or "act" is a number,
+  so "(Part I Live)" is a live mark; with "the", "every" or "this" before that word it is not. Only the last 8 brackets
+  and tails of a title are read for a mark, and only the first 8 subtitle marks of a book title.
 
 **Other titles.** `Signals.aka` holds them. In `compare_signals` the title agrees when a main title of one side agrees
 with any title of the other, by the same rules. Two other titles are never compared. An other title with no letter or
