@@ -172,3 +172,30 @@ def test_match_quality_keeps_two_numbers_of_one_title_apart():
 @pytest.mark.parametrize("short", ["", "  "])
 def test_a_blank_other_title_adds_nothing_to_match_quality(short):
     assert _quality("A Rural Demon", "Der Kobold", [short], [short]) == _quality("A Rural Demon", "Der Kobold")
+
+
+def test_a_dump_without_other_titles_has_no_aka_key():
+    bag = Signals(title="Dune")
+    assert "aka" not in bag.model_dump() and "aka" not in bag.model_dump_json()
+    assert Signals(title="Dune", aka=["Duna"]).model_dump()["aka"] == ["Duna"]
+
+
+@pytest.mark.parametrize("a,b", [
+    ("E.T.", "ET"), ("S.W.A.T.", "SWAT"), ("AC/DC", "ACDC"), ("9-1-1", "911"), ("X-Men", "Xmen"),
+    ("U 2", "U2"), ("Dune: Part One", "Dune"), ("Kill Bill: Volume 1", "Kill Bill"),
+])
+def test_two_titles_that_agree_as_main_titles_agree_as_other_titles(a, b):
+    assert _conflicts(a, b) == []
+    assert _conflicts("Pervoe delo", b, [a]) == []
+    assert _conflicts("Pervoe delo", "Second Case", [a], [b]) == []
+
+
+@pytest.mark.parametrize("meta", [None, "x", [], {"artist": 5}, {"artist": ["A"]}, {"artist": None}])
+def test_signals_from_reads_no_artist_from_other_data(meta):
+    work = Work(title="Dune", media_type=MediaType.MOVIE, extra={"signals_meta": meta})
+    assert signals_from(work).artist is None
+
+
+def test_signals_from_reads_the_artist_that_from_signals_stored():
+    work = Work(title="Dune", media_type=MediaType.MOVIE, extra={"signals_meta": {"artist": "Jane Doe"}})
+    assert signals_from(work).artist == "Jane Doe"
