@@ -410,7 +410,7 @@ host and creator credits, or else the name that `Work.from_signals` stored.
 `Work.from_signals` copies `aka` to the Work.
 
 `match_keys` takes a `Work` or `Signals` and gives one key for each known title:
-the medium and the normalised title without a leading article. Use the keys to
+the medium and the normalised title without a leading English article. Use the keys to
 find candidates in an index, and `compare_signals` to decide.
 
 ```python

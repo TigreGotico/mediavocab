@@ -2269,12 +2269,16 @@ A tail that is no subtitle ("Educated: A Memoir") is left to the title ratio.
 agrees when any known title of one side agrees with any of the other, by the
 same rules. When the two main titles are two numbers of one title, no other
 title joins them, and `match_quality` gives 0. Otherwise the title part of
-`match_quality` is the best ratio over `title` and `aka`. `signals_from(work)` fills `aka` from `Work.aka` and
+`match_quality` takes an equal title among all of them, else the best ratio over
+`title` and the first five of `aka` on each side, so the order of `aka` counts.
+`signals_from(work)` fills `aka` from `Work.aka` and
 `Work.localized_titles`. No hash reads `aka`.
 
 `match_keys(record)` gives candidate keys for a `Work` or `Signals`: the medium
-and each known title, normalised, without a leading article. A shared key names
-a candidate, and `compare_signals` decides.
+and each known title, normalised, without a leading English article ("the",
+"a", "an"). A shared key names a candidate, and `compare_signals` decides. A
+record without a medium shares no key with one that has it. Search each medium,
+or fill it first.
 
 The runtime tolerance of `compare` is a rule of the comparison. It is not the
 rounding of `work_hash`. Two films of 5400 s and 6000 s agree, and have two
