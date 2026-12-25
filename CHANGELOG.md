@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.1a1](https://github.com/TigreGotico/mediavocab/tree/4.0.1a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.0a2...4.0.1a1)
+
+**Merged pull requests:**
+
+- fix: read a volume number in brackets or with a leading zero [\#127](https://github.com/TigreGotico/mediavocab/pull/127) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.0a2](https://github.com/TigreGotico/mediavocab/tree/4.0.0a2) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.0a1...4.0.0a2)
