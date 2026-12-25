@@ -1,14 +1,17 @@
 """Tests for `mediavocab.text.title_parse` — raw-title field extraction."""
+import datetime
 from dataclasses import fields
+import warnings
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 import mediavocab.locale
 from mediavocab import ReleasePackaging, VariantKind
-from mediavocab import MediaType, Signals, compare_signals
+from mediavocab import MediaType, Signals, classify_video, compare_signals
 from mediavocab.locale import voc_set
-from mediavocab.text import TitleParseResult, parse_title
+from mediavocab.text import TitleParseResult, parse_title, title_parse
 
 
 # ---------------------------------------------------------------------------
@@ -678,6 +681,81 @@ def test_a_name_with_the_words_of_a_mark_stays(raw):
     ("Official Trailer 2001 Maniacs", "Maniacs", 2001),
 ])
 def test_a_number_after_a_trailer_mark_is_the_work_only_alone(raw, title, year):
+    r = parse_title(raw)
+    assert (r.title, r.year) == (title, year)
+
+
+
+@pytest.mark.parametrize("raw, title, lang", [
+    ("The Official Trailer for Dune", "Dune", None),
+    ("Il Trailer Ufficiale di Dune", "Dune", None),
+    ("O Trailer Dublado de Duna", "Duna", "dubbed"),
+    ("Dune - Il Trailer Ufficiale", "Dune", None),
+    ("Dune: The Official Trailer", "Dune", None),
+    ("The Official Trailer for 1917", "1917", None),
+])
+def test_the_words_around_a_trailer_mark_are_no_name(raw, title, lang):
+    r = parse_title(raw)
+    assert (r.title, r.language_hint) == (title, lang)
+
+
+@pytest.mark.parametrize("name", ["De Palma", "Von Ryan's Express", "Of Mice and Men", "For Colored Girls"])
+def test_without_an_article_a_name_keeps_its_first_word(name):
+    assert parse_title(f"Official Trailer {name}").title == name
+
+
+@pytest.mark.parametrize("raw, title", [
+    ("O Official Trailer", "O"),
+    ("O (2001) Official Trailer", "O"),
+    ("Il Official Trailer", "Il"),
+    ("Le Official Trailer", "Le"),
+    ("La Official Trailer", "La"),
+    ("The Official Trailer - Dune", "The"),
+])
+def test_a_first_word_before_a_trailer_mark_can_be_the_work(raw, title):
+    assert parse_title(raw).title == title
+
+
+@pytest.mark.parametrize("year", [1990, 2040])
+def test_the_clock_changes_no_answer(monkeypatch, year):
+    titles = ["Official Trailer 2024 | Netflix", "Official Trailer 2026", "Some Film 2025",
+              "Some Film 2029", "Blade Runner 2049"]
+    before = [(parse_title(t), classify_video(t)) for t in titles]
+
+    class Clock(date):
+        @classmethod
+        def today(cls):
+            return date(year, 1, 1)
+
+    monkeypatch.setattr(datetime, "date", Clock)
+    monkeypatch.setattr(title_parse, "date", Clock, raising=False)
+    assert [(parse_title(t), classify_video(t)) for t in titles] == before
+
+
+def test_the_latest_year_is_far_enough_ahead():
+    latest, year = title_parse._LATEST_YEAR, date.today().year
+    note = ("Raise _LATEST_YEAR in mediavocab/text/title_parse.py and say which titles change: their hashes "
+            'change with them. A higher limit takes the number from names such as "Agenda 2030", "Vision 2030", '
+            '"World Cup 2030", "Olympics 2032", "Year 2030 Explained", "Metro 2033" and "Metro 2034".')
+    assert year + 1 < latest, note
+    if year + 2 >= latest:
+        warnings.warn(note)
+
+
+
+@pytest.mark.parametrize("raw, title, year", [
+    ("Metro 2033", "Metro 2033", None),
+    ("Metro 2034", "Metro 2034", None),
+    ("Blade Runner 2049", "Blade Runner 2049", None),
+    ("Agenda 2030", "Agenda 2030", None),
+    ("Vision 2030", "Vision 2030", None),
+    ("World Cup 2030", "World Cup 2030", None),
+    ("Olympics 2032", "Olympics 2032", None),
+    ("Year 2030 Explained", "Year 2030 Explained", None),
+    ("Some Film 2029", "Some Film", 2029),
+    ("Dune (2049)", "Dune", 2049),
+])
+def test_a_number_after_the_latest_year_is_a_name(raw, title, year):
     r = parse_title(raw)
     assert (r.title, r.year) == (title, year)
 

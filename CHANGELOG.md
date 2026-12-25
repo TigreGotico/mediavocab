@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.10a1](https://github.com/TigreGotico/mediavocab/tree/4.0.10a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.9a3...4.0.10a1)
+
+**Merged pull requests:**
+
+- fix: keep the time of parse\_title linear on a long run of brackets or dashes [\#166](https://github.com/TigreGotico/mediavocab/pull/166) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.9a3](https://github.com/TigreGotico/mediavocab/tree/4.0.9a3) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.9a2...4.0.9a3)
@@ -361,10 +369,6 @@
 ## [2.0.1a1](https://github.com/TigreGotico/mediavocab/tree/2.0.1a1) (2026-11-28)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/2.0.0a6...2.0.1a1)
-
-**Merged pull requests:**
-
-- fix: call license-check.yml, the name the shared workflow has [\#24](https://github.com/TigreGotico/mediavocab/pull/24) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [2.0.0a6](https://github.com/TigreGotico/mediavocab/tree/2.0.0a6) (2026-11-26)
 
