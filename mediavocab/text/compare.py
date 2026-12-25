@@ -20,7 +20,7 @@ from mediavocab.models.work import Work, Release
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
-    TITLE_MIN, YEAR_WINDOW, best_ratio, disagree, episode_titles, other_version,
+    TITLE_MIN, YEAR_WINDOW, best_ratio, compared_titles, disagree, other_version,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -111,7 +111,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     Absence is NOT a conflict.
     """
     conflicts: List[Conflict] = []
-    titles = episode_titles(a, b, _shared_medium(a, b))
+    titles = compared_titles(a, b, _shared_medium(a, b))
     for field, rule in _COMPARED:
         ours, theirs = getattr(a, field), getattr(b, field)
         medium = (_shared_medium(a, b),) if rule in ("title", "year", "runtime") else ()
@@ -185,7 +185,7 @@ def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
 def _factors(query: Work, candidate: Work) -> tuple:
     """(title, year, media_type, content_form, country, language, series, bonus,
     total): what `score` multiplies and adds."""
-    mine, main = episode_titles(query, candidate, _shared_medium(query, candidate))
+    mine, main = compared_titles(query, candidate, _shared_medium(query, candidate))
     titles = [main, *candidate.aka, *(lt.title for lt in candidate.localized_titles)]
     title = best_ratio([mine], [t for t in titles if t])
     if other_version(query, candidate, _shared_medium(query, candidate)):

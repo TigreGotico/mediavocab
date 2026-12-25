@@ -232,7 +232,6 @@ STAYS_WRONG = {
     ("Nightmares in the Sun", "Nightmares in the Sun 1"): "a long title hides a short ending",
     ('Back to the Future Part III', 'Back to the Future 3'): '"Part" on one side only, before a number',
     ('Dune: Part Two', 'Dune: Part Two 4K'): 'a picture tag lowers the title ratio',
-    ('Six Feet Under', '6 Feet Under'): 'a number word at the start',
     ('Seven Samurai', 'The Seven Samurai'): 'an article that lowers the title ratio',
     ('2 Fast 2 Furious', '2 Fast 2 Furious HD'): 'a picture tag lowers the title ratio',
     ('Toy Story 3', 'Toy Story 3 3D'): 'a picture tag lowers the title ratio',
@@ -240,12 +239,10 @@ STAYS_WRONG = {
     ('Mambo No. 5', 'Mambo Number 5'): '"No." and "Number" are not one word',
     ('Henry VIII', 'Henry the Eighth'): 'an ordinal word without a part word',
     ('American History X', 'American History X 1998'): 'a year without brackets',
-    ('Fear Street: Part Three - 1666', 'Fear Street Part 3: 1666'): 'a number word in the middle of a title',
     ('Ip Man 4', 'Ip Man 4: The Finale'): 'a subtitle on one side of a film',
     ('Toy Story', 'Toy Story3'): 'a number with no space before it',
     ('Interlude in C', 'Interlude in D'): 'a key is no number',
     ('Rocky', 'Rocky I'): 'one letter at the end',
-    ('Star Wars Battlefront One', 'Star Wars Battlefront 1'): 'a number word counts only after a word such as "part"',
 }
 
 

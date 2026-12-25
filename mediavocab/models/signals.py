@@ -57,7 +57,7 @@ from mediavocab.taxonomy import (
 from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
     FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, any_title_agrees, best_title_score,
-    disagree, episode_titles,
+    compared_titles, disagree,
     in_other_scripts, one_sided_subtitle, other_version, title_score, vouches_for_name,
 )
 
@@ -208,12 +208,9 @@ def _shared_medium(ours: Signals, theirs: Signals) -> Optional[MediaType]:
     return ours.medium
 
 
-def _as_episodes(ours: Signals, theirs: Signals) -> Tuple[Signals, Signals]:
-    """Both records with the titles that are compared for two episodes."""
-    if (ours.episode is None and theirs.episode is None
-            and MediaType.EPISODIC_SERIES not in (ours.medium, theirs.medium)):
-        return ours, theirs
-    titles = episode_titles(ours, theirs, _shared_medium(ours, theirs))
+def _as_compared(ours: Signals, theirs: Signals) -> Tuple[Signals, Signals]:
+    """Both records with the titles that are compared."""
+    titles = compared_titles(ours, theirs, _shared_medium(ours, theirs))
     if titles == (ours.title, theirs.title):
         return ours, theirs
     return (ours.model_copy(update={"title": titles[0]}),
@@ -249,7 +246,7 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     """
     conflicts: List[SignalConflict] = []
     given = ours.title, theirs.title
-    ours, theirs = _as_episodes(ours, theirs)
+    ours, theirs = _as_compared(ours, theirs)
     shared = _shared_medium(ours, theirs)
     for field, rule in _COMPARED:
         a, b = getattr(ours, field), getattr(theirs, field)
@@ -342,7 +339,7 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     compare against.
     """
     score = 1.0
-    local, candidate = _as_episodes(local, candidate)
+    local, candidate = _as_compared(local, candidate)
     if local.title and candidate.title:
         if other_version(local, candidate, _shared_medium(local, candidate)):
             score = 0.0

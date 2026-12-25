@@ -383,13 +383,20 @@ def _part(title: str) -> Optional[Tuple[str, int]]:
     return (title[:found.start()], number) if number else None
 
 
-def episode_titles(a: Any, b: Any, medium: Optional[MediaType]) -> Tuple[str, str]:
-    """The titles of two episodes as they are compared: without the number of the
-    episode in front, and with one spelling of the number of a part."""
-    x, y = a.title, b.title
-    if not x or not y or (medium is not MediaType.EPISODIC_SERIES
-                          and a.episode is None and b.episode is None):
-        return x, y
+_ENGLISH_NUMBERS = {word: str(number) for number, word in enumerate(
+    "one two three four five six seven eight nine ten eleven twelve thirteen".split(), 1)}
+_DIGIT = re.compile(r"[0-9]")
+_A_NOVEL = re.compile(r"\s*[:,]\s*a novel\s*$", re.IGNORECASE)
+
+
+@lru_cache(maxsize=None)
+def _conjunction() -> re.Pattern:
+    return re.compile(rf"\b(?:{_alternation('conjunction')})\b", re.IGNORECASE)
+
+
+def _episode_forms(x: str, y: str, a: Any, b: Any) -> Tuple[str, str]:
+    """Without the number of the episode in front, and with one spelling of the
+    number of a part."""
     x, y = _unwrapped(x, a.episode), _unwrapped(y, b.episode)
     part_x, part_y = _part(x), _part(y)
     if not (part_x and part_y):
@@ -397,6 +404,36 @@ def episode_titles(a: Any, b: Any, medium: Optional[MediaType]) -> Tuple[str, st
     if part_x[1] == part_y[1]:
         return part_x[0], part_y[0]
     return f"{part_x[0]} Part {part_x[1]}", f"{part_y[0]} Part {part_y[1]}"
+
+
+def _same_numbers(x: str, y: str) -> bool:
+    """True when two titles of two words or more differ only in how they write
+    numbers: "Three Kings" and "3 Kings", but not "Seven" and "7"."""
+    a, b = normalize(x).split(), normalize(y).split()
+    if len(a) != len(b) or len(a) < 2:
+        return False
+    return all(p == q or _ENGLISH_NUMBERS.get(p) == q or _ENGLISH_NUMBERS.get(q) == p
+               for p, q in zip(a, b))
+
+
+def compared_titles(a: Any, b: Any, medium: Optional[MediaType]) -> Tuple[str, str]:
+    """The titles of two records as they are compared. Only comparisons read
+    this form; no hash does."""
+    x, y = a.title, b.title
+    if not x or not y or x == y:
+        return x, y
+    if medium is MediaType.EPISODIC_SERIES or a.episode is not None or b.episode is not None:
+        x, y = _episode_forms(x, y, a, b)
+    if medium is MediaType.BOOK:
+        x, y = _A_NOVEL.sub("", x) or x, _A_NOVEL.sub("", y) or y
+    # "&" is "and" when the other title writes the word.
+    if "&" in x and "&" not in y and _conjunction().search(y):
+        x = x.replace("&", f" {_conjunction().search(y)[0]} ")
+    elif "&" in y and "&" not in x and _conjunction().search(x):
+        y = y.replace("&", f" {_conjunction().search(x)[0]} ")
+    if x != y and (_DIGIT.search(x) or _DIGIT.search(y)) and _same_numbers(x, y):
+        return x, x
+    return x, y
 
 
 def _reaches(a: str, b: str, floor: float = TITLE_MIN) -> bool:
