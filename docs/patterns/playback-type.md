@@ -119,10 +119,10 @@ enrichment pass narrows it. Reference implementation:
 - **Not in the identity hash.** `signal_hash`, `work_hash`, and
   `release_hash` all exclude it: playback_type is a routing concern, not an
   identity one.
-- **Not a comparator.** `compare_signals()` and `merge_signals()` skip
-  playback_type. Two providers observing the same work never disagree on
-  playback_type (they don't observe it at all). The consumer's hint is the
-  only authoritative source.
+- **Not a comparator.** `compare_signals()` skips playback_type, and
+  `merge_signals()` keeps the first value that is set. Two providers that
+  observe the same work never disagree on playback_type, because they do not
+  observe it. The consumer's hint is the only authoritative source.
 - **Not for device control.** Per A3, devices are
   `Entity(EntityKind.DEVICE)`. *"turn on the kitchen light"* is
   `MediaType.NOT_MEDIA`. `PlaybackType` is for media-playback intent only.

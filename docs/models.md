@@ -350,7 +350,7 @@ Comparison helpers:
 
 ```python
 compare_signals(a, b) -> List[SignalConflict]   # overlapping disagreements
-merge_signals(*bags)  -> Signals                # first-non-empty wins; genres unioned
+merge_signals(*bags)  -> Signals                # first-non-empty wins; genres and accessibility unioned
 match_quality(local, candidate) -> float        # [0, 1]; 0 for another sequel
 signal_hash(s) -> str                           # canonical-id seed
 ```
