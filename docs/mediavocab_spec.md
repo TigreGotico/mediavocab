@@ -2264,6 +2264,9 @@ names a release or a binding ("A Novel", "EP", "TB") is no subtitle. Two artist
 names with no script in common cannot be compared: the artist then agrees only
 when a year or a runtime agrees.
 
+For an episode, a number in front of a title that is the episode number is
+dropped, and "(1)", ", Part I" and "(Part One)" at the end are one spelling.
+
 For music, a "live" or "remix" mark in a trailing bracket or " - " tail of one
 title only is a title conflict, unless the `edition` of the other record says
 the same. No other title removes this conflict.

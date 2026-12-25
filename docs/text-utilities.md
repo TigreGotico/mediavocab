@@ -108,6 +108,18 @@ Royce". Two names with no script in common, such as "Katya Lel" and "Катя
 when both records have a year or a runtime that agrees. Such a pair does not
 vouch for a subtitle.
 
+### Episode titles
+
+For an episode, `compare`, `compare_signals`, `score` and `match_quality` read
+two titles in one form:
+
+- A number in front of the title is dropped when it is the number of the
+  episode: `Chapter 3 "Schooltown Follies"` is "Schooltown Follies".
+- "(1)", ", Part I" and "(Part One)" at the end are one spelling. Two parts
+  with other numbers do not agree.
+
+A title with a part and a title without one are compared as they are.
+
 ### Live and remix marks
 
 For music, a title whose trailing bracket or " - " tail says "live" or "remix"
