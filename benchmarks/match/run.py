@@ -1,4 +1,4 @@
-"""Score ``compare_signals`` on pairs.jsonl, hard.jsonl and hand.jsonl, and write results.json.
+"""Score ``compare_signals`` on pairs.jsonl, hard.jsonl, hand.jsonl and aka.jsonl, and write results.json.
 
 PYTHONPATH=. python benchmarks/match/run.py
 
@@ -22,9 +22,10 @@ EASY = "one_side_lacks"
 
 def load() -> list:
     rows = []
-    for name in ("pairs.jsonl", "hard.jsonl", "hand.jsonl"):
+    for name in ("pairs.jsonl", "hard.jsonl", "hand.jsonl", "aka.jsonl"):
         with (HERE / name).open(encoding="utf-8") as lines:
-            rows += [json.loads(line) | {"hard": name != "pairs.jsonl", "hand": name == "hand.jsonl"}
+            rows += [json.loads(line) | {"hard": name != "pairs.jsonl", "apart": name.split(".")[0]
+                                         if name in ("hand.jsonl", "aka.jsonl") else None}
                      for line in lines]
     return rows
 
@@ -84,9 +85,9 @@ def false_matches(rows: list) -> dict:
 
 
 def run() -> dict:
-    rows, hand = [], []
+    rows, apart = [], {"hand": [], "aka": []}
     for row in load():
-        (hand if row["hand"] else rows).append(measure(row))
+        (apart[row["apart"]] if row["apart"] else rows).append(measure(row))
     headline = [r for r in rows if r["kind"] != OUTSIDE_HEADLINE]
     hard = [r for r in headline if r["kind"] != EASY]
     plain = [r for r in headline if not r["hard"]]
@@ -103,7 +104,7 @@ def run() -> dict:
         "by_medium_without_one_side_lacks": {
             m: scores([r for r in hard if r["medium"] == m]) for m in media},
         "by_kind": by_kind(rows),
-        "hand": scores(hand) | {"by_kind": by_kind(hand)},
+        **{name: scores(part) | {"by_kind": by_kind(part)} for name, part in apart.items()},
     }
 
 

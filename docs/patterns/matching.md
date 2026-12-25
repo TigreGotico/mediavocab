@@ -87,7 +87,8 @@ that disagree. It does not know the subtitle exception of `compare_signals`, so 
 can raise after an empty list. With `strict=False` it keeps the first value and logs a warning.
 It logs a warning for a dropped external ID of one kind too; an equal line comes once in a
 process.
-Of two titles that `compare` takes as equal, it keeps the longest. Of two titles of one work
+Of two titles that `compare` takes as equal, it keeps the longest, and the first when only the
+case differs. It leaves out the spaces at the ends. Of two titles of one work
 that differ, it keeps the longest, and `aka` keeps the other.
 
 ```python
