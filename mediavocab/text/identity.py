@@ -263,6 +263,9 @@ def title_score(a: str, b: str) -> float:
     return 0.0 if _numbers_differ(a, b, normalize(a), normalize(b))[0] else title_ratio(a, b)
 
 
+_FIRST = operator.itemgetter(0)
+# The other titles of each side whose ratio best_ratio reads.
+_RATIO_OTHERS = 5
 _SUBTITLE_MARK = re.compile(r":\s| [-\u2013\u2014]\s")
 # What follows a mark and names no other work: a kind of release or of binding.
 _FORMAT_TAIL = re.compile(
@@ -484,12 +487,42 @@ def _two_numbers(a: str, b: str) -> bool:
     return _other_inner_number(na, nb)
 
 
+def best_ratio(ours: List[str], theirs: List[str], others: Optional[int] = None) -> float:
+    """The highest title_score of a title of one side and one of the other. With
+    ``others``, the ratio reads the first title and that many more of each side;
+    an equal title counts wherever it is."""
+    if len(ours) == len(theirs) == 1:
+        return title_score(ours[0], theirs[0])
+    left, right = ([(t, normalize(t)) for t in titles] for titles in (ours, theirs))
+    # Titles that normalize() writes alike score 1.0, the most there is.
+    if not {text for _, text in left if text}.isdisjoint(text for _, text in right):
+        return 1.0
+    # The ratio of every pair costs too much for records with many other titles.
+    if others is not None:
+        left, right = left[:1 + others], right[:1 + others]
+    places: dict = {}
+    left, right = ([(t, _characters(text, places), bool(_numbered(t))) for t, text in side]
+                   for side in (left, right))
+    # No score is above twice the shared characters over both lengths, so the
+    # pairs are tried from the highest such bound until none can do better. A
+    # pair of two volumes loses words first, and a title of signs has no bits.
+    bounds = sorted(((1.0 if not (x and y) or (vol_a and vol_b)
+                      else 2 * (x & y).bit_count() / (x.bit_count() + y.bit_count()), a, b)
+                     for a, x, vol_a in left for b, y, vol_b in right), key=_FIRST, reverse=True)
+    best = 0.0
+    for bound, a, b in bounds:
+        if bound <= best:
+            break
+        best = max(best, title_score(a, b))
+    return best
+
+
 def best_title_score(ours: List[str], theirs: List[str]) -> float:
     """The best title_score of a known title of one side and one of the other.
     The first title of each list is the main one."""
     if _two_numbers(ours[0], theirs[0]):
         return 0.0
-    return max(title_score(a, b) for a in ours if a.strip() for b in theirs if b.strip())
+    return best_ratio([a for a in ours if a.strip()], [b for b in theirs if b.strip()], _RATIO_OTHERS)
 
 
 def any_title_agrees(ours: List[str], theirs: List[str], medium: Optional[MediaType],

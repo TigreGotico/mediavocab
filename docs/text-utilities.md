@@ -94,7 +94,8 @@ reads no creator, so for it the pair always conflicts.
 
 `Signals.aka` holds other titles. `compare_signals` lets the title agree when
 any known title of one side agrees with any of the other, and `match_quality`
-takes the best of these titles. `compare` reads the main title only. `match_keys(record)` gives the candidate keys of a `Work` or
+takes the best of these titles: an equal title among all of them, else the best
+ratio over the main title and the first five others of each side. `compare` reads the main title only. `match_keys(record)` gives the candidate keys of a `Work` or
 `Signals`: the medium and each known title without a leading article.
 
 One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
