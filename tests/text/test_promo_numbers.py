@@ -71,3 +71,17 @@ def test_a_name_of_symbols_or_a_number_is_no_upload_mark(raw, title):
 def test_the_year_leaves_the_title_when_the_name_is_only_a_mark():
     result = parse_title("Official Trailer (2024)")
     assert (result.title, result.year) == ("Official Trailer", 2024)
+
+
+@pytest.mark.parametrize("name", [
+    "3:10 to Yuma", "2:22", "4:44 Last Day on Earth", "3-Iron", "1-800-Hot-Nite", "5-25-77",
+])
+def test_a_name_that_starts_with_a_number_stays_whole(name):
+    assert parse_title(f"Official Teaser {name} (2007)").title == name
+
+
+@pytest.mark.parametrize("raw", [
+    "Official Trailer 2: Dune", "Official Trailer 2 - Dune", "Official Trailer 2 | Dune",
+])
+def test_the_number_of_a_trailer_goes_before_a_separator(raw):
+    assert parse_title(raw).title == "Dune"

@@ -208,7 +208,7 @@ def _trailer_mark(lang: Optional[str]) -> re.Pattern:
     A number without "#" is that of the trailer only up to 5: "9" and "21" are names.
     """
     return re.compile(
-        rf"{_mark('marker_trailer', lang).pattern}(?:\s*#\d+|\s+[1-5](?=\s*(?:$|[-–—:|(\[])))?",
+        rf"{_mark('marker_trailer', lang).pattern}(?:\s*#\d+|\s+[1-5](?=\s*(?:$|[|(\[]|[-–—:](?!\S))))?",
         re.IGNORECASE)
 
 
