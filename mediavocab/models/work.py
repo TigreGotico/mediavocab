@@ -284,28 +284,33 @@ class Work(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _accept_country(cls, data):
-        """Put ``country`` into the slot of the media type."""
-        if not isinstance(data, dict) or "country" not in data:
+        """Read each country slot as a code and put ``country`` into the slot of
+        the media type. One validator for both: a validator of each slot is slower.
+        """
+        if not isinstance(data, dict):
             return data
-        # mediavocab.text imports this module.
-        from mediavocab.text.iso import country_or_empty
+        for slot in _COUNTRY_SLOTS:
+            value = data.get(slot)
+            if value and isinstance(value, str):
+                code = country_or_empty(value)
+                if code != value:
+                    data = {**data, slot: code}
+        if "country" not in data:
+            return data
         data = dict(data)
         country = data.pop("country")
-        country = country_or_empty(country) if isinstance(country, str) else ""
-        if not country:
+        slots = (data.get("production_country"), data.get("publication_country"),
+                 data.get("broadcaster_country"))
+        # A dump holds the value in its slot too.
+        if not country or country in slots:
             return data
-        given = {country_or_empty(data[s]) for s in _COUNTRY_SLOTS if data.get(s)} - {""}
-        if given - {country}:
+        country = country_or_empty(country) if isinstance(country, str) else ""
+        if not country or country in slots:
+            return data
+        if any(slots):
             raise ValueError(_TWO_COUNTRIES)
-        if not given:
-            data[COUNTRY_SLOT_FOR.get(data.get("media_type"), "production_country")] = country
+        data[COUNTRY_SLOT_FOR.get(data.get("media_type"), "production_country")] = country
         return data
-
-    @field_validator(*_COUNTRY_SLOTS)
-    @classmethod
-    def _clean_country(cls, v):
-        from mediavocab.text.iso import country_or_empty
-        return country_or_empty(v) if v else v
 
     @model_validator(mode="after")
     def _check(self) -> "Work":
@@ -561,3 +566,7 @@ Work.model_rebuild()
 WorkRelation.model_rebuild()
 Release.model_rebuild()
 ReleaseRelation.model_rebuild()
+
+
+# At the end: mediavocab.text imports Work and Release from this module.
+from mediavocab.text.iso import country_or_empty  # noqa: E402
