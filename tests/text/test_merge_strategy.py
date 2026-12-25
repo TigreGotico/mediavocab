@@ -9,6 +9,7 @@ from mediavocab.text import (
     merge,
     merge_all,
     merge_releases,
+    work_hash,
 )
 
 
@@ -229,3 +230,29 @@ def test_merge_all_passes_the_strategy_on_only_when_one_is_given():
              Work(title="Inception: The Full Title", media_type=MediaType.MOVIE)]
     assert merge_all(works, strict=False).title == "Inception"
     assert merge_all(works, strategy=DEFAULT_STRATEGY, strict=False).title == "Inception: The Full Title"
+
+
+@pytest.mark.parametrize("first, second, kept", [
+    ("Blade Runner", "blade runner ", "Blade Runner"),
+    ("blade runner ", "Blade Runner", "blade runner"),
+    ("  Blade Runner", "Blade Runner", "Blade Runner"),
+    ("Tom & Jerry    ", "Tom and Jerry", "Tom and Jerry"),
+])
+def test_title_length_leaves_out_outer_spaces(first, second, kept):
+    a = Work(title=first, media_type=MediaType.MOVIE, year=1982)
+    b = Work(title=second, media_type=MediaType.MOVIE, year=1982)
+    assert merge(a, b).title == kept
+    assert work_hash(merge(a, b)) == work_hash(Work(title=kept, media_type=MediaType.MOVIE, year=1982))
+
+
+def test_a_spaced_title_is_no_other_title():
+    a = Work(title="Blade Runner ", media_type=MediaType.MOVIE, aka=["Android"])
+    b = Work(title="Android ", media_type=MediaType.MOVIE)
+    m = merge(a, b)
+    assert (m.title, m.aka) == ("Blade Runner", ["Android"])
+
+
+def test_edition_length_leaves_out_outer_spaces():
+    a = Work(title="x", media_type=MediaType.MOVIE, edition="Criterion")
+    b = Work(title="x", media_type=MediaType.MOVIE, edition="criterion  ")
+    assert merge(a, b, strategy=MergeStrategy(edition_strategy="longest")).edition == "Criterion"

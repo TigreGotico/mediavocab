@@ -719,7 +719,8 @@ strategies of `title_strategy` and `edition_strategy` are "first", "longest" and
    conflict when nothing else differs, they carry no other live or remix mark and one is a known title of the other; the
    loser goes into `aka`. A conflict raises `IdentityConflict(field, values, fields)`. `strict=False` keeps the first
    value and logs one warning for each different conflict.
-2. `title` and `edition` use the tie-breaker of the strategy. Without a `strategy`, `DEFAULT_STRATEGY` applies and a
+2. `title` and `edition` use the tie-breaker of the strategy, without the spaces at their ends. "longest" takes the
+   second value only when it is longer. Without a `strategy`, `DEFAULT_STRATEGY` applies and a
    conflict keeps the first value. A strategy that the caller gives is followed on a conflict too, so a second merge of
    one record can change the result. Other scalar fields keep the first value. `""` and `None` are no opinion. An
    unstated `release_status`, `match_confidence` or `stream_mode` is no opinion. A record states a field when its
