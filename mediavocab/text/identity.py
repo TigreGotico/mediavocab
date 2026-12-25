@@ -316,7 +316,7 @@ def _version_patterns() -> Tuple[Tuple[re.Pattern, re.Pattern], ...]:
     remix = _alternation("version_remix")
     patterns = (
         # A year or a place after "live" at the start; "live" alone or at the end.
-        (rf"^(?:{start})\s+\S|^(?:{live})(?:$|\s+\d)|\b(?:{live})$", live),
+        (rf"^(?:{start})\s+\S|^(?:{live})(?:$|,?\s+\d)|\b(?:{live})$", live),
         (rf"^(?:{remix})\b|\b(?:{remix})$", remix))
     return tuple((re.compile(mark, re.IGNORECASE), re.compile(rf"\b(?:{word})\b", re.IGNORECASE))
                  for mark, word in patterns)

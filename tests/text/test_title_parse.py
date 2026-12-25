@@ -442,3 +442,32 @@ def test_two_recordings_stay_apart_after_parsing(raw):
     studio, other = (Signals(title=parse_title(name).title, medium=MediaType.MUSIC)
                      for name in ("Some Name", raw))
     assert compare_signals(studio, other)
+
+
+@pytest.mark.parametrize("raw, title", [
+    ("Dune (2021) | Q&A with Denis (Live)", "Dune"),
+    ("Breaking News | CNN (Live)", "Breaking News"),
+    ("Dune | Podcast - Live", "Dune"),
+])
+def test_a_mark_of_another_piece_between_pipes_stays_out(raw, title):
+    assert parse_title(raw).title == title
+
+
+@pytest.mark.parametrize("raw, year", [
+    ("Nirvana - About A Girl (Live On MTV Unplugged, 1993 / Unedited)", 1993),
+    ("Song (Live at Paris, 1972 HD)", 1972),
+    ("Song - Live at Paris, 1972", 1972),
+    ("Song (Live, 1986)", 1986),
+    ("Queen at Live Aid (live at Wembley Stadium, 13th July 1985)", 1985),
+    ("I Was Born to Love You (live at Summer Sonic, Tokyo, Japan / 2014)", 2014),
+    ("Song (Live Acoustic)", None),
+])
+def test_a_mark_stays_and_gives_the_year_after_its_comma(raw, year):
+    r = parse_title(raw)
+    assert (r.title, r.year) == (raw, year)
+
+
+def test_a_year_that_ends_a_tail_is_still_the_year():
+    r = parse_title("Artist - Live at X 1979")
+    assert (r.title, r.year) == ("Artist - Live at X", 1979)
+

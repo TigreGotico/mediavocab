@@ -259,7 +259,8 @@ for example `guessit.guessit("Show.Name.S01E02.720p.WEB-DL.x264-GRP.mkv")`.
 A live or remix mark in a bracket or a " - " tail stays in `title`, as in
 "Song (Live at Wembley)" or "Song - 2011 Remix": it names another recording,
 and `compare_signals` reads it there. Such a mark gives no `aka`, no edition and
-no year. The one exception is a year after a comma, as in "(Live at Paris, 1972)".
+no year. The one exception is a year after a comma, as in "(Live at Paris, 1972)". A mark in another piece between pipes
+leaves with that piece.
 
 The title ends at an upload mark: a language, a picture size, a codec, a
 season or an episode. Most of these words are also words of names, as in

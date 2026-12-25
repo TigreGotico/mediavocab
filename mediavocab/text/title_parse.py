@@ -66,6 +66,9 @@ _OTHER_SCRIPT_RE = re.compile(r"[\u0600-\u06ff\u3040-\u30ff\u3400-\u9fff]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
 # The last " - " tail of a name.
 _LAST_TAIL_RE = re.compile(r"(?<=\s[-–—]\s)[^-–—()\[\]{}【】|]+$")
+# A year that ends a tail without a comma is read as the year of the name.
+_BARE_YEAR_END_RE = re.compile(r"(?<![,\s])\s+(?:19|20)\d\d\s*$")
+_COMMA_YEAR_RE = re.compile(r",[^()]*?\b((?:18|19|20)\d\d)\b")
 # A remix is another recording, so "[HD Remix]" is not a mark.
 _REMIX_RE = re.compile(r"\bremix(?:es)?\b", re.IGNORECASE)
 
@@ -339,7 +342,7 @@ def _set_apart(text: str) -> Tuple[str, List[Tuple[str, str]]]:
 
     def hold(found: re.Match) -> str:
         content = found.group(0)
-        if not is_version_mark(content.strip("()[]【】 ")):
+        if not is_version_mark(content.strip("()[]【】 ")) or _BARE_YEAR_END_RE.search(content):
             return content
         # Braces separate as a bracket does, and no step reads a private-use character.
         marks.append(("{%s}" % chr(0xE000 + len(marks)), content))
@@ -379,8 +382,8 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
                 text = text[:m.start()] + " " + text[m.end():]
                 break
     # "(Live at Paris, 1972)" still names its year.
-    if year is None and (m := next(filter(None, (_NAMED_YEAR_RE.search(v) for _, v in versions)), None)):
-        year = int(m.group(2))
+    if year is None and (m := next(filter(None, (_COMMA_YEAR_RE.search(v) for _, v in versions)), None)):
+        year = int(m.group(1))
 
     unyeared = text
 
@@ -478,6 +481,8 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         segments = text.split("|")
         text = next((p for p in segments if _clean(p.replace(_END, " "))), segments[0]).rstrip()
 
+    piece = text
+
     # --- Cut / edition ---
     _BRACKET_CONTENT_RE = re.compile(r"\[([^\[\]]{2,40})\]")
 
@@ -535,8 +540,9 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         title = _clean(_PIPE_SPLIT_RE.sub("", unyeared)) or raw.strip()
 
     for held, mark in versions:
-        # A mark that left with an upload mark goes back; one of an episode title does not.
-        if held not in title and held not in text.partition(_EPISODE_END)[2]:
+        # A mark that left with an upload mark goes back; one of an episode title or of
+        # another piece between pipes does not.
+        if held not in title and held in piece.partition(_EPISODE_END)[0]:
             title += f" {mark}" if mark[0] in "([【" else f" - {mark}"
         title = title.replace(held, mark)
         aka = [name.replace(held, mark) for name in aka]
