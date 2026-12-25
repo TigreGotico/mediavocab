@@ -58,7 +58,7 @@ from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
     FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, any_title_agrees, best_title_score,
     compared_titles, disagree,
-    in_other_scripts, one_sided_subtitle, other_version, shared_medium, title_score, vouches_for_name,
+    in_other_scripts, one_sided_subtitle, other_version, shared_medium, title_score, two_numbers, vouches_for_name,
 )
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
@@ -222,15 +222,19 @@ def _vouched(ours: Signals, theirs: Signals) -> bool:
             and not in_other_scripts(ours.artist, theirs.artist))
 
 
-def _same_work_title(ours: Signals, theirs: Signals) -> bool:
+def _same_work_title(ours: Signals, theirs: Signals, given: Tuple[Optional[str], Optional[str]]) -> bool:
     """For two main titles that disagree: a vouched subtitle, or another title."""
     medium = shared_medium(ours.medium, theirs.medium)
     if one_sided_subtitle(ours.title, theirs.title, medium) and _vouched(ours, theirs):
         return True
     if not ours.aka and not theirs.aka:
         return False
-    return any_title_agrees([ours.title, *ours.aka], [theirs.title, *theirs.aka], medium,
-                            _vouched(ours, theirs))
+    vouched = _vouched(ours, theirs)
+    if any_title_agrees([ours.title, *ours.aka], [theirs.title, *theirs.aka], medium, vouched):
+        return True
+    # An other title keeps the form of its source, so try the given main titles too.
+    return (given != (ours.title, theirs.title) and not two_numbers(ours.title, theirs.title)
+            and any_title_agrees([given[0], *ours.aka], [given[1], *theirs.aka], medium, vouched))
 
 
 def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
@@ -257,7 +261,7 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
         unsure = (field == "artist" and bool(a and b) and in_other_scripts(a, b)
                   and not vouches_for_name(ours, theirs, shared))
         if version or unsure or disagree(rule, a, b, *medium):
-            if not version and field == "title" and _same_work_title(ours, theirs):
+            if not version and field == "title" and _same_work_title(ours, theirs, given):
                 continue
             if field == "title":
                 a, b = given
@@ -342,12 +346,16 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     """
     score = 1.0
     marked = other_version(local, candidate, shared_medium(local.medium, candidate.medium))
+    given = local.title, candidate.title
     local, candidate = _as_compared(local, candidate)
     if local.title and candidate.title:
         if marked:
             score = 0.0
         elif local.aka or candidate.aka:
-            score *= best_title_score([local.title, *local.aka], [candidate.title, *candidate.aka])
+            best = best_title_score([local.title, *local.aka], [candidate.title, *candidate.aka])
+            if given != (local.title, candidate.title) and not two_numbers(local.title, candidate.title):
+                best = max(best, best_title_score([given[0], *local.aka], [given[1], *candidate.aka]))
+            score *= best
         else:
             score *= title_score(local.title, candidate.title)
     if disagree("year", local.year, candidate.year, shared_medium(local.medium, candidate.medium)):

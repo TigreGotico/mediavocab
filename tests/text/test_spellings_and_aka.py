@@ -6,7 +6,7 @@ import pytest
 
 from mediavocab import MediaType, Signals, Work, compare_signals, match_quality
 from mediavocab.text.compare import score
-from mediavocab.text.identity import _two_numbers, compared_titles, other_version
+from mediavocab.text.identity import two_numbers, compared_titles, other_version
 
 MOVIE, BOOK, EPISODE, MUSIC = MediaType.MOVIE, MediaType.BOOK, MediaType.EPISODIC_SERIES, MediaType.MUSIC
 
@@ -43,8 +43,8 @@ def test_a_title_in_the_aka_of_the_other_side_agrees(medium, episode):
         x = Signals(title=a, medium=medium, episode=episode)
         y = Signals(title=b, aka=[a], medium=medium, episode=episode)
         # The two cases where no other title joins two main titles.
-        if (other_version(x, y, medium) or _two_numbers(a, b)
-                or _two_numbers(*compared_titles(x, y, medium))):
+        if (other_version(x, y, medium) or two_numbers(a, b)
+                or two_numbers(*compared_titles(x, y, medium))):
             continue
         query = Work(title=a, media_type=medium, episode=episode)
         work = Work(title=b, aka=[a], media_type=medium, episode=episode)

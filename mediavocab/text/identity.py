@@ -530,7 +530,7 @@ def _known(titles: List[str], medium: Optional[MediaType], places: dict) -> List
     return out
 
 
-def _two_numbers(a: str, b: str) -> bool:
+def two_numbers(a: str, b: str) -> bool:
     """True when two main titles are two numbers of one title: no other title
     of the two records joins them."""
     a, b = _one_form(a, b)
@@ -583,7 +583,7 @@ def says_a_title(title: str) -> bool:
 def best_title_score(ours: List[str], theirs: List[str]) -> float:
     """The best title_score of a main title and a known title of the other side.
     The first title of each list is the main one."""
-    if _two_numbers(ours[0], theirs[0]):
+    if two_numbers(ours[0], theirs[0]):
         return 0.0
     ours = ours[:1] + list(filter(says_a_title, ours[1:]))
     theirs = theirs[:1] + list(filter(says_a_title, theirs[1:]))
@@ -595,7 +595,7 @@ def any_title_agrees(ours: List[str], theirs: List[str], medium: Optional[MediaT
     """True when a main title agrees with a known title of the other side. The
     first title of each list is the main one. With ``vouched`` (year and creator
     agree) a subtitle on one side is no difference."""
-    if _two_numbers(ours[0], theirs[0]):
+    if two_numbers(ours[0], theirs[0]):
         return False
     main, other_main = ours[0], theirs[0]
     ours = ours[:1] + list(filter(says_a_title, ours[1:]))
