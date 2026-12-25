@@ -698,6 +698,10 @@ two main titles are two numbers of one title, no other title joins them and `mat
 takes an equal title, or the best ratio over `title` and the first five of `aka` on each side, so the order of `aka`
 counts. `signals_from(work)` fills `aka` from `Work.aka` and `Work.localized_titles`. No hash reads `aka`.
 
+**Series.** `Signals.series_title` is the series of an episode. `compare_signals` reports `series_title` when both
+sides give it and the two do not agree by the `series_title` rule of the table above, and `match_quality` halves. A
+series on one side only is no conflict. `signal_hash` does not read it. A dump without it has no `series_title` key.
+
 **Candidate keys.** `match_keys(record)` gives a key per known title of a `Work` or `Signals`: the medium and the
 normalised title without a leading English article ("the", "a", "an"). A shared key names a candidate and
 `compare_signals` decides. A record without a medium shares no key with one that has it: search each medium, or fill it

@@ -391,8 +391,12 @@ Fields: `title`, `aka`, `artist`, `year`, `country`, `runtime`, `medium`,
 `include_variants`, `content_form`, `playback_type`, `picture_format`,
 `programme_format`, `accessibility`, `role`.
 
-`Signals` have no series name. A provider that answers for an episode filters its source by the
-series name itself. A query with the series name as `title` finds the series record, not the episode.
+`series_title` is the series of an episode. A provider that answers for an episode filters its source
+by it and sets it on the signals that it returns. A query with the series name as `title` finds the
+series record, not the episode. `compare_signals` reports a conflict when both sides give a series and
+the names differ, and `match_quality` halves. `signal_hash` does not read it, so two episodes that
+differ only in the series have one hash. A dump without a series has no `series_title` key. A dump with
+one does not load in a mediavocab without the field.
 
 `Signals.country` is a single field (resolver-side hint). `Work.from_signals`
 puts it in `Work.country`.
@@ -611,9 +615,9 @@ A script writes this section from the code.
 **`Signals`** `title: Optional[str] = None`, `aka: List[str] = []`, `artist: Optional[str] = None`,
 `year: Optional[int] = None`, `country: Optional[str] = None`, `runtime: Optional[float] = None`,
 `medium: Optional[MediaType] = None`, `language: Optional[str] = None`, `season: Optional[int] = None`,
-`episode: Optional[int] = None`, `content_genres: List[str] = []`, `variant_kind: Optional[VariantKind] = None`,
-`edition: Optional[str] = None`, `region: Optional[str] = None`, `source_format: Optional[str] = None`,
-`fanedit_subtype: Optional[str] = None`, `include_variants: bool = False`,
+`episode: Optional[int] = None`, `series_title: Optional[str] = None`, `content_genres: List[str] = []`,
+`variant_kind: Optional[VariantKind] = None`, `edition: Optional[str] = None`, `region: Optional[str] = None`,
+`source_format: Optional[str] = None`, `fanedit_subtype: Optional[str] = None`, `include_variants: bool = False`,
 `content_form: Optional[ContentForm] = None`, `playback_type: Optional[PlaybackType] = None`,
 `picture_format: Optional[PictureFormat] = None`, `programme_format: Optional[ProgrammeFormat] = None`,
 `accessibility: List[AccessibilityKind] = []`, `role: SignalsRole = QUERY`
