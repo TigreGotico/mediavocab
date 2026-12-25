@@ -71,3 +71,8 @@ def test_two_names_with_two_external_ids_stay_two_artists():
 def test_an_empty_external_id_does_not_count():
     with pytest.raises(IdentityConflict):
         merge(_by("Prince", musicbrainz=""), _by("Queen", musicbrainz=""), strict=True)
+
+
+def test_an_external_id_of_only_spaces_does_not_count():
+    with pytest.raises(IdentityConflict):
+        merge(_by("Prince", musicbrainz=" "), _by("Queen", musicbrainz=" "), strict=True)

@@ -49,8 +49,8 @@ The model validator rejects pipeline sentinels.
 alpha-3 code or an everyday spelling becomes the code. `England`, `Scotland`,
 `Wales`, `Britain` and `Northern Ireland` are `GB`. A closed list of own names,
 for example `Deutschland`, `España` or `日本`, is read too. Kosovo has no ISO code,
-and `XK` is its code here. A former state, for example `USSR`, `SU` or `DDR`, stays as
-written. The MusicBrainz codes `XC` and `XG` become `Czechoslovakia` and
+and `XK` is its code here. A closed list of former states, for example `USSR`,
+`SU` or `DDR`, stays as written. The MusicBrainz codes `XC` and `XG` become `Czechoslovakia` and
 `East Germany`. Any other value, for example `Europe` or `XW`, becomes empty and
 logs one warning. `region` is a release region and stays as written.
 

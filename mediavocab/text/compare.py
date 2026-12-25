@@ -361,10 +361,16 @@ def _words_of(text: str) -> str:
 
 def _same_person(a: EntityRef, b: EntityRef) -> bool:
     """External IDs of one kind decide; without them, the name does."""
-    shared = [k for k, v in a.external_ids.items() if v and b.external_ids.get(k)]
+    theirs = b.external_ids
+    shared = [k for k, v in a.external_ids.items() if v.strip() and theirs.get(k, "").strip()]
     if shared:
         return all(a.external_ids[k] == b.external_ids[k] for k in shared)
     return _words_of(a.name) == _words_of(b.name)
+
+
+def _join_ids(ours: Dict[str, str], theirs: Dict[str, str]) -> Dict[str, str]:
+    """``ours`` wins, but an empty ID never wins over a filled one."""
+    return {**theirs, **ours, **{k: v for k, v in theirs.items() if not ours.get(k, "").strip()}}
 
 
 def _same_role(a: Credit, b: Credit) -> bool:
@@ -383,7 +389,7 @@ def _join_credits(work: Work, credits: List[Credit]) -> None:
             added.append(credit)
             continue
         entity = old[at].entity
-        ids = {**credit.entity.external_ids, **entity.external_ids}
+        ids = _join_ids(entity.external_ids, credit.entity.external_ids)
         if ids != entity.external_ids:
             old[at] = old[at].model_copy(update={"entity": entity.model_copy(update={"external_ids": ids})})
             learned = True
@@ -493,6 +499,8 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
             # color=False on monochrome film).
             if cur in (None, "") and new not in (None, ""):
                 _put(base, name, new)
+            elif name == "external_ids":
+                _put(base, name, _join_ids(cur, new))
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)  # current wins on key conflict
@@ -586,6 +594,8 @@ def merge_releases(*releases: Release,
                 continue  # §5.5: an unlocked release lists no regions
             if cur in (None, "") and new not in (None, ""):
                 _put(base, name, new)
+            elif name == "external_ids":
+                _put(base, name, _join_ids(cur, new))
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)

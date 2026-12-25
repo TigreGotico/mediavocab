@@ -2321,9 +2321,11 @@ def merge(*works: Work, strategy: MergeStrategy | None = None,
 
     1. Each input is compared with the result so far, by `compare()`, and two
        artists (§6.3) of a piece of music that share no name and no external ID
-       are a conflict too. A value that only one side has is no conflict. Two main titles that differ are no conflict when
-       nothing else differs, they carry no other live or remix mark, and one is
-       a known title of the other record; the title that loses goes into `aka`.
+       are a conflict too. They share an external ID when both hold a filled
+       ID of one kind and no such ID differs. A value that only one side has is
+       no conflict. Two main titles that differ are no conflict when nothing
+       else differs, they carry no other live or remix mark, and one is a known
+       title of the other record; the title that loses goes into `aka`.
        On a conflict, the default raises
        `IdentityConflict(field, values, fields)`. `strict=False` keeps the first
        value and logs one warning for each different conflict.
