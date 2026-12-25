@@ -189,7 +189,8 @@ def _factors(query: Work, candidate: Work) -> tuple:
     titles = [main, *filter(says_a_title, others)]
     title = best_ratio([mine], [t for t in titles if t])
     # An other title keeps the form of its source, so try the given main title too.
-    if (mine, main) != (query.title, candidate.title) and not two_numbers(mine, main):
+    if (len(titles) > 1 and title < 1.0 and (mine, main) != (query.title, candidate.title)
+            and not two_numbers(mine, main)):
         title = max(title, best_ratio([query.title], [t for t in (candidate.title, *titles[1:]) if t]))
     if other_version(query, candidate, shared_medium(query.media_type, candidate.media_type)):
         title = 0.0

@@ -120,7 +120,8 @@ vouch for a subtitle.
 ### Spellings of one title
 
 The same operations read these spellings of the main titles as one. They do not
-read them in `aka`. No hash does.
+read them in `aka`. A main title as it is given also agrees with the same text
+in `aka`. No hash reads these spellings.
 
 - "&" and "and" or "e", when the other title writes the word.
 - For a book, "A Novel" after ":" or "," at the end.
