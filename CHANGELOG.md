@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.8.0a1](https://github.com/TigreGotico/mediavocab/tree/3.8.0a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.7.1a1...3.8.0a1)
+
+**Merged pull requests:**
+
+- feat: join the lists of one work in merge, and report conflicts by compare\(\) [\#113](https://github.com/TigreGotico/mediavocab/pull/113) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.7.1a1](https://github.com/TigreGotico/mediavocab/tree/3.7.1a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.7.0a2...3.7.1a1)
