@@ -1,23 +1,7 @@
-"""ISO-8601 date / datetime boundary type.
+"""The type of a date field that holds an ISO-8601 date or datetime as text.
 
-Pydantic field validator + reusable annotated alias for fields that
-carry "an ISO-8601 date or datetime, possibly with a timezone." Used
-on ``Release.release_date`` and on ``AvailabilityWindow`` start / end
-boundaries (which carry broadcast slots in datetime form, spec §5.5) —
-anywhere mediavocab persists a wire-format date string instead of a
-typed ``datetime``.
-
-Why a string and not :class:`~datetime.datetime`?
-
-- Sources hand us partial data ("2025", "2025-09") that ``datetime``
-  cannot represent.
-- Round-trip-stable serialisation: the string is the canonical form
-  for cross-source dedup hashes; reformatting via ``datetime.isoformat()``
-  drops the input precision and breaks hash equality.
-
-The validator only enforces *parseability*: a non-empty value must
-parse as either an ISO-8601 date or datetime. We never normalise.
-Empty / ``None`` is always allowed — absence is not a value (A2).
+The text stays as the source wrote it, because a source can give only a year
+or a month.
 """
 from __future__ import annotations
 
@@ -34,19 +18,11 @@ _ISO_DATE_RE = re.compile(
 
 
 def parse_iso_date(value: Optional[str]) -> Optional[str]:
-    """Validate an ISO-8601 date / datetime string, return it unchanged.
+    """Return ``value`` unchanged if it is an ISO-8601 date or datetime.
 
-    Accepts:
-
-    - Full datetime with offset:           ``2025-09-05T19:00:00+01:00``
-    - Datetime in UTC with ``Z`` suffix:   ``2025-09-05T19:00:00Z``
-    - Datetime without offset:             ``2025-09-05T19:00:00``
-    - Date:                                ``2025-09-05``
-    - Year-month:                          ``2025-09``
-    - Year only:                           ``2025``
-
-    Empty string and ``None`` are passed through unchanged — they mean
-    "unknown", not invalid (A2).
+    A year, a year and month, a date, and a datetime with an offset, with ``Z``
+    or without a zone are valid. ``None`` and "" mean unknown and pass. A bad date
+    raises ``ValueError``, and a value that is no string raises ``TypeError``.
     """
     if value is None or value == "":
         return value

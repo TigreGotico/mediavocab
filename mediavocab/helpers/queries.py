@@ -165,22 +165,12 @@ def group_by_hash(works: Iterable[Work]) -> Dict[str, List[Work]]:
 # ---------------------------------------------------------------------------
 
 def is_available(release: Release, region: str = "", at: Optional[str] = None) -> bool:
-    """Return True iff `release` is available in `region` at time `at`.
+    """True if ``release`` is available in ``region`` at the time ``at``.
 
-    Args:
-        release: the Release to check.
-        region: ISO 3166-1 alpha-2 country code. Empty string = region not checked.
-        at: ISO date string (year, year-month, or full date). None = time not checked.
-
-    Rules applied in order:
-    1. If `region` given and release is region-locked and `region` not in
-       `regions_available` → False.
-    2. If `at` given and `availability_windows` non-empty → True only if `at`
-       falls within at least one window (start ≤ at ≤ end). An `end` that is a
-       year or a month includes the whole year or month. Availability
-       timing lives in this one typed home (A7); there are no parallel
-       scalar bounds.
-    3. Otherwise → True.
+    ``region`` is an ISO 3166-1 alpha-2 code and ``at`` an ISO year, month or
+    date; an empty value is not checked. A region-locked release needs its region
+    in ``regions_available``. A release with availability windows needs ``at``
+    inside one of them, and an end that is a year or a month includes all of it.
     """
     from mediavocab._iso_date import iso_compare
 

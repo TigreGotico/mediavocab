@@ -45,8 +45,8 @@ and lets the resolver fan out fully.
 checks (mediavocab/models/protocols.py:`_three_axis_gate`):
 
 ```
-(no `media`         declared OR signals.medium         in self.media)
-AND (no `playback_type` declared OR signals.playback_type in self.playback_type)
+(no `media`         declared OR the query has no value OR signals.medium        in self.media)
+AND (no `playback_type` declared OR the query has no value OR signals.playback_type in self.playback_type)
 AND (no `genre_filter`  declared OR self.genre_filter ∩ signals.content_genres)
 ```
 
@@ -75,7 +75,7 @@ case: used by `wikidata` and `skyhook`).
 
 ```python
 from mediavocab import (
-    MediaType, PlaybackType, Signals, infer_playback_type,
+    PlaybackType, Signals, infer_playback_type,
 )
 
 VERB_TO_MODALITY = {
@@ -97,7 +97,6 @@ def parse(utterance: str) -> Signals:
 
 # A request to play asks for audio, so a video provider does not get the lookup.
 query = parse("play Bohemian Rhapsody")
-query.medium = MediaType.EPISODIC_SERIES
 print(TvmazeProvider().matches(query))  # False
 ```
 

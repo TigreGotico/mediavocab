@@ -1,44 +1,9 @@
-"""Signals — the resolver query / observation / consensus model.
+"""Signals: what a query, a provider answer or a merged result says about a work.
 
-``Signals`` exists *only* in the resolver pipeline. The taxonomy and
-``Work`` / ``Release`` / ``Entity`` models do not use it; persisted
-records are ``Work``s. See spec §1.7 (non-goals) and the
-provider-protocol pattern doc for the full scope rules.
-
-The same shape carries three roles, distinguished by *direction of flow*:
-
-1. **Query** (caller → resolver). Filled with what the caller knows;
-   passed to ``MetadataProvider.matches(signals)`` to gate dispatch
-   and ``MetadataProvider.lookup(signals)`` to fetch.
-2. **Observation** (provider → consolidator). The provider re-emits a
-   ``Signals`` on its ``ProviderMatch.signals`` describing what *it*
-   believes the work is. The consolidator compares observations
-   across providers via :func:`compare_signals` and discards
-   conflicts.
-3. **Result** (consolidator → caller). The merged consensus on
-   ``ResolveResult.signals`` produced by :func:`merge_signals` — the
-   closest the resolver pipeline gets to a ``Work``, but not a
-   ``Work``: no canonical hash, no credits, no tracklist, no
-   accessibility profile. A consumer that needs a ``Work`` calls a
-   separate constructor (e.g.
-   ``metadatarr.canonicalize.work_from_resolve_result``).
-
-Why the field overlap with ``Work`` is intentional: cross-provider
-comparison needs identical comparable structure. The duplication is
-the reason the comparator can be written once. The orthogonality
-axiom (A6) keeps ``Signals``-only fields off ``Work``:
-``include_variants``, ``fanedit_subtype``, ``playback_type``,
-``picture_format``, ``programme_format`` and ``accessibility`` are all
-routing hints, not identity claims.
-
-Comparison rules (encoded in :func:`compare_signals`):
-
-- A field absent on either side is **not** a disagreement.
-- All overlapping fields must agree → matched.
-- Any single overlapping field disagrees → conflict (caller decides
-  whether to quarantine, demote confidence, or accept).
-- ``playback_type`` is a query hint and is **never** a conflict-eligible
-  field; providers don't observe it, the comparator skips it.
+``compare_signals`` compares two bags and ``merge_signals`` joins them. A field
+that one side lacks is no disagreement. A consumer that needs a ``Work`` builds
+one: a bag has no hash of a work, no credits and no tracklist.
+``playback_type`` is a hint of the query and is never compared.
 """
 from __future__ import annotations
 
@@ -73,17 +38,8 @@ _COMPARED = (
 
 
 class SignalsRole(str, Enum):
-    """Lifecycle role of a Signals bag in the resolver pipeline
-    (spec: §1.7 — resolver-only, not a persisted model).
-
-    A single ``Signals`` type carries three roles distinguished by direction
-    of flow (see module docstring §1–3). The ``role`` field makes the current
-    lifecycle phase explicit so callers don't have to infer it from context.
-
-    - ``QUERY``: filled by the caller before dispatch; passed to providers.
-    - ``OBSERVATION``: filled by a provider after lookup; describes what the
-      provider believes the work is.
-    - ``RESULT``: produced by the consolidator; the merged consensus.
+    """Where a bag stands: ``QUERY`` from the caller, ``OBSERVATION`` from a provider,
+    ``RESULT`` of a merge.
     """
 
     QUERY = "query"
@@ -95,25 +51,18 @@ _LOG = logging.getLogger(__name__)
 
 
 class Signals(BaseModel):
-    """Resolver-pipeline bag, normalised for cross-provider comparison
-    (spec: A6/§1.7 — resolver-only, not a persisted model).
+    """What is known about a work, in the form that providers compare.
 
-    Field overlap with Work is deliberate (one comparator); A6 keeps
-    Signals-only routing hints (``include_variants``, ``playback_type``,
-    ``picture_format``, ``programme_format``, ``accessibility``,
-    ``fanedit_subtype``) off Work — they are routing claims,
-    not identity, so they never enter ``signal_hash`` or ``compare_signals``.
-
-    Sub-classifications of ``VariantKind`` that the foundation
-    deliberately omits (FANFIX, FANMIX, FANEDIT_SHORT, BONUS_TRACKS)
-    live in ``edition`` / ``fanedit_subtype`` as free strings.
+    ``include_variants``, ``playback_type``, ``picture_format``,
+    ``programme_format`` and ``accessibility`` route a query. They are no identity,
+    so ``signal_hash`` and ``compare_signals`` skip them.
     """
 
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
     title: Optional[str] = None
-    # Other titles of the same work. A title agrees when a main title agrees with
-    # one of them; no hash reads them.
+    # Other titles of this one work, not the name of its series or of a part of it.
+    # A title agrees when a main title agrees with one of them; no hash reads them.
     # A dump without other titles stays readable for models with no such field.
     aka: List[str] = Field(default_factory=list, exclude_if=lambda titles: not titles)
     artist: Optional[str] = None       # for music/podcast: artist; for video: director
@@ -207,8 +156,7 @@ class Signals(BaseModel):
 
 
 class SignalConflict(BaseModel):
-    """One signal field on which two ``Signals`` bags disagree
-    (spec: §6.5 — the Signals-layer analogue of Conflict; absence is unknown, A2)."""
+    """A field on which two ``Signals`` bags disagree."""
 
     model_config = ConfigDict(extra="forbid")
 

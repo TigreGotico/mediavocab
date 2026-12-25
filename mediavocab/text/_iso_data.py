@@ -1,6 +1,7 @@
-"""Embedded ISO 639 / 3166-1 data, from pycountry and the iso-codes JSON files;
-neither is a runtime dependency (spec: §6.7). The tables feed the identity
-hashes: a change of them needs a new NORMALISE_TITLE_VERSION."""
+"""ISO 639 and 3166-1 data, from pycountry and the iso-codes files, so that
+neither is a dependency. The hashes read these tables: a change of them needs a
+new ``NORMALISE_TITLE_VERSION``.
+"""
 
 LANGUAGES_639_1 = {
     'aa': 'Afar',
