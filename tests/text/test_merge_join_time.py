@@ -103,3 +103,30 @@ def test_a_digit_that_is_not_decimal_is_no_number(title):
     assert compare_module.compare(music(title), music("Other")) != []
     assert merge(record, record) == record
     assert len(merge(record, album([title], disc=2)).tracklist) == 1
+
+
+def outlines(monkeypatch, first, second):
+    made = []
+    real = compare_module.outline
+    monkeypatch.setattr(compare_module, "outline", lambda *a: made.append(1) or real(*a))
+    merge(first, second)
+    return len(made)
+
+
+@pytest.mark.parametrize("build", [album, related], ids=["tracks", "relations"])
+@pytest.mark.parametrize("count", [1, 12, 40])
+def test_two_equal_lists_need_no_outline(monkeypatch, build, count):
+    assert outlines(monkeypatch, build(names("North")[:count]), build(names("North")[:count])) == 0
+
+
+@pytest.mark.parametrize("build", [album, related], ids=["tracks", "relations"])
+def test_a_list_of_two_needs_no_outline(monkeypatch, build):
+    assert outlines(monkeypatch, build(names("North")[:2]), build(names("Quiet"))) == 0
+
+
+@pytest.mark.parametrize("first, second", [
+    (album(names("North")), album(names("Quiet"), disc=2)),
+    (related(names("North")), related(names("Quiet"))),
+], ids=["tracks", "relations"])
+def test_each_work_is_outlined_once(monkeypatch, first, second):
+    assert outlines(monkeypatch, first, second) == 2 * 40

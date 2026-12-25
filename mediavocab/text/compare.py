@@ -10,8 +10,8 @@ import logging
 import re
 from bisect import bisect_right
 from dataclasses import dataclass
-from functools import cmp_to_key, lru_cache
-from typing import Any, Dict, List, Optional, Set
+from functools import cached_property, cmp_to_key, lru_cache
+from typing import Any, Callable, Dict, List, Optional, Set
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -437,22 +437,35 @@ def _slot_key(appearance) -> tuple:
     return appearance.disc, appearance.position
 
 
-def _by_title(works: list, places: dict) -> Dict[str, list]:
-    """Each work with its outline, under its title."""
-    out: Dict[str, list] = {}
-    for work in works:
-        out.setdefault(work.title, []).append((work, outline(work, places)))
-    return out
+# A search with fewer works than this on one of its sides costs less than the outlines that would shorten it.
+_OUTLINED_FROM = 3
 
 
-def _has_one(work: Work, places: dict, others: Dict[str, list]) -> bool:
-    """True when a work of ``others`` (``_by_title``) has no conflict with ``work``."""
-    # A work of the same title most often ends the search, so it is tried first.
-    if any(not _work_conflicts(work, other) for other, _ in others.get(work.title, ())):
-        return True
-    ours = outline(work, places)
-    return any(may_be_one_work(ours, theirs) and not _work_conflicts(work, other)
-               for title, same in others.items() if title != work.title for other, theirs in same)
+class _Titled:
+    """(item, its work) pairs to search, under the title of each work and outlined on first need."""
+
+    def __init__(self, pairs, places: dict):
+        self.pairs = list(pairs)
+        self.places = places
+        self.same: Dict[str, list] = {}
+        for item, work in self.pairs:
+            self.same.setdefault(work.title, []).append(item)
+
+    @cached_property
+    def outlines(self) -> list:
+        return [(work.title, item, outline(work, self.places)) for item, work in self.pairs]
+
+    def has_one(self, work: Work, matches: Callable, queries: int) -> bool:
+        """True when ``matches``, the full comparison with ``work``, accepts an item. ``queries`` counts the
+        works that search these pairs."""
+        # A work of the same title most often ends the search, so it is tried first and needs no outline.
+        if any(matches(item) for item in self.same.get(work.title, ())):
+            return True
+        if min(queries, len(self.pairs)) < _OUTLINED_FROM:
+            return any(matches(item) for item, other in self.pairs if other.title != work.title)
+        ours = outline(work, self.places)
+        return any(title != work.title and may_be_one_work(ours, theirs) and matches(item)
+                   for title, item, theirs in self.outlines)
 
 
 def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> None:
@@ -469,16 +482,14 @@ def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> No
     places: dict = {}
     for slot in slots.keys() & theirs.keys():
         for ours, others in ((slots[slot], theirs[slot]), (theirs[slot], slots[slot])):
-            facts = _by_title(others, places)
-            if not all(_has_one(w, places, facts) for w in ours):
+            found = _Titled(((o, o) for o in others), places)
+            if not all(found.has_one(w, lambda o: not _work_conflicts(w, o), len(ours)) for w in ours):
                 _log_conflict(titles, field, f"differs at disc {slot[0]}, position {slot[1]}")
                 return
-    seen = _by_title([b.work for b in old], places)
-    added = []
-    for a in tracks:
-        if _slot_key(a) not in slots:
-            if not _has_one(a.work, places, seen):
-                added.append(a)
+    seen = _Titled(((b.work, b.work) for b in old), places)
+    fresh = [a for a in tracks if _slot_key(a) not in slots]
+    added = [a for a in fresh
+             if not seen.has_one(a.work, lambda other: not _work_conflicts(a.work, other), len(fresh))]
     _extend(record, field, added, _slot_key)
 
 
@@ -486,16 +497,15 @@ def _join_relations(record: BaseModel, relations: list, conflicts) -> None:
     if not relations:
         return
     places: dict = {}
-    seen: Dict[Any, list] = {}
+    kinds: Dict[Any, list] = {}
     for o in record.relations:
         work = o.target if isinstance(o.target, Work) else o.target.work
-        seen.setdefault(o.kind, []).append((o.target, outline(work, places)))
-    added = []
-    for r in relations:
-        ours = outline(r.target if isinstance(r.target, Work) else r.target.work, places)
-        if not any(may_be_one_work(ours, theirs) and not conflicts(target, r.target)
-                   for target, theirs in seen.get(r.kind, ())):
-            added.append(r)
+        kinds.setdefault(o.kind, []).append((o.target, work))
+    seen = {kind: _Titled(pairs, places) for kind, pairs in kinds.items()}
+    none = _Titled((), places)
+    added = [r for r in relations
+             if not seen.get(r.kind, none).has_one(r.target if isinstance(r.target, Work) else r.target.work,
+                                                   lambda target: not conflicts(target, r.target), len(relations))]
     _extend(record, "relations", added)
 
 
