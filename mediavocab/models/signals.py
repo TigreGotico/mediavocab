@@ -272,13 +272,14 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
 
 
 def merge_signals(*bags: Signals) -> Signals:
-    """First non-empty value wins per field. ``content_genres`` and ``aka``
-    are unioned (insertion order preserved). ``role`` is excluded (metadata,
+    """First non-empty value wins per field. ``content_genres``, ``aka`` and
+    ``accessibility`` are unioned (insertion order preserved). ``role`` is excluded (metadata,
     not data) — the caller sets it via ``.as_result()``."""
     fields = ("title", "artist", "year", "country", "runtime", "medium",
               "language", "season", "episode",
               "variant_kind", "edition", "region", "source_format",
-              "fanedit_subtype", "content_form")
+              "fanedit_subtype", "content_form",
+              "playback_type", "picture_format", "programme_format")
     out: Dict[str, Any] = {}
     for f in fields:
         for b in bags:
@@ -297,6 +298,8 @@ def merge_signals(*bags: Signals) -> Signals:
     if any([b.aka for b in bags]):
         out["aka"] = list(dict.fromkeys(title for b in bags for title in b.aka))
     out["include_variants"] = any(getattr(b, "include_variants", False) for b in bags)
+    if any(b.accessibility for b in bags):
+        out["accessibility"] = list(dict.fromkeys(kind for b in bags for kind in b.accessibility))
     return Signals(**out)
 
 

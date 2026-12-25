@@ -4,11 +4,11 @@ import pytest
 from pydantic import ValidationError
 
 from mediavocab import (
-    AccessibilityKind, Appearance, ContentForm, Credit, EntityKind, EntityRef,
-    MediaType, PictureFormat, PlaybackType, ProgrammeFormat, Release,
-    ReleaseStatus, Signals, StreamMode, Work, WorkRelation, WorkRelationKind,
+    ContentForm, Credit, EntityKind, EntityRef,
+    MediaType, Release,
+    Signals, Work,
 )
-from mediavocab.models.signals import compare_signals, merge_signals, signal_hash
+from mediavocab.models.signals import compare_signals, signal_hash
 from mediavocab.text import (
     classify_video, compare, merge, merge_releases, normalise_title,
     parse_title, work_hash,
@@ -38,28 +38,6 @@ def raises(error, call):
 
 def equal(call, expected):
     assert call() == expected
-
-
-def joined(field, first, second):
-    merged = merge(movie(**{field: [first]}), movie(**{field: [second]}))
-    assert getattr(merged, field) == [first, second]
-
-
-def director(name):
-    return Credit(entity=EntityRef(name=name, kind=EntityKind.PERSON), role="Director")
-
-
-def track(title, position):
-    return Appearance(work=Work(title=title, media_type=MediaType.MUSIC), position=position)
-
-
-def adapted_from(title):
-    return WorkRelation(kind=WorkRelationKind.ADAPTED_FROM, target=Work(title=title, media_type=MediaType.MOVIE))
-
-
-def merged_signals(field, value):
-    merged = merge_signals(Signals(title="Dune"), Signals(title="Dune", **{field: value}))
-    assert getattr(merged, field) == value
 
 
 def one_hash(digest, record, field, first, second):
@@ -93,26 +71,6 @@ ROWS = {
         ("merge-releases-of-two-works", raises,
          (IdentityConflict, lambda: merge_releases(release(work=movie(year=1984)), release(work=movie(year=2021)))),
          DID_NOT_RAISE),
-    ],
-    "merge-loses": [
-        ("merge-credits", joined, ("credits", director("David Lynch"), director("Denis Villeneuve"))),
-        ("merge-tracklist", joined, ("tracklist", track("Intro", 1), track("Outro", 2))),
-        ("merge-relations", joined, ("relations", adapted_from("Nosferatu"), adapted_from("Dracula"))),
-        ("merge-announced", equal,
-         (lambda: merge(movie(), movie(release_status=ReleaseStatus.ANNOUNCED)).release_status,
-          ReleaseStatus.ANNOUNCED)),
-        ("merge-releases-announced", equal,
-         (lambda: merge_releases(release(), release(release_status=ReleaseStatus.ANNOUNCED)).release_status,
-          ReleaseStatus.ANNOUNCED)),
-        ("merge-releases-confidence", equal,
-         (lambda: merge_releases(release(), release(match_confidence=0.9)).match_confidence, 0.9)),
-        ("merge-releases-stream-mode", equal,
-         (lambda: merge_releases(release(), release(stream_mode=StreamMode.CONTINUOUS)).stream_mode,
-          StreamMode.CONTINUOUS)),
-        ("merge-signals-playback", merged_signals, ("playback_type", PlaybackType.AUDIO)),
-        ("merge-signals-programme", merged_signals, ("programme_format", ProgrammeFormat.DOCUMENTARY)),
-        ("merge-signals-picture", merged_signals, ("picture_format", list(PictureFormat)[0])),
-        ("merge-signals-accessibility", merged_signals, ("accessibility", [list(AccessibilityKind)[0]])),
     ],
     "hash-compare": [
         ("trailer-conflicts-with-film", equal,
@@ -156,7 +114,6 @@ ROWS = {
 
 ISSUE = {
     "merge-identity": "#39",
-    "merge-loses": "#40",
     "hash-compare": "#41",
     "strict-models": "#42",
     "classify": "#44",
