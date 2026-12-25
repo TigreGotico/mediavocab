@@ -309,6 +309,14 @@ def _alternation(name: str) -> str:
     return "|".join(map(re.escape, sorted(voc_all(name), key=len, reverse=True)))
 
 
+_MONTH = (r"(?:january|february|march|april|may|june|july|august|september|october|november|december"
+          r"|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\b\.?")
+_DAY = r"\d{1,2}(?:st|nd|rd|th)?"
+# A month, a date or a year, and nothing after it.
+_DATE = (rf"(?:(?:{_DAY}\s+)?{_MONTH}(?:\s+{_DAY}\b,?)?(?:\s*(?:18|19|20)\d\d)?"
+         r"|(?:18|19|20)\d\d|\d{1,4}[./-]\d{1,2}[./-]\d{1,4})")
+
+
 @lru_cache(maxsize=None)
 def _version_patterns() -> Tuple[Tuple[re.Pattern, re.Pattern], ...]:
     """(the mark in a bracket or tail, the word in an edition) for live and remix."""
@@ -316,7 +324,7 @@ def _version_patterns() -> Tuple[Tuple[re.Pattern, re.Pattern], ...]:
     remix = _alternation("version_remix")
     patterns = (
         # A year or a place after "live" at the start; "live" alone or at the end.
-        (rf"^(?:{start})\s+\S|^(?:{live})(?:$|\s+\d|,(?:\s+[^\W\d_]+)?\s+\d)|\b(?:{live})$", live),
+        (rf"^(?:{start})\s+\S|^(?:{live})(?:$|\s+\d|,\s*{_DATE}$)|\b(?:{live})$", live),
         (rf"^(?:{remix})\b|\b(?:{remix})$", remix))
     return tuple((re.compile(mark, re.IGNORECASE), re.compile(rf"\b(?:{word})\b", re.IGNORECASE))
                  for mark, word in patterns)

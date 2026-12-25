@@ -71,8 +71,7 @@ _NUMBER_ONLY_RE = re.compile(r"\s*\d*\s*(?=[\[(]|$)")
 # The last " - " tail of a name, which brackets may follow.
 _LAST_TAIL_RE = re.compile(
     r"(?<=\s[-–—]\s)[^-–—()\[\]{}【】|]+(?=(?:(?:\([^()]*\)|\[[^\[\]]*\]|【[^【】]*】)\s*)*$)")
-# A year that ends a tail without a comma is read as the year of the name.
-_BARE_YEAR_END_RE = re.compile(r"(?<![,\s])\s+(?:19|20)\d\d\s*$")
+_ANY_YEAR_RE = re.compile(r"(?<!\d)(?:18|19|20)\d\d(?!\d)")
 _COMMA_YEAR_RE = re.compile(r",[^()]*?\b((?:18|19|20)\d\d)\b")
 # A remix is another recording, so "[HD Remix]" is not a mark.
 _REMIX_RE = re.compile(r"\bremix(?:es)?\b", re.IGNORECASE)
@@ -343,14 +342,14 @@ def _split_scripts(name: str) -> List[str]:
     return [" ".join(part) for part in parts]
 
 
-def _before_upload_marks(tail: str, lang: Optional[str]) -> int:
-    """The length of ``tail`` without the upload marks at its end."""
-    patterns = (_mark("marker_video", lang), _trailer_mark(lang), _any_format(lang), _any_mark(lang))
-    spans = [m.span() for rx in patterns for m in rx.finditer(tail)]
-    end = len(tail.rstrip())
-    while starts := [a for a, b in spans if b == end and a]:
-        end = len(tail[:min(starts)].rstrip())
-    return end
+def _reads_in(tail: str, lang: Optional[str]) -> bool:
+    """True when the parser reads something in ``tail`` besides a version mark."""
+    return bool(
+        _ANY_YEAR_RE.search(tail) or _SEASON_EPISODE_RE.search(tail)
+        or _season_re(lang).search(tail) or _episode_re(lang).search(tail)
+        or _mark("marker_video", lang).search(tail) or _any_format(lang).search(tail)
+        # A cut counts wherever it stands.
+        or any(mark.counts or not mark.ends for mark in _find_marks(tail, lang)))
 
 
 def _set_apart(text: str, lang: Optional[str]) -> Tuple[str, List[Tuple[str, str]]]:
@@ -367,10 +366,10 @@ def _set_apart(text: str, lang: Optional[str]) -> Tuple[str, List[Tuple[str, str
 
     def hold_tail(found: re.Match) -> str:
         tail = found.group(0)
-        end = _before_upload_marks(tail, lang)
-        if _BARE_YEAR_END_RE.search(tail[:end]):
+        if _reads_in(tail, lang):
             return tail
-        return hold(tail[:end]) + tail[end:]
+        mark = tail.rstrip()
+        return hold(mark) + tail[len(mark):]
 
     text = _BRACKET_RE.sub(lambda m: hold(m.group(0)), text)
     return _LAST_TAIL_RE.sub(hold_tail, text), marks
