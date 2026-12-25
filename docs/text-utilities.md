@@ -173,14 +173,17 @@ A title with a part and a title without one are compared as they are.
 ### Live and remix marks
 
 For music, a title whose trailing bracket or " - " tail says "live" or "remix"
-does not agree with a title that has no such mark: "Lover" and "Lover (Live from
-Paris)" are two recordings. `compare`, `compare_signals`, `score` and
-`match_quality` all read the mark. "live" counts alone, at the end of the tail,
-or before a place or a year, so "(Live and Let Die)" is a name. "live" after
-"I", "we", "you", "they", "to" or "long" is part of a phrase, so "(The Place
-Where We Live)" is no mark. The record
-without the mark agrees when its `edition` says "live" or "remix". The words are
-in the `version_*.voc` files of each locale.
+does not agree with a title that has no such mark: "Lover" and "Lover (Live
+from Paris)" are two recordings. `compare`, `compare_signals`, `score` and
+`match_quality` all read the mark. "live" counts alone, at the end of the
+tail, or before a place or a year, so "(Live and Let Die)" is a name. "live"
+after "I", "we", "they", "to" or "long" is part of a phrase, so "(The Place
+Where We Live)" is no mark. "I" after a word such as "part" or "disc" is a
+number, so "(Part I Live)" is a mark; with "the", "every" or "this" before
+that word it is not. Only the last 8 brackets and tails of a title are read
+for a mark, and only the first 8 subtitle marks of a book title. The record
+without the mark agrees when its `edition` says "live" or "remix". The words
+are in the `version_*.voc` files of each locale.
 
 Two marked titles are compared as titles: "Live in Paris" and "Live in Tokyo"
 agree. `signal_hash` and `match_keys` do not read the mark.
@@ -235,7 +238,9 @@ external ID are a conflict too. The `work_hash` still reads the names.
 A value that only one record has is no conflict. A conflict raises
 `IdentityConflict`. `.fields` names the fields in conflict, `.field` is the
 first of them, and `.values` holds its two values. With `strict=False`, the
-first value stays, and one warning names both titles and the field.
+first value stays, and one warning names both titles and the field. `merge` also
+logs a warning for a dropped external ID of one kind, in strict mode too. An
+equal line comes once in a process.
 
 Without a `strategy`, `merge` takes the longest of two titles that `compare`
 takes as equal, and keeps the first `title` and `edition` on a conflict. A

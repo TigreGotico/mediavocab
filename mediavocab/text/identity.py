@@ -100,9 +100,9 @@ _ORDINALS = {word: number for words in (
     "første anden tredje fjerde",
 ) for number, word in enumerate(words.split(), 1)}
 _ORDINALS["second"] = 2
-# "2eme", "2nd" and "2a" (from "2\u00aa").
 # "13th" says a number wherever it stands; "2e" and "2a" only beside "part".
 _ENGLISH_ORDINAL = re.compile(r"([0-9]{1,3})(?:st|nd|rd|th)")
+# "2eme", "2nd" and "2a" (from "2\u00aa").
 _DIGIT_ORDINAL = re.compile(r"([0-9]{1,2})(?:st|nd|rd|th|e|er|ere|eme|de|a|o)")
 # Tags of the picture at the end of a title; "5 1" and "7 1" are tags of the sound.
 _TAGS = frozenset("hd uhd 4k 3d 720p 1080p 2160p".split())
@@ -336,8 +336,7 @@ def _alternation(name: str) -> str:
 
 _MONTH = (r"(?:january|february|march|april|may|june|july|august|september|october|november|december"
           r"|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\b\.?")
-_DAY = r"\d{1,2}(?:st|nd|rd|th)?"# "Where We Live" and "Long Live" are phrases: the last word marks nothing.
-_PHRASE_LIVE = re.compile(r"\b(?:i|we|you|they|to|long) live$", re.IGNORECASE)
+_DAY = r"\d{1,2}(?:st|nd|rd|th)?"
 # A month, a date or a year, and nothing after it.
 _DATE = (rf"(?:(?:{_DAY}\s+)?{_MONTH}(?:\s+{_DAY}\b,?)?(?:\s*(?:18|19|20)\d\d)?"
          r"|(?:18|19|20)\d\d|\d{1,4}[./-]\d{1,2}[./-]\d{1,4})")
@@ -370,13 +369,29 @@ def version_word() -> re.Pattern:
     return re.compile(rf"\b(?=[{first}])(?:{words})\b", re.IGNORECASE)
 
 
+# "Where We Live" and "Long Live" are phrases: the last word marks nothing.
+_PHRASE_LIVE = re.compile(r"\b(?:i|we|they|to|long) live$", re.IGNORECASE)
+
+
+@lru_cache(maxsize=None)
+def _numbered_one_live() -> re.Pattern:
+    """"Part I Live", where "I" is a number. In "The Part I Live" it is not."""
+    words = "|".join(sorted(_COUNTED | {"pt", "disc", "disk", "cd", "set", "side", "show", "day", "night"}))
+    return re.compile(rf"(?<!\bthe )(?<!\bevery )(?<!\bthis )\b(?:{words})\.? i live$", re.IGNORECASE)
+
+
+def _is_phrase(tail: str) -> bool:
+    return bool(_PHRASE_LIVE.search(tail)) and not _numbered_one_live().search(tail)
+
+
 def _tails(title: str) -> List[str]:
     """The brackets and " - " tails at the end of a title, the last one first."""
     tails = []
     # The expression is costly, so ask first whether the title can have a tail.
     if title.rstrip()[-1:] not in (")", "]") and not ("-" in title or "–" in title or "—" in title):
         return tails
-    while found := _TAIL.search(title):
+    # Each tail costs a pass over the title, so only the last ones count.
+    while len(tails) < _MARKS_READ and (found := _TAIL.search(title)):
         tails.append((found[1] if found[1] is not None else found[2]).strip())
         title = title[:found.start()]
     return tails
@@ -387,11 +402,13 @@ def other_version(a: Any, b: Any, medium: Optional[MediaType]) -> bool:
     and the other record says so neither in its title nor in its edition."""
     if medium is not MediaType.MUSIC or not a.title or not b.title:
         return False
-    tails_a, tails_b = ([t for t in _tails(title) if not _PHRASE_LIVE.search(t)] for title in (a.title, b.title))
+    tails_a, tails_b = _tails(a.title), _tails(b.title)
     if not (tails_a or tails_b):
         return False
-    for mark, word in _version_patterns():
-        in_a, in_b = any(map(mark.search, tails_a)), any(map(mark.search, tails_b))
+    for place, (mark, word) in enumerate(_version_patterns()):
+        # The first mark is "live", which a phrase does not say.
+        in_a, in_b = (any(mark.search(t) and (place or not _is_phrase(t)) for t in tails)
+                      for tails in (tails_a, tails_b))
         if in_a != in_b and not word.search((b if in_a else a).edition or ""):
             return True
     return False

@@ -547,6 +547,33 @@ def test_no_other_title_joins_two_numbered_main_titles(one, two):
     assert score(a, b) == score(b, a) == 0.0
 
 
+# --- a phrase that ends in "live", and many brackets ---------------------------
+
+@pytest.mark.parametrize("tail", [
+    "(Love You Live)", "(Part I Live)", "(Disc I Live)", "(Act I Live)", "(Pt. I Live)", "(Remix, Long Live)",
+])
+def test_a_tail_that_only_looks_like_a_phrase_keeps_its_mark(tail):
+    assert _signals("title", "Hot Stuff", f"Hot Stuff {tail}", MediaType.MUSIC) == ["title"]
+
+
+@pytest.mark.parametrize("tail", ["(The Place Where We Live)", "(Born to Live)", "(Long Live)", "(Here I Live)"])
+def test_a_phrase_that_ends_in_live_is_no_mark(tail):
+    assert _signals("title", "Heaven", f"Heaven {tail}", MediaType.MUSIC) == []
+
+
+@pytest.mark.parametrize("bracket", ["(a) ", "(we live) "])
+def test_many_brackets_take_little_time(bracket):
+    title = "x " + bracket * 3000
+    start = time.perf_counter()
+    _signals("title", title, title + "y", MediaType.MUSIC)
+    assert time.perf_counter() - start < 0.3
+
+
+@pytest.mark.parametrize("tail", ["(Every Day I Live)", "(The Night I Live)", "(The Part I Live)", "(This Side I Live)"])
+def test_the_i_of_a_sentence_is_no_number(tail):
+    assert _signals("title", "Heaven", f"Heaven {tail}", MediaType.MUSIC) == []
+
+
 # --- an external ID that a merge drops ------------------------------------------
 
 @pytest.mark.parametrize("kind", ["work", "release"])
