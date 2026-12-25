@@ -31,7 +31,9 @@ _CREDIT_REST_RE = re.compile(r"[^\)\]]*[\)\]]?")
 # Not \b: in decomposed text an accent would end "María" in the word "a".
 _NO_CREDIT_AFTER_RE = re.compile(
     r"(?<![\w\u0300-\u036f])(?:at|from|of|near|the|a|little)\Z")
-# "Ft." before one of these is Fort, not a featured artist.
+# "Ft." before one of these is Fort where a place can stand: at the start of a
+# title or after a comma, a preposition or an article.
+_BEFORE_A_PLACE = frozenset("an around for in into on outside to via".split())
 _FORTS = frozenset(
     "benning bragg knox laramie lauderdale mchenry sumter ticonderoga worth".split())
 _NEXT_WORD_RE = re.compile(r"\s*([^\W\d_]*)")
@@ -100,16 +102,19 @@ def _is_credit(text: str, word: re.Match) -> bool:
     if not name.startswith("ft"):
         return True
     next_word = _NEXT_WORD_RE.match(text, word.end())[1]
-    if next_word in _FORTS:
+    if next_word in _FORTS and (text[last] == "," or text[max(0, last - 20):last + 1].split()[-1] in _BEFORE_A_PLACE):
         return False
-    if last < 0 or not text[last].isdigit():
+    if not text[last].isdigit():
         return True
-    # "12 ft" is a length. A number that ends a title is not: "Levels 2 ft. X".
+    # After a number, "ft" is a length. "ft." is a credit after a number that
+    # ends a title, one digit or a year: "Levels 2 ft. X".
     number = last
     while number >= 0 and text[number].isdigit():
         number -= 1
+    digits = text[number + 1:last + 1]
     previous = text[max(0, number - 20):number].split()
-    return (number >= 0 and text[number].isspace() and bool(previous) and previous[-1].rstrip(".").isalpha()
+    return (name == "ft." and (len(digits) == 1 or len(digits) == 4 and digits[:2] in ("19", "20"))
+            and number >= 0 and text[number].isspace() and bool(previous) and previous[-1].rstrip(".").isalpha()
             and previous[-1] not in _NOT_A_TITLE_WORD and next_word not in _LENGTH_WORDS)
 
 
@@ -258,14 +263,21 @@ def normalise_title(s: str) -> str:
     return normalize(s or "")
 
 
+# The signs that are a part of a number: "v1.1" is not "v11", "HDR10+" not "HDR10".
+_NUMBER_SIGN_RE = re.compile(r"((?<=\d)\+|(?<=\d)\.(?=\d))")
+
+
 def normalise_edition(text: str) -> str:
     """One form of an edition or a source format: no case, marks, spaces or
     punctuation, so "Director's Cut" is "Directors Cut" and "Blu-ray" is
-    "BluRay". The text in brackets stays."""
+    "BluRay". The text in brackets and the signs of a number stay."""
     if not text:
         return ""
     s = text.lower() if text.isascii() else unicodedata.normalize("NFKD", text).lower()
-    return _fold_marks_and_punctuation(s).replace(" ", "") or s.strip()
+    # split() puts the signs that it keeps at the odd places.
+    parts = _NUMBER_SIGN_RE.split(s)
+    return "".join(part if i % 2 else _fold_marks_and_punctuation(part).replace(" ", "")
+                   for i, part in enumerate(parts)) or s.strip()
 
 
 def normalise_format(s: str) -> str:

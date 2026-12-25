@@ -1,24 +1,24 @@
 {
- "mediavocab": "3.6.0a1",
+ "mediavocab": "3.8.2a1",
  "headline": {
-  "positive": 1057,
-  "negative": 1142,
+  "positive": 1061,
+  "negative": 1148,
   "precision": 0.9906,
-  "recall": 0.8931,
-  "f1": 0.9393,
-  "signal_hash_equal": 0.0596,
-  "match_key_equal": 0.8486,
-  "match_key_collision": 0.4842
+  "recall": 0.8935,
+  "f1": 0.9395,
+  "signal_hash_equal": 0.0631,
+  "match_key_equal": 0.8492,
+  "match_key_collision": 0.4817
  },
  "headline_without_one_side_lacks": {
-  "positive": 553,
-  "negative": 1142,
-  "precision": 0.9803,
-  "recall": 0.8101,
-  "f1": 0.8871,
-  "signal_hash_equal": 0.1139,
-  "match_key_equal": 0.7107,
-  "match_key_collision": 0.4842
+  "positive": 557,
+  "negative": 1148,
+  "precision": 0.9805,
+  "recall": 0.8115,
+  "f1": 0.888,
+  "signal_hash_equal": 0.1203,
+  "match_key_equal": 0.7127,
+  "match_key_collision": 0.4817
  },
  "headline_without_hard": {
   "positive": 924,
@@ -41,14 +41,14 @@
   "match_key_collision": 0.5276
  },
  "all_pairs": {
-  "positive": 1205,
-  "negative": 1142,
+  "positive": 1209,
+  "negative": 1148,
   "precision": 0.9906,
-  "recall": 0.7842,
-  "f1": 0.8754,
-  "signal_hash_equal": 0.0523,
-  "match_key_equal": 0.7444,
-  "match_key_collision": 0.4842
+  "recall": 0.7849,
+  "f1": 0.8759,
+  "signal_hash_equal": 0.0554,
+  "match_key_equal": 0.7452,
+  "match_key_collision": 0.4817
  },
  "false_matches": {
   "anime/other_title": {
@@ -97,6 +97,10 @@
   },
   "film/film_and_series": {
    "pairs": 40,
+   "false_matches": 0
+  },
+  "film/ft_length": {
+   "pairs": 6,
    "false_matches": 0
   },
   "film/other_title": {
@@ -189,13 +193,13 @@
   },
   "film": {
    "positive": 380,
-   "negative": 363,
+   "negative": 369,
    "precision": 0.9971,
    "recall": 0.9158,
    "f1": 0.9547,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.9474,
-   "match_key_collision": 0.4077
+   "match_key_collision": 0.4011
   },
   "game": {
    "positive": 21,
@@ -208,13 +212,13 @@
    "match_key_collision": null
   },
   "music": {
-   "positive": 148,
+   "positive": 152,
    "negative": 171,
-   "precision": 0.9562,
-   "recall": 0.8851,
-   "f1": 0.9193,
-   "signal_hash_equal": 0.2905,
-   "match_key_equal": 0.9459,
+   "precision": 0.9574,
+   "recall": 0.8882,
+   "f1": 0.9215,
+   "signal_hash_equal": 0.3092,
+   "match_key_equal": 0.9474,
    "match_key_collision": 0.6784
   },
   "series": {
@@ -261,13 +265,13 @@
   },
   "film": {
    "positive": 139,
-   "negative": 363,
+   "negative": 369,
    "precision": 0.991,
    "recall": 0.7914,
    "f1": 0.88,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.8561,
-   "match_key_collision": 0.4077
+   "match_key_collision": 0.4011
   },
   "game": {
    "positive": 21,
@@ -280,13 +284,13 @@
    "match_key_collision": null
   },
   "music": {
-   "positive": 114,
+   "positive": 118,
    "negative": 171,
-   "precision": 0.9434,
-   "recall": 0.8772,
-   "f1": 0.9091,
-   "signal_hash_equal": 0.3772,
-   "match_key_equal": 0.9298,
+   "precision": 0.9455,
+   "recall": 0.8814,
+   "f1": 0.9123,
+   "signal_hash_equal": 0.3983,
+   "match_key_equal": 0.9322,
    "match_key_collision": 0.6784
   },
   "series": {
@@ -303,7 +307,7 @@
  "by_kind": {
   "negative/cut": {
    "pairs": 20,
-   "share_of_side": 0.0175,
+   "share_of_side": 0.0174,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.05
@@ -317,126 +321,133 @@
   },
   "negative/edition_or_namesake": {
    "pairs": 60,
-   "share_of_side": 0.0525,
+   "share_of_side": 0.0523,
    "compare_signals_match": 0.1,
    "signal_hash_equal": 0.0833,
    "match_key_equal": 0.4167
   },
   "negative/film_and_series": {
    "pairs": 40,
-   "share_of_side": 0.035,
+   "share_of_side": 0.0348,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "negative/ft_length": {
+   "pairs": 6,
+   "share_of_side": 0.0052,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "negative/name_inside_name": {
    "pairs": 6,
-   "share_of_side": 0.0053,
+   "share_of_side": 0.0052,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.8333
   },
   "negative/other_season": {
    "pairs": 40,
-   "share_of_side": 0.035,
+   "share_of_side": 0.0348,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "negative/other_title": {
    "pairs": 78,
-   "share_of_side": 0.0683,
+   "share_of_side": 0.0679,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "negative/remake": {
    "pairs": 90,
-   "share_of_side": 0.0788,
+   "share_of_side": 0.0784,
    "compare_signals_match": 0.0111,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.9444
   },
   "negative/remake_near_runtime": {
    "pairs": 61,
-   "share_of_side": 0.0534,
+   "share_of_side": 0.0531,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "negative/remake_or_namesake": {
    "pairs": 127,
-   "share_of_side": 0.1112,
+   "share_of_side": 0.1106,
    "compare_signals_match": 0.0157,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.6142
   },
   "negative/same_author_other_volume": {
    "pairs": 60,
-   "share_of_side": 0.0525,
+   "share_of_side": 0.0523,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "negative/same_episode_title": {
    "pairs": 44,
-   "share_of_side": 0.0385,
+   "share_of_side": 0.0383,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "negative/same_title_film": {
    "pairs": 2,
-   "share_of_side": 0.0018,
+   "share_of_side": 0.0017,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.5
   },
   "negative/same_title_other_artist": {
    "pairs": 90,
-   "share_of_side": 0.0788,
+   "share_of_side": 0.0784,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.9556
   },
   "negative/same_title_other_author": {
    "pairs": 128,
-   "share_of_side": 0.1121,
+   "share_of_side": 0.1115,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "negative/sequel": {
    "pairs": 90,
-   "share_of_side": 0.0788,
+   "share_of_side": 0.0784,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "negative/sequel_season_or_remake": {
    "pairs": 60,
-   "share_of_side": 0.0525,
+   "share_of_side": 0.0523,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.1833
   },
   "negative/spin_off": {
    "pairs": 87,
-   "share_of_side": 0.0762,
+   "share_of_side": 0.0758,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "negative/two_parts": {
    "pairs": 40,
-   "share_of_side": 0.035,
+   "share_of_side": 0.0348,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.7
   },
   "positive/accent": {
    "pairs": 9,
-   "share_of_side": 0.0075,
+   "share_of_side": 0.0074,
    "compare_signals_match": 1.0,
    "signal_hash_equal": 0.1111,
    "match_key_equal": 1.0
@@ -464,7 +475,7 @@
   },
   "positive/different_title": {
    "pairs": 148,
-   "share_of_side": 0.1228,
+   "share_of_side": 0.1224,
    "compare_signals_match": 0.0068,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
@@ -476,65 +487,72 @@
    "signal_hash_equal": 0.2,
    "match_key_equal": 0.8
   },
+  "positive/ft_credit": {
+   "pairs": 4,
+   "share_of_side": 0.0033,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 1.0,
+   "match_key_equal": 1.0
+  },
   "positive/number_spelling": {
    "pairs": 31,
-   "share_of_side": 0.0257,
+   "share_of_side": 0.0256,
    "compare_signals_match": 0.9355,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "positive/one_side_lacks": {
    "pairs": 504,
-   "share_of_side": 0.4183,
+   "share_of_side": 0.4169,
    "compare_signals_match": 0.9841,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "positive/other_language": {
    "pairs": 80,
-   "share_of_side": 0.0664,
+   "share_of_side": 0.0662,
    "compare_signals_match": 0.8,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.9
   },
   "positive/packaging_word": {
    "pairs": 48,
-   "share_of_side": 0.0398,
+   "share_of_side": 0.0397,
    "compare_signals_match": 1.0,
    "signal_hash_equal": 0.6458,
    "match_key_equal": 0.7917
   },
   "positive/runtime_differs": {
    "pairs": 52,
-   "share_of_side": 0.0432,
+   "share_of_side": 0.043,
    "compare_signals_match": 0.8846,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "positive/same_title": {
    "pairs": 158,
-   "share_of_side": 0.1311,
+   "share_of_side": 0.1307,
    "compare_signals_match": 0.9557,
    "signal_hash_equal": 0.1646,
    "match_key_equal": 1.0
   },
   "positive/subtitle_or_article": {
    "pairs": 32,
-   "share_of_side": 0.0266,
+   "share_of_side": 0.0265,
    "compare_signals_match": 0.3438,
    "signal_hash_equal": 0.0312,
    "match_key_equal": 0.2188
   },
   "positive/title_variant": {
    "pairs": 59,
-   "share_of_side": 0.049,
+   "share_of_side": 0.0488,
    "compare_signals_match": 0.2712,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0339
   },
   "positive/volume_spelling": {
    "pairs": 12,
-   "share_of_side": 0.01,
+   "share_of_side": 0.0099,
    "compare_signals_match": 0.8333,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
