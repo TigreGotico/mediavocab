@@ -611,8 +611,9 @@ table, only when both sides have a value. It does not read `aka`, `localized_tit
 `programme_format`, `picture_format`, `credits`, `tracklist`, `relations`, `external_ids`, `extra`, `release_status` or
 `episode_orderings`. An empty list is no contradiction, and can still be a weak match.
 
-`score(query, candidate)` is 0.0 to 1.0. The title ratio drives it, with `aka` and `localized_titles` of the candidate
-as fallbacks. A title with another sequel number has a ratio of zero.
+`score(query, candidate)` is 0.0 to 1.0. The title ratio drives it: the main title of each work against each title of
+the other, `aka` and `localized_titles` included. A title with another sequel number has a ratio of zero, and no other
+title counts when both main titles have a number and the numbers differ.
 
 - Each of these halves the score: a year beyond `YEAR_WINDOW`, another `media_type`, another `content_form`, and, when
   both sides give one, another country or language.

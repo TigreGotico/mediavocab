@@ -219,6 +219,9 @@ release_hash(r) -> str            # stable SHA-256 over Release identity fields
 IDENTITY_FIELDS: frozenset[str]   # fields that trigger IdentityConflict on disagreement
 ```
 
+`score` compares the main title of each work with each title of the other, its
+`aka` and `localized_titles` included. It does not compare two other titles.
+
 `IDENTITY_FIELDS` is the authoritative set of 13 field names whose disagreement
 constitutes two different Works (and can raise `IdentityConflict` in strict merge):
 `title`, `media_type`, `content_form`, `year`, `country`, `language`, `runtime`,
