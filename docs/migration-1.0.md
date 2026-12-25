@@ -44,4 +44,4 @@ lists every break a consumer must handle to move onto 1.0.
 - `OrganisationKind` is British-spelled.
 
 ---
-[← Stability policy](stability.md) · [Home](README.md) · [Adult media →](patterns/adult-media.md)
+[← Migrating to 4.0](migration-4.0.md) · [Home](README.md) · [Adult media →](patterns/adult-media.md)
