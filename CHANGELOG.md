@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.7.0a2](https://github.com/TigreGotico/mediavocab/tree/3.7.0a2) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.7.0a1...3.7.0a2)
+
+**Merged pull requests:**
+
+- test: a sample of pairs that no rule was written on [\#109](https://github.com/TigreGotico/mediavocab/pull/109) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.7.0a1](https://github.com/TigreGotico/mediavocab/tree/3.7.0a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.6.0a2...3.7.0a1)

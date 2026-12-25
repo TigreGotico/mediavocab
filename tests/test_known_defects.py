@@ -40,23 +40,6 @@ def equal(call, expected):
     assert call() == expected
 
 
-def joined(field, first, second):
-    merged = merge(movie(**{field: [first]}), movie(**{field: [second]}))
-    assert getattr(merged, field) == [first, second]
-
-
-def director(name):
-    return Credit(entity=EntityRef(name=name, kind=EntityKind.PERSON), role="Director")
-
-
-def track(title, position):
-    return Appearance(work=Work(title=title, media_type=MediaType.MUSIC), position=position)
-
-
-def adapted_from(title):
-    return WorkRelation(kind=WorkRelationKind.ADAPTED_FROM, target=Work(title=title, media_type=MediaType.MOVIE))
-
-
 def one_hash(digest, record, field, first, second):
     assert digest(record(**{field: first})) == digest(record(**{field: second}))
 

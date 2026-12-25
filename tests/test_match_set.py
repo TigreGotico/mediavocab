@@ -63,6 +63,44 @@ def test_the_readme_shows_both_headline_lines():
         assert f"| `{line}` | {figures} |" in readme
 
 
+def _ids(record):
+    ids = record["outside_ids"]
+    if "episode" in ids:
+        keys = {("episode", ids["tvmaze_show"], ids["season"], ids["episode"])}
+    else:
+        keys = {(scheme, str(value)) for scheme, value in ids.items()}
+    return keys | {(record["source"], str(record["id"]))}
+
+
+def _fresh():
+    return [json.loads(line) for line in (FOLDER / "fresh.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def test_the_fresh_sample_shares_no_id_with_the_set():
+    used = set().union(*(_ids(row[side]) for row in run.load() for side in "ab"))
+    assert [row for row in _fresh() if used & (_ids(row["a"]) | _ids(row["b"]))] == []
+
+
+def test_each_mark_of_the_fresh_sample_points_at_its_pair():
+    rows = _fresh()
+    for line in (FOLDER / "fresh_labels.tsv").read_text(encoding="utf-8").splitlines()[1:]:
+        number, mark, a, b, _ = line.split("\t")
+        row = rows[int(number) - 1]
+        assert (str(row["a"]["id"]), str(row["b"]["id"])) == (a, b)
+        assert mark in ("wrong", "doubtful")
+
+
+def test_the_readme_shows_the_fresh_results():
+    readme = (FOLDER / "README.md").read_text(encoding="utf-8")
+    for commit in ("e6d9ff0f", "148e52dc", "6b116559"):
+        results = json.loads((FOLDER / f"fresh_results_{commit}.json").read_text(encoding="utf-8"))
+        for key in ("with_aka", "without_aka"):
+            row = results[key]["doubtful_out"]["headline"]
+            cells = " | ".join(f"{row[k]:.3f} ({row[k + '_95'][0]:.3f} to {row[k + '_95'][1]:.3f})"
+                               for k in ("precision", "recall", "f1"))
+            assert cells in readme
+
+
 def test_committed_scores_equal_a_fresh_run():
     committed = json.loads((FOLDER / "results.json").read_text(encoding="utf-8"))
     fresh = run.run()
