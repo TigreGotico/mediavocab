@@ -64,8 +64,9 @@ _CLEANUP_RE = re.compile(r"(?:[\s,;:\[\(\{【]|(?<=\s)[-–—])+$")
 _LEADING_RE = re.compile(r"^[\s,;:\]\)\}】\-–—]+")
 _OTHER_SCRIPT_RE = re.compile(r"[\u0600-\u06ff\u3040-\u30ff\u3400-\u9fff]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
-# The last " - " tail of a name.
-_LAST_TAIL_RE = re.compile(r"(?<=\s[-–—]\s)[^-–—()\[\]{}【】|]+$")
+# The last " - " tail of a name, which brackets may follow.
+_LAST_TAIL_RE = re.compile(
+    r"(?<=\s[-–—]\s)[^-–—()\[\]{}【】|]+(?=(?:(?:\([^()]*\)|\[[^\[\]]*\]|【[^【】]*】)\s*)*$)")
 # A year that ends a tail without a comma is read as the year of the name.
 _BARE_YEAR_END_RE = re.compile(r"(?<![,\s])\s+(?:19|20)\d\d\s*$")
 _COMMA_YEAR_RE = re.compile(r",[^()]*?\b((?:18|19|20)\d\d)\b")
@@ -335,20 +336,37 @@ def _split_scripts(name: str) -> List[str]:
     return [" ".join(part) for part in parts]
 
 
-def _set_apart(text: str) -> Tuple[str, List[Tuple[str, str]]]:
+def _before_upload_marks(tail: str, lang: Optional[str]) -> int:
+    """The length of ``tail`` without the upload marks at its end."""
+    patterns = (_mark("marker_video", lang), _trailer_mark(lang), _any_format(lang), _any_mark(lang))
+    spans = [m.span() for rx in patterns for m in rx.finditer(tail)]
+    end = len(tail.rstrip())
+    while starts := [a for a, b in spans if b == end and a]:
+        end = len(tail[:min(starts)].rstrip())
+    return end
+
+
+def _set_apart(text: str, lang: Optional[str]) -> Tuple[str, List[Tuple[str, str]]]:
     """``text`` with each live or remix mark behind a placeholder, so that no step
     cuts it, and each placeholder with what it stands for."""
     marks: List[Tuple[str, str]] = []
 
-    def hold(found: re.Match) -> str:
-        content = found.group(0)
-        if not is_version_mark(content.strip("()[]【】 ")) or _BARE_YEAR_END_RE.search(content):
+    def hold(content: str) -> str:
+        if not is_version_mark(content.strip("()[]【】 ")):
             return content
         # Braces separate as a bracket does, and no step reads a private-use character.
         marks.append(("{%s}" % chr(0xE000 + len(marks)), content))
         return marks[-1][0]
 
-    return _LAST_TAIL_RE.sub(hold, _BRACKET_RE.sub(hold, text)), marks
+    def hold_tail(found: re.Match) -> str:
+        tail = found.group(0)
+        end = _before_upload_marks(tail, lang)
+        if _BARE_YEAR_END_RE.search(tail[:end]):
+            return tail
+        return hold(tail[:end]) + tail[end:]
+
+    text = _BRACKET_RE.sub(lambda m: hold(m.group(0)), text)
+    return _LAST_TAIL_RE.sub(hold_tail, text), marks
 
 
 def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
@@ -360,7 +378,7 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
     text = raw.strip()
     versions: List[Tuple[str, str]] = []
     if version_word().search(text):
-        text, versions = _set_apart(text)
+        text, versions = _set_apart(text, lang)
 
     # --- Year ---
     year: Optional[int] = None
