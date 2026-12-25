@@ -472,3 +472,9 @@ def test_a_merge_moves_no_id_between_forms_in_any_order(credits):
     assert all(result == results[0] for result in results)
     assert {name for name, *_ in results[0]} == {name for name, _ in credits}
     assert {item for _, *ids in results[0] for item in ids} == {item for _, ids in credits for item in ids.items()}
+
+
+@pytest.mark.parametrize("one, two", [(["Lina"], ["Li Na", "Lina"]), (["Li Na", "Lina"], ["Lina"])])
+def test_a_merge_gives_the_exact_name_its_own_credit(one, two):
+    merged = merge(*[_song(*[(name, {}) for name in names], media_type=MediaType.MOVIE) for names in (one, two)])
+    assert sorted(c.entity.name for c in merged.credits) == ["Li Na", "Lina"]
