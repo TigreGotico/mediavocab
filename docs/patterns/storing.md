@@ -36,18 +36,25 @@ print(stored == later, row["keys"])             # True ['movie:blade runner']
 ## Add a new record
 
 1. Find the rows that share a key with the new record.
-2. Drop each row that `compare_signals` or a different external ID shows as another work.
+2. Drop each row that is another work: `compare_signals` gives a conflict, an external ID differs, or
+   `compare` gives a conflict on `series_title`. `Signals` have no series name, so without the last
+   test the pilots of two series look like one work.
 3. No row is left: add the record with a new ID.
 4. One row is left: `merge` the two, keep the ID, and write the keys and the hash again.
 5. More than one row is left, or `merge` raises: do not choose without more data.
 
 `add` stores nothing when it answers "ask".
 
+A record without a year joins the only candidate that is there at that time. So the rows depend on
+the order of the input. Take "The Thing" of 1951, of 1982 and of no year. The record without a year
+and the first film of the input become one row, so the row gets the year of that film. When both
+films are stored before it, `add` answers "ask".
+
 ```python
 import json
 
 from mediavocab.models.signals import compare_signals, signals_from
-from mediavocab.text import IdentityConflict
+from mediavocab.text import IdentityConflict, compare
 
 def save(work, ident=None):
     return {"id": ident or str(uuid.uuid4()), "keys": sorted(match_keys(work)),
@@ -59,7 +66,8 @@ def same_work(row, new):
     shared = old.external_ids.keys() & new.external_ids.keys()
     return (bool(set(row["keys"]) & match_keys(new))
             and all(old.external_ids[k] == new.external_ids[k] for k in shared)
-            and not compare_signals(signals_from(old), signals_from(new)))
+            and not compare_signals(signals_from(old), signals_from(new))
+            and all(c.field != "series_title" for c in compare(old, new)))
 
 def add(rows, new):
     found = [n for n, row in enumerate(rows) if same_work(row, new)]

@@ -42,7 +42,8 @@ For finer signal extraction, parse the title and build a `Signals` bag.
 ```python
 from mediavocab.text import parse_title
 
-result = parse_title("Blade Runner (1992) [Director's Cut] [Blu-ray]")
+raw = "Blade Runner (1992) [Director's Cut] [Blu-ray]"
+result = parse_title(raw)
 # result.title         → "Blade Runner"
 # result.year          → 1992
 # result.variant_kind  → VariantKind.DIRECTORS
@@ -63,10 +64,14 @@ query = Signals.as_query(
     year=result.year,
     variant_kind=result.variant_kind,
     source_format=result.source_format,
+    content_form=classify_video(raw).content_form,
     medium=MediaType.MOVIE,  # you know this is a movie
     content_genres=["sci_fi"],  # from channel tags or feed metadata
 )
 ```
+
+Keep `content_form`. `parse_title` does not give it, and without it
+"Inception (2010) Official Trailer [Full HD]" matches the film.
 
 If you don't know the MediaType, leave `medium=None` and let the resolver
 fan out to all compatible providers.

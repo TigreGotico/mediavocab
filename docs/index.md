@@ -65,6 +65,15 @@ print(compare(new, old))                       # [Conflict(field='year', ours=20
 `score` gives the likeness of two records, from 0 to 1. `compare` gives the list of conflicts,
 so `[]` says that no field conflicts.
 
+## By subject
+
+- Series and episodes: [works](mediavocab_spec.md#53-works), [store records](patterns/storing.md) and
+  [write a provider](patterns/writing-a-provider.md).
+- Books in volumes: [volumes and parts](mediavocab_spec.md#65-compare-and-score) and
+  [match two records](patterns/matching.md).
+- Podcasts: [channels and programmes](mediavocab_spec.md#53-works) and
+  [playlists and channels](patterns/playlists-and-channels.md).
+
 ## Pages
 
 The pages stand in reading order.
