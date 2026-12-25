@@ -257,12 +257,15 @@ upload name. Names of files belong to [guessit](https://github.com/guessit-io/gu
 for example `guessit.guessit("Show.Name.S01E02.720p.WEB-DL.x264-GRP.mkv")`.
 
 A live or remix mark in a bracket or a " - " tail stays in `title`, as in
-"Song (Live at Wembley)" or "Song - 2011 Remix": it names another recording,
-and `compare_signals` reads it there. Such a mark gives no `aka` and no edition.
-It gives a year in two cases: a year after a comma, as in "(Live at Paris, 1972)",
-and a year that ends a " - " tail, as in "Artist - Live at X 1979", which leaves
-the title. Upload marks at the end of a tail leave it, as in "Live at Pompeii HD".
-A mark in another piece between pipes leaves with that piece.
+"Song (Live at Wembley)" or "Song - Live at Wembley": it names another
+recording, and `compare_signals` reads it there. Such a mark gives no `aka` and
+no edition. A tail stays only when nothing else is read in it: no season,
+episode, year, edition, upload mark, language or format. Otherwise the tail is
+read as any other text, so "Song - 2011 Remix" gives "Song - Remix" and the year
+2011. A bracket stays with what it holds, and a year after a comma in it, as in
+"(Live at Paris, 1972)", is the `year`. After "Live," a bracket holds only a
+month, a date or a year, so "(Live, Episode 5)" is read as any other bracket. A
+mark in another piece between pipes leaves with that piece.
 
 The title ends at an upload mark: a language, a picture size, a codec, a
 season or an episode. Most of these words are also words of names, as in
