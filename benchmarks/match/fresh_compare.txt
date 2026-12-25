@@ -1,0 +1,170 @@
+===== DOUBTFUL OUT
+-- all
+  dev                  P 0.780 [0.711-0.837]  R 0.554 [0.490-0.617]  F1 0.648 [0.591-0.700]  (tp 128, fp 36, pos 231, neg 257)
+  #63                  P 0.968 [0.928-0.986]  R 0.658 [0.595-0.716]  F1 0.784 [0.735-0.825]  (tp 152, fp 5, pos 231, neg 257)
+  names                P 0.965 [0.926-0.984]  R 0.714 [0.653-0.769]  F1 0.821 [0.777-0.859]  (tp 165, fp 6, pos 231, neg 257)
+  aka head, no aka     P 0.968 [0.932-0.985]  R 0.784 [0.726-0.832]  F1 0.866 [0.829-0.900]  (tp 181, fp 6, pos 231, neg 257)
+  aka head, with aka   P 0.962 [0.927-0.981]  R 0.883 [0.835-0.918]  F1 0.921 [0.893-0.945]  (tp 204, fp 8, pos 231, neg 257)
+-- no-osl
+  dev                  P 0.737 [0.658-0.804]  R 0.508 [0.439-0.576]  F1 0.601 [0.537-0.659]  (tp 101, fp 36, pos 199, neg 257)
+  #63                  P 0.962 [0.913-0.983]  R 0.628 [0.559-0.692]  F1 0.760 [0.706-0.805]  (tp 125, fp 5, pos 199, neg 257)
+  names                P 0.958 [0.912-0.981]  R 0.693 [0.626-0.753]  F1 0.805 [0.758-0.845]  (tp 138, fp 6, pos 199, neg 257)
+  aka head, no aka     P 0.963 [0.921-0.983]  R 0.774 [0.711-0.826]  F1 0.858 [0.819-0.891]  (tp 154, fp 6, pos 199, neg 257)
+  aka head, with aka   P 0.957 [0.917-0.978]  R 0.889 [0.838-0.926]  F1 0.922 [0.893-0.947]  (tp 177, fp 8, pos 199, neg 257)
+-- every row
+  dev                  P 0.780 [0.711-0.837]  R 0.496 [0.436-0.557]  F1 0.607 [0.550-0.661]  (tp 128, fp 36, pos 258, neg 257)
+  #63                  P 0.968 [0.928-0.986]  R 0.589 [0.528-0.647]  F1 0.733 [0.684-0.779]  (tp 152, fp 5, pos 258, neg 257)
+  names                P 0.965 [0.926-0.984]  R 0.640 [0.579-0.696]  F1 0.769 [0.721-0.811]  (tp 165, fp 6, pos 258, neg 257)
+  aka head, no aka     P 0.968 [0.932-0.985]  R 0.702 [0.643-0.754]  F1 0.813 [0.773-0.850]  (tp 181, fp 6, pos 258, neg 257)
+  aka head, with aka   P 0.966 [0.934-0.983]  R 0.880 [0.834-0.914]  F1 0.921 [0.895-0.944]  (tp 227, fp 8, pos 258, neg 257)
+----- per medium (lines all / no-osl)
+  anime   all    dev                  P 1.000 [0.796-1.000]  R 0.417 [0.271-0.578]  F1 0.588 [0.409-0.737]  (tp 15, fp 0, pos 36, neg 9)
+  anime   all    #63                  P 1.000 [0.867-1.000]  R 0.694 [0.531-0.820]  F1 0.820 [0.702-0.909]  (tp 25, fp 0, pos 36, neg 9)
+  anime   all    names                P 1.000 [0.867-1.000]  R 0.694 [0.531-0.820]  F1 0.820 [0.702-0.909]  (tp 25, fp 0, pos 36, neg 9)
+  anime   all    aka head, no aka     P 1.000 [0.871-1.000]  R 0.722 [0.560-0.842]  F1 0.839 [0.717-0.923]  (tp 26, fp 0, pos 36, neg 9)
+  anime   all    aka head, with aka   P 1.000 [0.896-1.000]  R 0.917 [0.782-0.971]  F1 0.957 [0.896-1.000]  (tp 33, fp 0, pos 36, neg 9)
+  anime   no-osl dev                  P 1.000 [0.701-1.000]  R 0.300 [0.167-0.479]  F1 0.462 [0.242-0.636]  (tp 9, fp 0, pos 30, neg 9)
+  anime   no-osl #63                  P 1.000 [0.832-1.000]  R 0.633 [0.455-0.781]  F1 0.776 [0.615-0.889]  (tp 19, fp 0, pos 30, neg 9)
+  anime   no-osl names                P 1.000 [0.832-1.000]  R 0.633 [0.455-0.781]  F1 0.776 [0.615-0.889]  (tp 19, fp 0, pos 30, neg 9)
+  anime   no-osl aka head, no aka     P 1.000 [0.839-1.000]  R 0.667 [0.488-0.808]  F1 0.800 [0.652-0.905]  (tp 20, fp 0, pos 30, neg 9)
+  anime   no-osl aka head, with aka   P 1.000 [0.875-1.000]  R 0.900 [0.744-0.965]  F1 0.947 [0.877-1.000]  (tp 27, fp 0, pos 30, neg 9)
+  book    all    dev                  P 0.379 [0.266-0.508]  R 0.423 [0.299-0.558]  F1 0.400 [0.283-0.512]  (tp 22, fp 36, pos 52, neg 78)
+  book    all    #63                  P 0.815 [0.633-0.918]  R 0.423 [0.299-0.558]  F1 0.557 [0.417-0.683]  (tp 22, fp 5, pos 52, neg 78)
+  book    all    names                P 0.838 [0.689-0.923]  R 0.596 [0.461-0.718]  F1 0.697 [0.575-0.800]  (tp 31, fp 6, pos 52, neg 78)
+  book    all    aka head, no aka     P 0.875 [0.753-0.941]  R 0.808 [0.681-0.892]  F1 0.840 [0.750-0.909]  (tp 42, fp 6, pos 52, neg 78)
+  book    all    aka head, with aka   P 0.887 [0.774-0.947]  R 0.904 [0.794-0.958]  F1 0.895 [0.826-0.950]  (tp 47, fp 6, pos 52, neg 78)
+  book    no-osl dev                  P 0.333 [0.222-0.466]  R 0.391 [0.264-0.535]  F1 0.360 [0.233-0.477]  (tp 18, fp 36, pos 46, neg 78)
+  book    no-osl #63                  P 0.783 [0.581-0.903]  R 0.391 [0.264-0.535]  F1 0.522 [0.364-0.651]  (tp 18, fp 5, pos 46, neg 78)
+  book    no-osl names                P 0.818 [0.656-0.914]  R 0.587 [0.443-0.717]  F1 0.684 [0.553-0.786]  (tp 27, fp 6, pos 46, neg 78)
+  book    no-osl aka head, no aka     P 0.864 [0.733-0.936]  R 0.826 [0.693-0.909]  F1 0.844 [0.753-0.920]  (tp 38, fp 6, pos 46, neg 78)
+  book    no-osl aka head, with aka   P 0.878 [0.758-0.943]  R 0.935 [0.825-0.978]  F1 0.905 [0.837-0.959]  (tp 43, fp 6, pos 46, neg 78)
+  episode all    dev                  P 1.000 [0.566-1.000]  R 0.455 [0.213-0.720]  F1 0.625 [0.250-0.857]  (tp 5, fp 0, pos 11, neg 52)
+  episode all    #63                  P 1.000 [0.676-1.000]  R 0.727 [0.434-0.903]  F1 0.842 [0.571-1.000]  (tp 8, fp 0, pos 11, neg 52)
+  episode all    names                P 1.000 [0.676-1.000]  R 0.727 [0.434-0.903]  F1 0.842 [0.571-1.000]  (tp 8, fp 0, pos 11, neg 52)
+  episode all    aka head, no aka     P 1.000 [0.676-1.000]  R 0.727 [0.434-0.903]  F1 0.842 [0.571-1.000]  (tp 8, fp 0, pos 11, neg 52)
+  episode all    aka head, with aka   P 1.000 [0.676-1.000]  R 0.727 [0.434-0.903]  F1 0.842 [0.571-1.000]  (tp 8, fp 0, pos 11, neg 52)
+  episode no-osl dev                  P 0.000 [0.000-0.000]  R 0.000 [0.000-0.390]  F1 0.000 [0.000-0.000]  (tp 0, fp 0, pos 6, neg 52)
+  episode no-osl #63                  P 1.000 [0.438-1.000]  R 0.500 [0.188-0.812]  F1 0.667 [0.000-1.000]  (tp 3, fp 0, pos 6, neg 52)
+  episode no-osl names                P 1.000 [0.438-1.000]  R 0.500 [0.188-0.812]  F1 0.667 [0.000-1.000]  (tp 3, fp 0, pos 6, neg 52)
+  episode no-osl aka head, no aka     P 1.000 [0.438-1.000]  R 0.500 [0.188-0.812]  F1 0.667 [0.000-1.000]  (tp 3, fp 0, pos 6, neg 52)
+  episode no-osl aka head, with aka   P 1.000 [0.438-1.000]  R 0.500 [0.188-0.812]  F1 0.667 [0.000-1.000]  (tp 3, fp 0, pos 6, neg 52)
+  film    all    dev                  P 1.000 [0.857-1.000]  R 0.697 [0.527-0.826]  F1 0.821 [0.694-0.918]  (tp 23, fp 0, pos 33, neg 56)
+  film    all    #63                  P 1.000 [0.867-1.000]  R 0.758 [0.590-0.872]  F1 0.862 [0.754-0.943]  (tp 25, fp 0, pos 33, neg 56)
+  film    all    names                P 1.000 [0.867-1.000]  R 0.758 [0.590-0.872]  F1 0.862 [0.754-0.943]  (tp 25, fp 0, pos 33, neg 56)
+  film    all    aka head, no aka     P 1.000 [0.875-1.000]  R 0.818 [0.656-0.914]  F1 0.900 [0.807-0.968]  (tp 27, fp 0, pos 33, neg 56)
+  film    all    aka head, with aka   P 0.969 [0.843-0.994]  R 0.939 [0.804-0.983]  F1 0.954 [0.889-1.000]  (tp 31, fp 1, pos 33, neg 56)
+  film    no-osl dev                  P 1.000 [0.824-1.000]  R 0.643 [0.458-0.793]  F1 0.783 [0.634-0.898]  (tp 18, fp 0, pos 28, neg 56)
+  film    no-osl #63                  P 1.000 [0.839-1.000]  R 0.714 [0.529-0.847]  F1 0.833 [0.700-0.933]  (tp 20, fp 0, pos 28, neg 56)
+  film    no-osl names                P 1.000 [0.839-1.000]  R 0.714 [0.529-0.847]  F1 0.833 [0.700-0.933]  (tp 20, fp 0, pos 28, neg 56)
+  film    no-osl aka head, no aka     P 1.000 [0.851-1.000]  R 0.786 [0.605-0.898]  F1 0.880 [0.769-0.964]  (tp 22, fp 0, pos 28, neg 56)
+  film    no-osl aka head, with aka   P 0.963 [0.817-0.993]  R 0.929 [0.774-0.980]  F1 0.945 [0.871-1.000]  (tp 26, fp 1, pos 28, neg 56)
+  game    all    dev                  P 1.000 [0.510-1.000]  R 0.800 [0.376-0.964]  F1 0.889 [0.571-1.000]  (tp 4, fp 0, pos 5, neg 0)
+  game    all    #63                  P 1.000 [0.510-1.000]  R 0.800 [0.376-0.964]  F1 0.889 [0.571-1.000]  (tp 4, fp 0, pos 5, neg 0)
+  game    all    names                P 1.000 [0.510-1.000]  R 0.800 [0.376-0.964]  F1 0.889 [0.571-1.000]  (tp 4, fp 0, pos 5, neg 0)
+  game    all    aka head, no aka     P 1.000 [0.566-1.000]  R 1.000 [0.566-1.000]  F1 1.000 [1.000-1.000]  (tp 5, fp 0, pos 5, neg 0)
+  game    all    aka head, with aka   P 1.000 [0.566-1.000]  R 1.000 [0.566-1.000]  F1 1.000 [1.000-1.000]  (tp 5, fp 0, pos 5, neg 0)
+  game    no-osl dev                  P 1.000 [0.510-1.000]  R 0.800 [0.376-0.964]  F1 0.889 [0.571-1.000]  (tp 4, fp 0, pos 5, neg 0)
+  game    no-osl #63                  P 1.000 [0.510-1.000]  R 0.800 [0.376-0.964]  F1 0.889 [0.571-1.000]  (tp 4, fp 0, pos 5, neg 0)
+  game    no-osl names                P 1.000 [0.510-1.000]  R 0.800 [0.376-0.964]  F1 0.889 [0.571-1.000]  (tp 4, fp 0, pos 5, neg 0)
+  game    no-osl aka head, no aka     P 1.000 [0.566-1.000]  R 1.000 [0.566-1.000]  F1 1.000 [1.000-1.000]  (tp 5, fp 0, pos 5, neg 0)
+  game    no-osl aka head, with aka   P 1.000 [0.566-1.000]  R 1.000 [0.566-1.000]  F1 1.000 [1.000-1.000]  (tp 5, fp 0, pos 5, neg 0)
+  music   all    dev                  P 1.000 [0.926-1.000]  R 0.800 [0.682-0.882]  F1 0.889 [0.821-0.945]  (tp 48, fp 0, pos 60, neg 17)
+  music   all    #63                  P 1.000 [0.926-1.000]  R 0.800 [0.682-0.882]  F1 0.889 [0.821-0.945]  (tp 48, fp 0, pos 60, neg 17)
+  music   all    names                P 1.000 [0.931-1.000]  R 0.867 [0.758-0.931]  F1 0.929 [0.871-0.973]  (tp 52, fp 0, pos 60, neg 17)
+  music   all    aka head, no aka     P 1.000 [0.931-1.000]  R 0.867 [0.758-0.931]  F1 0.929 [0.871-0.973]  (tp 52, fp 0, pos 60, neg 17)
+  music   all    aka head, with aka   P 1.000 [0.934-1.000]  R 0.900 [0.799-0.953]  F1 0.947 [0.902-0.983]  (tp 54, fp 0, pos 60, neg 17)
+  music   no-osl dev                  P 1.000 [0.921-1.000]  R 0.818 [0.697-0.898]  F1 0.900 [0.837-0.956]  (tp 45, fp 0, pos 55, neg 17)
+  music   no-osl #63                  P 1.000 [0.921-1.000]  R 0.818 [0.697-0.898]  F1 0.900 [0.837-0.956]  (tp 45, fp 0, pos 55, neg 17)
+  music   no-osl names                P 1.000 [0.927-1.000]  R 0.891 [0.782-0.949]  F1 0.942 [0.894-0.982]  (tp 49, fp 0, pos 55, neg 17)
+  music   no-osl aka head, no aka     P 1.000 [0.927-1.000]  R 0.891 [0.782-0.949]  F1 0.942 [0.894-0.982]  (tp 49, fp 0, pos 55, neg 17)
+  music   no-osl aka head, with aka   P 1.000 [0.930-1.000]  R 0.927 [0.827-0.971]  F1 0.962 [0.920-0.991]  (tp 51, fp 0, pos 55, neg 17)
+  series  all    dev                  P 1.000 [0.741-1.000]  R 0.324 [0.191-0.492]  F1 0.489 [0.293-0.655]  (tp 11, fp 0, pos 34, neg 45)
+  series  all    #63                  P 1.000 [0.839-1.000]  R 0.588 [0.422-0.736]  F1 0.741 [0.585-0.862]  (tp 20, fp 0, pos 34, neg 45)
+  series  all    names                P 1.000 [0.839-1.000]  R 0.588 [0.422-0.736]  F1 0.741 [0.585-0.862]  (tp 20, fp 0, pos 34, neg 45)
+  series  all    aka head, no aka     P 1.000 [0.845-1.000]  R 0.618 [0.450-0.761]  F1 0.764 [0.619-0.875]  (tp 21, fp 0, pos 34, neg 45)
+  series  all    aka head, with aka   P 0.963 [0.817-0.993]  R 0.765 [0.600-0.876]  F1 0.852 [0.744-0.939]  (tp 26, fp 1, pos 34, neg 45)
+  series  no-osl dev                  P 1.000 [0.646-1.000]  R 0.241 [0.122-0.421]  F1 0.389 [0.188-0.585]  (tp 7, fp 0, pos 29, neg 45)
+  series  no-osl #63                  P 1.000 [0.806-1.000]  R 0.552 [0.375-0.716]  F1 0.711 [0.524-0.852]  (tp 16, fp 0, pos 29, neg 45)
+  series  no-osl names                P 1.000 [0.806-1.000]  R 0.552 [0.375-0.716]  F1 0.711 [0.524-0.852]  (tp 16, fp 0, pos 29, neg 45)
+  series  no-osl aka head, no aka     P 1.000 [0.816-1.000]  R 0.586 [0.407-0.745]  F1 0.739 [0.562-0.870]  (tp 17, fp 0, pos 29, neg 45)
+  series  no-osl aka head, with aka   P 0.957 [0.790-0.992]  R 0.759 [0.579-0.878]  F1 0.846 [0.722-0.939]  (tp 22, fp 1, pos 29, neg 45)
+===== DOUBTFUL IN
+-- all
+  dev                  P 0.776 [0.706-0.833]  R 0.552 [0.487-0.614]  F1 0.645 [0.589-0.697]  (tp 128, fp 37, pos 232, neg 259)
+  #63                  P 0.962 [0.920-0.982]  R 0.655 [0.592-0.713]  F1 0.779 [0.732-0.824]  (tp 152, fp 6, pos 232, neg 259)
+  names                P 0.959 [0.918-0.980]  R 0.711 [0.650-0.766]  F1 0.817 [0.774-0.856]  (tp 165, fp 7, pos 232, neg 259)
+  aka head, no aka     P 0.963 [0.925-0.982]  R 0.780 [0.723-0.829]  F1 0.862 [0.824-0.896]  (tp 181, fp 7, pos 232, neg 259)
+  aka head, with aka   P 0.958 [0.922-0.978]  R 0.884 [0.836-0.919]  F1 0.919 [0.891-0.944]  (tp 205, fp 9, pos 232, neg 259)
+-- no-osl
+  dev                  P 0.732 [0.652-0.799]  R 0.505 [0.436-0.574]  F1 0.598 [0.534-0.658]  (tp 101, fp 37, pos 200, neg 259)
+  #63                  P 0.954 [0.904-0.979]  R 0.625 [0.556-0.689]  F1 0.755 [0.700-0.805]  (tp 125, fp 6, pos 200, neg 259)
+  names                P 0.952 [0.904-0.976]  R 0.690 [0.623-0.750]  F1 0.800 [0.749-0.842]  (tp 138, fp 7, pos 200, neg 259)
+  aka head, no aka     P 0.957 [0.913-0.979]  R 0.770 [0.707-0.823]  F1 0.853 [0.813-0.889]  (tp 154, fp 7, pos 200, neg 259)
+  aka head, with aka   P 0.952 [0.911-0.974]  R 0.890 [0.839-0.926]  F1 0.920 [0.891-0.946]  (tp 178, fp 9, pos 200, neg 259)
+-- every row
+  dev                  P 0.776 [0.706-0.833]  R 0.494 [0.434-0.555]  F1 0.604 [0.547-0.657]  (tp 128, fp 37, pos 259, neg 259)
+  #63                  P 0.962 [0.920-0.982]  R 0.587 [0.526-0.645]  F1 0.729 [0.678-0.775]  (tp 152, fp 6, pos 259, neg 259)
+  names                P 0.959 [0.918-0.980]  R 0.637 [0.577-0.693]  F1 0.766 [0.721-0.808]  (tp 165, fp 7, pos 259, neg 259)
+  aka head, no aka     P 0.963 [0.925-0.982]  R 0.699 [0.640-0.751]  F1 0.810 [0.769-0.846]  (tp 181, fp 7, pos 259, neg 259)
+  aka head, with aka   P 0.962 [0.929-0.980]  R 0.880 [0.835-0.914]  F1 0.919 [0.893-0.942]  (tp 228, fp 9, pos 259, neg 259)
+===== false matches per kind, doubtful OUT ['dev', '#63', 'names', 'aka head, no aka', 'aka head, with aka']
+  anime   other_title                    7 [0, 0, 0, 0, 0]
+  anime   sequel_season_or_remake        2 [0, 0, 0, 0, 0]
+  book    cut_title                      6 [0, 0, 0, 0, 0]
+  book    other_title                    7 [0, 0, 0, 0, 0]
+  book    same_author_other_volume      59 [36, 5, 6, 6, 6]
+  book    same_title_other_author        6 [0, 0, 0, 0, 0]
+  episode other_season                   6 [0, 0, 0, 0, 0]
+  episode same_episode_title             6 [0, 0, 0, 0, 0]
+  episode two_parts                     40 [0, 0, 0, 0, 0]
+  film    film_and_series                6 [0, 0, 0, 0, 0]
+  film    other_title                    6 [0, 0, 0, 0, 0]
+  film    remake                         6 [0, 0, 0, 0, 0]
+  film    same_title_film                1 [0, 0, 0, 0, 0]
+  film    sequel                         6 [0, 0, 0, 0, 0]
+  film    spin_off                      31 [0, 0, 0, 0, 1]
+  music   edition_or_namesake            5 [0, 0, 0, 0, 0]
+  music   other_title                    6 [0, 0, 0, 0, 0]
+  music   same_title_other_artist        6 [0, 0, 0, 0, 0]
+  series  other_title                    6 [0, 0, 0, 0, 0]
+  series  remake_or_namesake             6 [0, 0, 0, 0, 0]
+  series  spin_off                      33 [0, 0, 0, 0, 1]
+===== false matches per kind, doubtful IN ['dev', '#63', 'names', 'aka head, no aka', 'aka head, with aka']
+  anime   other_title                    7 [0, 0, 0, 0, 0]
+  anime   sequel_season_or_remake        2 [0, 0, 0, 0, 0]
+  book    cut_title                      7 [0, 0, 0, 0, 0]
+  book    other_title                    7 [0, 0, 0, 0, 0]
+  book    same_author_other_volume      59 [36, 5, 6, 6, 6]
+  book    same_title_other_author        6 [0, 0, 0, 0, 0]
+  episode other_season                   6 [0, 0, 0, 0, 0]
+  episode same_episode_title             6 [0, 0, 0, 0, 0]
+  episode two_parts                     40 [0, 0, 0, 0, 0]
+  film    film_and_series                6 [0, 0, 0, 0, 0]
+  film    other_title                    6 [0, 0, 0, 0, 0]
+  film    remake                         6 [0, 0, 0, 0, 0]
+  film    same_title_film                1 [0, 0, 0, 0, 0]
+  film    sequel                         6 [0, 0, 0, 0, 0]
+  film    spin_off                      31 [0, 0, 0, 0, 1]
+  music   edition_or_namesake            6 [1, 1, 1, 1, 1]
+  music   other_title                    6 [0, 0, 0, 0, 0]
+  music   same_title_other_artist        6 [0, 0, 0, 0, 0]
+  series  other_title                    6 [0, 0, 0, 0, 0]
+  series  remake_or_namesake             6 [0, 0, 0, 0, 0]
+  series  spin_off                      33 [0, 0, 0, 0, 1]
+===== true pairs joined per kind (doubtful out)
+  accent                     8 [6, 7, 8, 8, 8]
+  and_sign                   7 [0, 0, 0, 7, 7]
+  apostrophe                 5 [5, 5, 5, 5, 5]
+  different_title           27 [0, 0, 0, 0, 23]
+  digits_and_signs          15 [12, 15, 15, 15, 15]
+  one_side_lacks            32 [27, 27, 27, 27, 27]
+  other_language             5 [4, 4, 4, 4, 5]
+  packaging_word            40 [38, 38, 38, 38, 38]
+  runtime_differs           15 [1, 13, 13, 13, 13]
+  same_title                27 [22, 26, 26, 26, 26]
+  subtitle_or_article       24 [1, 3, 9, 10, 18]
+  title_variant             30 [5, 7, 7, 7, 21]
+  volume_spelling            8 [0, 0, 0, 8, 8]
+  year_differs_more          8 [0, 0, 6, 6, 6]
+  year_off_by_one            7 [7, 7, 7, 7, 7]
+marked rows {151: (False, [True, True, True, True, True]), 290: (True, [False, False, False, False, True]), 88: (True, [False, False, False, False, True]), 113: (False, [False, False, False, False, False]), 422: (False, [True, True, True, True, True])}
