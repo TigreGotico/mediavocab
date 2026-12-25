@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.6.0a1](https://github.com/TigreGotico/mediavocab/tree/3.6.0a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.5.0a1...3.6.0a1)
+
+**Merged pull requests:**
+
+- feat: compare the other titles of a work, and give candidate keys [\#102](https://github.com/TigreGotico/mediavocab/pull/102) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.5.0a1](https://github.com/TigreGotico/mediavocab/tree/3.5.0a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.4.2a1...3.5.0a1)
