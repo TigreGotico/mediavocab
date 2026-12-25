@@ -110,6 +110,9 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     titles = compared_titles(a, b, shared_medium(a.media_type, b.media_type))
     for field, rule in _COMPARED:
         ours, theirs = getattr(a, field), getattr(b, field)
+        # No rule reports two equal values.
+        if ours is None or theirs is None or ours == theirs:
+            continue
         medium = (shared_medium(a.media_type, b.media_type),) if rule in ("title", "year", "runtime") else ()
         if rule == "country" and any(c.field in _COUNTRY_SLOTS for c in conflicts):
             continue

@@ -242,9 +242,11 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     given = ours.title, theirs.title
     ours, theirs = _as_compared(ours, theirs)
     shared = shared_medium(ours.medium, theirs.medium)
+    values, others = ours.__dict__, theirs.__dict__
     for field, rule in _COMPARED:
-        a, b = getattr(ours, field), getattr(theirs, field)
-        if a is None or b is None:
+        a, b = values[field], others[field]
+        # No rule reports two equal values.
+        if a is None or b is None or a == b:
             continue
         medium = (shared,) if field in ("title", "year", "runtime") else ()
         # Before the title rule: normalize drops the brackets that hold a mark.
