@@ -34,41 +34,12 @@ def test_the_content_form(title, form):
 
 
 @pytest.mark.parametrize("title, medium", [
-    ("Metallica - Master of Puppets (Full Album)", MediaType.MUSIC),
-    ("Burzum - Filosofem FULL ALBUM", None),
-    ("Metallica - Ride the Lightning - Full Album", MediaType.MUSIC),
-    ("Metallica - Ride the Lightning | Full Album", MediaType.MUSIC),
-    ("Alkhemia - Häxen (Full Album Premiere)", MediaType.MUSIC),
-    ("OVEN - White Casket (2026) (New Full Album)", MediaType.MUSIC),
-    ("Mithotyn - In the Sign of the Ravens (Full Album | Remastered)", MediaType.MUSIC),
-    ("Black Sabbath - Paranoid (Full Album HQ)", MediaType.MUSIC),
-    ("Pink Floyd - The Dark Side Of The Moon [2023 Remaster] {Full Album}", MediaType.MUSIC),
-    ("Black Sabbath - Master of Reality (full album) 1971 HD", MediaType.MUSIC),
-    ("Cher - Cover Me (Full Album)", MediaType.MUSIC),
-    ("Deep Purple - Made in Japan (Full Album)", MediaType.MUSIC),
-    ("X - How I Made My First Full Album", None),
-    ("Vlog 12 - Making a Full Album", None),
-    ("Drum Cover - Metallica Full Album", None),
-    ("Abbey Road (Full Album) Review", None),
-    ("How to Play Nevermind (Full Album)", None),
-    ("Nevermind (Full Album) Drum Tabs", None),
-    ("Nirvana Nevermind [Full Album] Guitar Cover", None),
-    ("Reviewing my shelf - (Full Album) first listen", None),
-    ("How to Write Songs (Lyrics)", None),
-    ("How I Recorded My First Full Album", None),
-    ("Full Album Breakdown: Abbey Road", None),
-    ("Pink Floyd Full Album Vinyl Unboxing", None),
-    ("Dune - Full Audiobook (Full Album)", MediaType.AUDIOBOOK),
-    ("Bill Burr Stand Up Special [Full Album]", MediaType.MOVIE),
-    ("Queen Live Concert [Full Album]", MediaType.MOVIE),
-    ("Dark S01E02 [Full Album]", MediaType.EPISODIC_SERIES),
-    ("95.5 FM [Full Album]", MediaType.RADIO),
     ("Adele - Hello (Lyrics)", MediaType.MUSIC_VIDEO),
     ("Adele - Hello [Lyrics]", MediaType.MUSIC_VIDEO),
+    ("How to Write Songs (Lyrics)", None),
     ("Music and Lyrics", None),
-    ("Abbey Road Full Album Review", None),
 ])
-def test_an_album_and_a_lyrics_upload(title, medium):
+def test_a_lyrics_upload(title, medium):
     assert classify_video(title, length=200 if medium is MediaType.MUSIC_VIDEO else 0).media_type is medium
 
 

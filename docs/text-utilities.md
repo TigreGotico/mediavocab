@@ -397,12 +397,8 @@ via the optional `lang` parameter.
 - An episode word without a season numbers an instalment of any medium, so
   "Folge 12" gives no medium. The English "episode 12" gives `podcast`.
 - "(Lyrics)" or "[Lyrics]" in the title gives `music_video`.
-- "Full Album" gives `music` when no word names another kind, in one of two
-  places. It is in a bracket that ends the title, or that only brackets, a year
-  and release marks follow: "(Full Album Premiere)". Or it is the whole last
-  part: "Metallica - Ride the Lightning - Full Album".
 - A title with a phrase of `talk_keywords.voc`, such as "how to play",
-  "drum cover" or "review", gets no answer from "(Lyrics)" or "Full Album".
+  "drum cover" or "review", gets no answer from "(Lyrics)".
 - The reaction words of all locales are read in the title, not in the
   description. Outside `lang="da-dk"`, only "første reaktion" and "blind
   reaktion" count from the Danish words on their own. The other Danish words,

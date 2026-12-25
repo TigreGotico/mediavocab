@@ -30,8 +30,7 @@ mediavocab types. Nothing domain-specific leaks out.
  12. Documentary keywords → MOVIE + ProgrammeFormat.DOCUMENTARY
  13. Gaming keywords → GAME
  14. Audiobook keywords → AUDIOBOOK
- 15. A marked "Full Album" with no kind from the steps above → MUSIC; then
-     short film keywords or short duration → SHORT_FILM
+ 15. Short film keywords or short duration → SHORT_FILM
  16. Full-movie keywords or long duration → MOVIE
  17. Station name ("FM" with a frequency, "Rádio" with a station word, an AM
       station) → RADIO
@@ -114,13 +113,6 @@ _NOT_A_TRAILER_RE = re.compile(
     re.IGNORECASE)
 _NOT_A_REACTION_RE = re.compile(r"\b(?:chain|chemical|allergic) reaction\b", re.IGNORECASE)
 
-# A marked full album: a bracket that ends the title, or is followed only by
-# brackets, a year and marks of a release, or a whole last part of the title.
-_FULL_ALBUM_RE = re.compile(
-    r"[(\[{【][^()\[\]{}【】]*\bfull album\b[^()\[\]{}【】]*[)\]}】]"
-    r"(?:[\s|–—-]+|[(\[{【][^()\[\]{}【】]*[)\]}】]|(?:19|20)\d\d\b|(?:hd|hq|4k|720p|1080p|remastered)\b)*$"
-    r"|(?:\s[-–—]|\|)\s*full album\s*$",
-    re.IGNORECASE)
 _LYRICS_RE = re.compile(r"[(\[]\s*(?:lyrics|with lyrics)\s*[)\]]", re.IGNORECASE)
 
 # "Season 2023/24" is the year of a league or an orchestra, not a season number.
@@ -270,7 +262,7 @@ def _is_reaction(title: str, lang: Optional[str]) -> bool:
 
 @lru_cache(maxsize=1)
 def _talk_re() -> re.Pattern:
-    """Talk, lessons and covers of a song or an album."""
+    """Talk, lessons and covers of a song."""
     return re.compile(rf"\b(?:{_words_of_all_locales('talk_keywords')})\b", re.IGNORECASE)
 
 
@@ -510,16 +502,6 @@ def classify_video(
     if _match("audiobook_keywords", combined, lang) or "audiobooks" in channel_set:
         result.media_type = MediaType.AUDIOBOOK
         result.confidence = 0.85
-        return result
-
-    # A full album, when no word above names a kind. A length is a weaker sign.
-    if (result.media_type is None and _FULL_ALBUM_RE.search(title) and not _talk_re().search(title)
-            and not _match("short_film_keywords", combined, lang)
-            and not _match("movie_keywords", combined, lang)
-            and not _names_a_station(title)):
-        result.media_type = MediaType.MUSIC
-        result.confidence = 0.85
-        _detect_music_genres(combined, result, lang)
         return result
 
     # ------------------------------------------------------------------
