@@ -21,7 +21,7 @@ from typing import List, Tuple
 #: Version pin for normalise_title() behaviour.
 #: Increment when the normalisation pipeline changes in a way that would
 #: alter existing work_hash values.
-NORMALISE_TITLE_VERSION: int = 2
+NORMALISE_TITLE_VERSION: int = 3
 
 _CREDIT_WORD_RE = re.compile(r"(?:feat\.?|ft\.?|featuring)\s+")
 _CREDIT_REST_RE = re.compile(r"[^\)\]]*[\)\]]?")
@@ -31,10 +31,21 @@ _CREDIT_REST_RE = re.compile(r"[^\)\]]*[\)\]]?")
 # Not \b: in decomposed text an accent would end "María" in the word "a".
 _NO_CREDIT_AFTER_RE = re.compile(
     r"(?<![\w\u0300-\u036f])(?:at|from|of|near|the|a|little)\Z")
+# "Ft." before one of these is Fort, not a featured artist.
+_FORTS = frozenset(
+    "benning bragg knox laramie lauderdale mchenry sumter ticonderoga worth".split())
+_NEXT_WORD_RE = re.compile(r"\s*([^\W\d_]*)")
+# After "<number> ft", these words make a length: "6 ft deep".
+_LENGTH_WORDS = frozenset(
+    "above apart away below deep down from high in into long man of off on over tall under up wide woman".split())
+# Before "<number> ft", these words make a length: "the 50 ft Woman".
+_NOT_A_TITLE_WORD = frozenset("a an at ft from little near of the".split())
 # A bracket that holds only these says nothing about which work it is.
 _QUALITY = (r"(?:2160p|1080[pi]|720p|576p|480p|4k|8k|uhd|fhd|hd|sd|hq|hdtv|"
             r"blu-?ray|bdrip|brrip|dvd(?:rip)?|web-?(?:dl|rip)|remastered|"
-            r"[xh]\.?26[45]|hevc)")
+            r"[xh]\.?26[45]|hevc|"
+            r"ps[1-5x]|psp|ps ?vita|xbox(?: ?360| one| series [xs])?|wii(?: ?u)?|s?nes|n64|gamecube|"
+            r"gb[ac]?|3?ds|nds|switch|pc|ms-?dos)")
 _QUALITY_TAG_RE = re.compile(
     rf"[\(\[\{{]\s*{_QUALITY}(?:[\s,_-]+{_QUALITY})*\s*[\)\]\}}]")
 _BRACKETED_RE = re.compile(r"[\(\[\{][^\)\]\}]*[\)\]\}]")
@@ -86,8 +97,20 @@ def _is_credit(text: str, word: re.Match) -> bool:
     if name in ("ft", "ft.", "feat") and _NO_CREDIT_AFTER_RE.search(
             text[max(0, last - 7):last + 1]):
         return False
-    # "12 ft" is a length.
-    return not (name.startswith("ft") and last >= 0 and text[last].isdigit())
+    if not name.startswith("ft"):
+        return True
+    next_word = _NEXT_WORD_RE.match(text, word.end())[1]
+    if next_word in _FORTS:
+        return False
+    if last < 0 or not text[last].isdigit():
+        return True
+    # "12 ft" is a length. A number that ends a title is not: "Levels 2 ft. X".
+    number = last
+    while number >= 0 and text[number].isdigit():
+        number -= 1
+    previous = text[max(0, number - 20):number].split()
+    return (number >= 0 and text[number].isspace() and bool(previous) and previous[-1].rstrip(".").isalpha()
+            and previous[-1] not in _NOT_A_TITLE_WORD and next_word not in _LENGTH_WORDS)
 
 
 def _drop_credits(text: str) -> str:

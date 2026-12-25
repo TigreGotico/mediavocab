@@ -31,9 +31,20 @@ Removing or renaming any frozen thing fails the suite. Adding is always allowed
 
 ## Title normalisation version
 
-`NORMALISE_TITLE_VERSION` is 2 (specification §6.1). A stored `work_hash`,
+`NORMALISE_TITLE_VERSION` is 3 (specification §6.1). A stored `work_hash`,
 `release_hash` or `signal_hash` is comparable only with a hash of the same
-version. Each item below gives a different hash in version 1 and version 2.
+version. Each item below gives a different hash in version 2 and version 3.
+
+- A title text where "ft" or "ft." comes before a fort: Benning, Bragg,
+  Knox, Laramie, Lauderdale, McHenry, Sumter, Ticonderoga or Worth. The words stay: "Hello, Ft. Bragg" is "hello ft bragg".
+- A title text where "ft" comes after a word and a number, and no word of a
+  length comes next. It is a credit: "Levels 2 ft. X" is "levels 2".
+- A title text that starts with a platform tag and keeps only a number
+  without it: "[PS2] 1917" is "1917".
+- An `edition` or a `source_format` that holds a space, a sign or brackets.
+  "Director's Cut" is "directorscut".
+
+Each item below gives a different hash in version 1 and in a later version.
 
 - Title texts (`title`, `series_title`, `edition`, `source_format`,
   `Signals.artist`) that hold "ft", "feat" or "featuring" as part of the title.
@@ -45,8 +56,7 @@ version. Each item below gives a different hash in version 1 and version 2.
   as the two-letter code.
 - A country or region stored as a known three-letter code or English name,
   or as "UK". It hashes as the two-letter code.
-- A `signal_hash` whose `edition` or `source_format` holds punctuation,
-  accents or brackets.
+- A `signal_hash` whose `edition` or `source_format` holds accents.
 - A `signal_hash` of Signals whose `content_form` is set and is not `primary`.
 
 The ISO tables in `mediavocab/text/_iso_data.py` feed the hashes. In this

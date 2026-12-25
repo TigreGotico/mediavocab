@@ -2112,7 +2112,7 @@ def work_hash(w: Work) -> str:
     Stability: input list and `normalise_title()` behaviour are frozen for
     a major version line. `NORMALISE_TITLE_VERSION` (exported from
     `mediavocab.text.normalize`) pins the normalisation pipeline, and its
-    value is 2. Any semantic change to `normalise_title()` increments this
+    value is 3. Any semantic change to `normalise_title()` increments this
     constant and constitutes a breaking change requiring a major version bump.
     The function keeps its name across major versions, and
     `NORMALISE_TITLE_VERSION` gives the version of its output."""

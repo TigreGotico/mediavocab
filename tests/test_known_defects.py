@@ -10,7 +10,7 @@ from mediavocab import (
 )
 from mediavocab.models.signals import compare_signals, merge_signals, signal_hash
 from mediavocab.text import (
-    classify_video, compare, merge, merge_releases, normalise_title,
+    classify_video, compare, merge, merge_releases,
     parse_title, work_hash,
 )
 from mediavocab.text.compare import IdentityConflict
@@ -79,10 +79,6 @@ def no_other_title(raw):
     assert parse_title(raw).aka == []
 
 
-def normalised(raw, expected):
-    assert normalise_title(raw) == expected
-
-
 ROWS = {
     "merge-identity": [
         # The repair changes test_loose_merge_does_not_raise_on_year_conflict.
@@ -136,13 +132,6 @@ ROWS = {
         ("live-as-aka", no_other_title, ("Some Name (Live)",)),
         ("live-from-as-aka", no_other_title, ("Some Name (Live from Paris)",)),
     ],
-    "norm-credits": [
-        ("fort-bragg", normalised, ("Hello, Ft. Bragg", "hello ft bragg")),
-        ("fort-lauderdale", normalised, ("Spring Break in Ft. Lauderdale", "spring break in ft lauderdale")),
-        # The repair changes the "levels 2 ft x" case in tests/text/test_normalize.py.
-        ("credit-after-number", normalised, ("Levels 2 ft. X", "levels 2")),
-        ("platform-tag", normalised, ("[PS2] 1917", "1917")),
-    ],
 }
 
 ISSUE = {
@@ -151,7 +140,6 @@ ISSUE = {
     "hash-compare": "#41",
     "classify": "#44",
     "#33": "#33",
-    "norm-credits": "#46",
     "version-marks": "#72",
 }
 

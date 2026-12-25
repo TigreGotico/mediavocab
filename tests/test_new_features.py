@@ -278,7 +278,7 @@ def test_identity_fields_excludes_non_identity():
 
 def test_normalise_title_version_is_int():
     assert isinstance(NORMALISE_TITLE_VERSION, int)
-    assert NORMALISE_TITLE_VERSION == 2
+    assert NORMALISE_TITLE_VERSION == 3
 
 
 def test_token_sort_ratio_handles_article_reordering():
@@ -392,7 +392,7 @@ def test_work_from_signals():
 
 
 def test_normalise_title_golden_values():
-    """NORMALISE_TITLE_VERSION=2 golden values — changing any output is a breaking change."""
+    """NORMALISE_TITLE_VERSION=3 golden values — changing any output is a breaking change."""
     from mediavocab.text import normalise_title
     # ASCII + punctuation
     assert normalise_title("") == ""
