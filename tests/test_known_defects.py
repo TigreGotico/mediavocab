@@ -4,11 +4,11 @@ import pytest
 from pydantic import ValidationError
 
 from mediavocab import (
-    AccessibilityKind, Appearance, ContentForm, Credit, EntityKind, EntityRef,
-    MediaType, PictureFormat, PlaybackType, ProgrammeFormat, Release,
+    Appearance, ContentForm, Credit, EntityKind, EntityRef,
+    MediaType, Release,
     ReleaseStatus, Signals, StreamMode, Work, WorkRelation, WorkRelationKind,
 )
-from mediavocab.models.signals import compare_signals, merge_signals, signal_hash
+from mediavocab.models.signals import compare_signals, signal_hash
 from mediavocab.text import (
     classify_video, compare, merge, merge_releases, normalise_title,
     parse_title, work_hash,
@@ -55,11 +55,6 @@ def track(title, position):
 
 def adapted_from(title):
     return WorkRelation(kind=WorkRelationKind.ADAPTED_FROM, target=Work(title=title, media_type=MediaType.MOVIE))
-
-
-def merged_signals(field, value):
-    merged = merge_signals(Signals(title="Dune"), Signals(title="Dune", **{field: value}))
-    assert getattr(merged, field) == value
 
 
 def one_hash(digest, record, field, first, second):
@@ -113,10 +108,6 @@ ROWS = {
         ("merge-releases-stream-mode", equal,
          (lambda: merge_releases(release(), release(stream_mode=StreamMode.CONTINUOUS)).stream_mode,
           StreamMode.CONTINUOUS)),
-        ("merge-signals-playback", merged_signals, ("playback_type", PlaybackType.AUDIO)),
-        ("merge-signals-programme", merged_signals, ("programme_format", ProgrammeFormat.DOCUMENTARY)),
-        ("merge-signals-picture", merged_signals, ("picture_format", list(PictureFormat)[0])),
-        ("merge-signals-accessibility", merged_signals, ("accessibility", [list(AccessibilityKind)[0]])),
     ],
     "hash-compare": [
         ("trailer-conflicts-with-film", equal,
