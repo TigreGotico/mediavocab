@@ -50,4 +50,4 @@ NPR member stations carrying syndicated programming with local breaks) is:
   representing the network.
 
 ---
-[← IoT and device-mediated playback](iot-devices.md) · [Home](../README.md) · [Playback type: the derived player-surface axis →](playback-type.md)
+[← Box sets and composite Releases](box-sets.md) · [Home](../index.md) · [Playlists, anthologies, and live-streamer channels →](playlists-and-channels.md)

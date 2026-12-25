@@ -58,4 +58,4 @@ on the composer's credit is set on the score Work (the composer
 participated in the score, not in the film itself).
 
 ---
-[← Interactive fiction and voice games](interactive-fiction.md) · [Home](../README.md) · [Motion comics →](motion-comics.md)
+[← Playlists, anthologies, and live-streamer channels](playlists-and-channels.md) · [Home](../index.md) · [Games →](games.md)

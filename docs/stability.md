@@ -115,4 +115,4 @@ Add a row to `tests/contract/adapters.py::CONSUMERS` when a new package converts
 to mediavocab.
 
 ---
-[← Text utilities](text-utilities.md) · [Home](README.md) · [Migrating to 4.0 →](migration-4.0.md)
+[← mediavocab: Formal Specification](mediavocab_spec.md) · [Home](index.md) · [Migrating to 4.0 →](migration-4.0.md)

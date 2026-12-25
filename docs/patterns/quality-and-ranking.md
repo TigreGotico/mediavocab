@@ -122,4 +122,4 @@ print(f"title={bd.title:.2f}, year={bd.year}, media={bd.media_type}, total={bd.t
 ```
 
 ---
-[← Format, quality, rights and availability](quality-rights-availability.md) · [Home](../README.md) · [Playlists, anthologies, and live-streamer channels →](playlists-and-channels.md)
+[← Format, quality, rights and availability](quality-rights-availability.md) · [Home](../index.md) · [IoT and device-mediated playback →](iot-devices.md)

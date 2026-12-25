@@ -462,4 +462,4 @@ Full walkthrough: [Writing a metadata provider](./patterns/writing-a-provider.md
 See spec §5.7: the canonical table is maintained there.
 
 ---
-[← Taxonomy reference](taxonomy.md) · [Home](README.md) · [Text utilities →](text-utilities.md)
+[← Taxonomy reference](taxonomy.md) · [Home](index.md) · [Text utilities →](text-utilities.md)

@@ -68,4 +68,4 @@ The shorter `ifdb` is reserved for the Interactive Fiction Database, which is
 the more widely cited externally. Fanedit catalogues use `fanedit_ifdb`.
 
 ---
-[← Games](games.md) · [Home](../README.md) · [Soundtracks →](soundtracks.md)
+[← Games](games.md) · [Home](../index.md) · [Motion comics →](motion-comics.md)
