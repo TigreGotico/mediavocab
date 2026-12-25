@@ -2255,6 +2255,8 @@ The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
 a name that is only a part of another name is another artist. A title of a
 person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that
 names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
+A tail that is no subtitle ("Educated: A Memoir") is left to the title ratio.
+`score` and `match_quality` do not know the subtitle rule.
 
 The runtime tolerance of `compare` is a rule of the comparison. It is not the
 rounding of `work_hash`. Two films of 5400 s and 6000 s agree, and have two

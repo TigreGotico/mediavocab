@@ -157,6 +157,14 @@ _FORMAT_TAIL = re.compile(
     r"a novel|a memoir|ep|single|tb|(?:(?:19|20)\d\d )?remaster(?:ed)?(?: (?:19|20)\d\d)?")
 
 
+def shared_medium(a: Optional[MediaType], b: Optional[MediaType]) -> Optional[MediaType]:
+    """The medium that a pair of records is compared by. None when the two name
+    different media, so that the order of the records does not matter."""
+    a = None if a in PIPELINE_SENTINELS else a
+    b = None if b in PIPELINE_SENTINELS else b
+    return None if a and b and a != b else a or b
+
+
 # For a film or a series a subtitle more often names another work, and the
 # creator does not tell the two apart.
 _SUBTITLE_MEDIA = {MediaType.BOOK, MediaType.MUSIC}

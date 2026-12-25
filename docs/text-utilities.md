@@ -83,7 +83,9 @@ and "Dune: Part One",
 is a conflict. A tail that names a release or a binding ("A Novel", "EP",
 "Single", "TB", "Remastered") is no subtitle. `compare_signals` lets the two
 agree when both sides have the year and the artist, and these agree. `compare`
-reads no creator, so for it the pair always conflicts.
+reads no creator, so for it the pair always conflicts. A tail that is no subtitle, as in "Educated: A
+Memoir", is left to the title ratio. `score` and `match_quality` do not know the
+subtitle rule.
 
 One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
 "feat.". "A & B" agrees with "A". A leading "The", "Dr", "Sir" and such, and a

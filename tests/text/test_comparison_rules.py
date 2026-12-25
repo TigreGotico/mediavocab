@@ -292,3 +292,17 @@ def test_another_year_alone_is_no_conflict_between_two_books():
     assert score(x, y) == 1.0 and work_hash(x) != work_hash(y)
     assert match_quality(Signals(title="Stoner", year=1965, medium=MediaType.BOOK),
                          Signals(title="Stoner", year=2003, medium=MediaType.BOOK)) == 1.0
+
+
+# --- the order of the two records ---------------------------------------------
+
+@pytest.mark.parametrize("titles", [("Dune", "Dune"), ("Dune", "Dune: Part One")])
+def test_two_media_give_one_answer_in_both_orders(titles):
+    pair = [(titles[0], MediaType.BOOK, 1965), (titles[1], MediaType.MOVIE, 1984)]
+    works = [Work(title=t, media_type=m, year=y) for t, m, y in pair]
+    bags = [Signals(title=t, medium=m, year=y, artist="Frank Herbert") for t, m, y in pair]
+    for (x, y), compare_two, name in ((works, compare, "field"), (bags, compare_signals, "signal")):
+        assert [getattr(c, name) for c in compare_two(x, y)] == [getattr(c, name) for c in compare_two(y, x)]
+    assert score(*works) == score(*works[::-1])
+    assert score_breakdown(*works) == score_breakdown(*works[::-1])
+    assert match_quality(*bags) == match_quality(*bags[::-1])
