@@ -112,8 +112,8 @@ class Signals(BaseModel):
     model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
     title: Optional[str] = None
-    # Other titles of the same work. A title agrees when a main title agrees with
-    # one of them; no hash reads them.
+    # Other titles of this one work, not the name of its series or of a part of it.
+    # A title agrees when a main title agrees with one of them; no hash reads them.
     # A dump without other titles stays readable for models with no such field.
     aka: List[str] = Field(default_factory=list, exclude_if=lambda titles: not titles)
     artist: Optional[str] = None       # for music/podcast: artist; for video: director

@@ -588,3 +588,18 @@ def test_a_merge_warns_about_the_external_id_it_drops(caplog, kind):
     warnings = [r.getMessage() for r in caplog.records if r.name == "mediavocab.text.compare"]
     assert len(warnings) == 1
     assert "external_ids[imdb]" in warnings[0] and "tt2" in warnings[0]
+
+
+# --- a shared other title does not hide what the main titles say ----------------
+
+@pytest.mark.parametrize("aka", [[], ["Severnaya doroga 2"]], ids=["plain", "shared aka"])
+@pytest.mark.parametrize("a, b, medium", [
+    ({"title": "Northern Road: Part Two", "year": 2015}, {"title": "Northern Road", "year": 2015},
+     MediaType.MOVIE),
+    ({"title": "Night Shift: Short Cuts", "year": 2012}, {"title": "Night Shift", "year": 2011},
+     MediaType.EPISODIC_SERIES),
+], ids=["part", "spin-off"])
+def test_a_shared_other_title_does_not_join_a_part_or_a_spin_off(a, b, medium, aka):
+    x, y = (Signals(medium=medium, aka=aka, **fields) for fields in (a, b))
+    assert [c.signal for c in compare_signals(x, y)] == ["title"]
+    assert [c.signal for c in compare_signals(y, x)] == ["title"]
