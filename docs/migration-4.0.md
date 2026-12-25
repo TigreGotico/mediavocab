@@ -31,6 +31,16 @@ existing database. Then update mediavocab.
 5 seconds: the tolerance for two runtimes with no medium. Do not use it in
 place of the removed name.
 
+A dump of `Signals` that holds `series_title` does not load in a mediavocab
+without the field: `ValidationError: Extra inputs are not permitted`. A dump
+without a series loads. The changelog names the first version that has the
+field.
+
+`Work.from_signals` keeps `series_title`. For a work with a series, the
+`work_hash` of the `Work` that it builds differs from the one that a
+mediavocab without the field gives. A stored hash of such a `Work` does not
+match it.
+
 An assignment takes about 1 µs more than without the check, and about 2 µs
 more on a `Release`.
 

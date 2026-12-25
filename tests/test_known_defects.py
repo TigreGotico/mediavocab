@@ -43,6 +43,12 @@ def classified(title, field, expected, **kwargs):
     assert getattr(classify_video(title, **kwargs), field) == expected
 
 
+def two_series(ours, theirs):
+    def pilot(show):
+        return Work(title="Pilot", media_type=MediaType.EPISODIC_SERIES, season=1, episode=1, series_title=show)
+    assert [c.field for c in compare(pilot(ours), pilot(theirs))] == ["series_title"]
+
+
 def parsed(raw, title, year=None):
     result = parse_title(raw)
     assert (result.title, result.year, result.episode) == (title, year, None)
@@ -65,6 +71,11 @@ ROWS = {
         ("utility-trailer", classified,
          ("Utility Trailer Build", "content_form", ContentForm.PRIMARY)),
     ],
+    "#182": [
+        ("series-countries-in-brackets", two_series, ("The Office (UK)", "The Office (US)")),
+        ("series-years-in-brackets", two_series,
+         ("Battlestar Galactica (1978)", "Battlestar Galactica (2004)")),
+    ],
     "#33": [
         ("dotted-release-name", parsed, ("Dune.Part.Two.2024.1080p.BluRay.x264-GROUP", "Dune Part Two", 2024)),
     ],
@@ -73,6 +84,7 @@ ROWS = {
 ISSUE = {
     "classify": "#44",
     "#77": "#77",
+    "#182": "#182",
     "#33": "#33",
 }
 

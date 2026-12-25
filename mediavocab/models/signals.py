@@ -31,7 +31,8 @@ from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is pu
 _COMPARED = (
     ("title", "title"), ("artist", "artist"), ("year", "year"), ("country", "country"),
     ("runtime", "runtime_signals"), ("season", "season"), ("episode", "episode"),
-    ("medium", "media_type"), ("language", "language"), ("variant_kind", "variant_kind"),
+    ("series_title", "series_title"), ("medium", "media_type"), ("language", "language"),
+    ("variant_kind", "variant_kind"),
     ("region", "country"), ("source_format", "source_format"),
     ("edition", "edition"), ("fanedit_subtype", "fanedit_subtype"),
 )
@@ -73,6 +74,8 @@ class Signals(BaseModel):
     language: Optional[str] = None     # ISO 639-1
     season: Optional[int] = None       # episodic media
     episode: Optional[int] = None
+    # Unset, it is left out of a dump: a mediavocab without the field refuses it.
+    series_title: Optional[str] = Field(None, exclude_if=lambda title: not title)
     content_genres: List[str] = Field(default_factory=list)
 
     # Release-variant signals
@@ -242,7 +245,7 @@ def merge_signals(*bags: Signals) -> Signals:
     ``accessibility`` are unioned (insertion order preserved). ``role`` is excluded (metadata,
     not data) — the caller sets it via ``.as_result()``."""
     fields = ("title", "artist", "year", "country", "runtime", "medium",
-              "language", "season", "episode",
+              "language", "season", "episode", "series_title",
               "variant_kind", "edition", "region", "source_format",
               "fanedit_subtype", "content_form",
               "playback_type", "picture_format", "programme_format")
@@ -284,6 +287,7 @@ def signals_from(work: Work) -> Signals:
         language=work.language or None,
         season=work.season,
         episode=work.episode,
+        series_title=work.series_title or None,
         content_genres=list(work.content_genres),
         content_form=work.content_form,
         variant_kind=work.variant_kind,
@@ -298,8 +302,8 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     """Score how well ``candidate`` matches ``local`` on ``[0.0, 1.0]``.
 
     The best fuzzy ratio of the titles and other titles drives the score.
-    Another sequel number of the main titles gives 0; year and medium mismatches
-    halve it. Returns 1.0 when one side has no overlapping fields to
+    Another sequel number of the main titles gives 0; year, medium and series
+    mismatches halve it. Returns 1.0 when one side has no overlapping fields to
     compare against.
     """
     score = 1.0
@@ -319,6 +323,8 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     if disagree("year", local.year, candidate.year, shared_medium(local.medium, candidate.medium)):
         score *= 0.5
     if disagree("media_type", local.medium, candidate.medium):
+        score *= 0.5
+    if disagree("series_title", local.series_title, candidate.series_title):
         score *= 0.5
     return max(0.0, min(score, 1.0))
 

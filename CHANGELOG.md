@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.0a1](https://github.com/TigreGotico/mediavocab/tree/4.1.0a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.12a1...4.1.0a1)
+
+**Merged pull requests:**
+
+- feat: Signals carries the series of an episode [\#178](https://github.com/TigreGotico/mediavocab/pull/178) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.12a1](https://github.com/TigreGotico/mediavocab/tree/4.0.12a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.11a5...4.0.12a1)
@@ -373,11 +381,6 @@
 ## [3.0.1a1](https://github.com/TigreGotico/mediavocab/tree/3.0.1a1) (2026-12-24)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.0a1...3.0.1a1)
-
-**Merged pull requests:**
-
-- test: a title set with scores [\#50](https://github.com/TigreGotico/mediavocab/pull/50) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: require Python 3.11 and pydantic 2.12, repair examples 10 and 11 [\#49](https://github.com/TigreGotico/mediavocab/pull/49) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.0.0a1](https://github.com/TigreGotico/mediavocab/tree/3.0.0a1) (2026-12-23)
 
