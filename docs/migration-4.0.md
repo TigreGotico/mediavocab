@@ -57,7 +57,7 @@ Use at least these versions with mediavocab 4.0.
 | ovos-media-provider-radio-spain | 0.0.1a7 |
 | ovos-media-provider-radio-tuga | 0.0.1a7 |
 
-The packages do not all set an upper limit for mediavocab, so an installer can
+None of these packages sets an upper limit for mediavocab, so an installer can
 put 4.0 beside an older release. An older release of the last six packages
 gives an old country name, and `Work` raises.
 
@@ -71,6 +71,11 @@ gives an old country name, and `Work` raises.
   suffix `.before-permanent-ids.bak` or `.before-title-version-3.bak`. A row
   that a provider names a trailer, when the row does not, goes to quarantine
   and stays listed in its record.
+- To go back to 3.x, install mediavocab 3.x. media-archivist 0.32.4a1 reads a
+  converted database and keeps every ID. An older media-archivist needs the
+  copies: rename them over their files, as
+  [its database docs](https://github.com/LeMetadatarr/media-archivist/blob/dev/docs/canonical.md)
+  describe. Work done after the copies is not in them.
 - A program that stores hashes must compute them again from the source fields.
 
 ---
