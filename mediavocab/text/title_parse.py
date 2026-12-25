@@ -226,15 +226,27 @@ def _trailer_mark(lang: Optional[str]) -> re.Pattern:
     """An upload mark of a trailer, with the number of the trailer.
 
     A number without "#" is that of the trailer only up to 5: "9" and "21" are names.
+    An article before the mark belongs to it, and then "for" or "of" after it too.
+    Without the article they can start a name: "Official Trailer De Palma".
     """
     return re.compile(
-        rf"{_mark('marker_trailer', lang).pattern}(?:\s*#\d+|\s+[1-5](?=\s*(?:$|[|(\[]|[-–—:](?!\S))))?",
+        rf"(?:(?:^|(?<=[-–—:|]\s))(?P<article>(?:{_words('marker_article')})\s+))?"
+        rf"{_mark('marker_trailer', lang).pattern}(?:\s*#\d+|\s+[1-5](?=\s*(?:$|[|(\[]|[-–—:](?!\S))))?"
+        rf"(?(article)(?:\s+(?:{_words('marker_of')})(?=\s+\S))?)",
         re.IGNORECASE)
 
 
 def _names_the_work(text: str, year: re.Match, lang: Optional[str]) -> bool:
-    """True for the number of "Official Trailer 1917", which may name a service after a pipe."""
-    if not _trailer_mark(lang).fullmatch(text[:year.start()].strip()):
+    """True for the number of "Official Trailer 1917", which may name a service after a pipe.
+
+    A number of the last years is the year of the release.
+    """
+    if int(year.group(1)) >= date.today().year - 2:
+        return False
+    # The mark is read on the whole text: "for" belongs to it only before a word.
+    mark = _trailer_mark(lang).match(text.lstrip())
+    start = year.start() - (len(text) - len(text.lstrip()))
+    if not mark or mark.end() > start or text.lstrip()[mark.end():start].strip():
         return False
     rest = text[year.end():].strip()
     return not rest or rest.startswith("|") and bool(_mark("marker_platform").fullmatch(rest[1:].strip()))
@@ -534,7 +546,9 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
     # The first piece between pipes that holds more than marks.
     if "|" in text:
         segments = text.split("|")
-        text = next((p for p in segments if _clean(p.replace(_END, " "))), segments[0]).rstrip()
+        platform = _mark("marker_platform")
+        text = next((p for p in segments if (held := _clean(p.replace(_END, " ")))
+                     and not platform.fullmatch(held)), segments[0]).rstrip()
 
     piece = text
 

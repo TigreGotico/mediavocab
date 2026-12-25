@@ -364,6 +364,10 @@ before a separator or before another mark. A trailer mark and `S01E02` always
 count. The words are in `mediavocab/locale`, and the language words of all
 locales are read for each name.
 
+An article before a trailer mark belongs to it, at the start or after a
+separator: "Dune - Il Trailer Ufficiale" gives "Dune". After such an article,
+"for" or "of" after the mark leaves too, as in "The Official Trailer for Dune".
+
 ## `mediavocab.text.classify`
 
 ```python

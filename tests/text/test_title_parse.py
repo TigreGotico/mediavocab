@@ -1,5 +1,6 @@
 """Tests for `mediavocab.text.title_parse` — raw-title field extraction."""
 from dataclasses import fields
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -681,3 +682,28 @@ def test_a_number_after_a_trailer_mark_is_the_work_only_alone(raw, title, year):
     r = parse_title(raw)
     assert (r.title, r.year) == (title, year)
 
+
+
+@pytest.mark.parametrize("raw, title, lang", [
+    ("The Official Trailer for Dune", "Dune", None),
+    ("Il Trailer Ufficiale di Dune", "Dune", None),
+    ("O Trailer Dublado de Duna", "Duna", "dubbed"),
+    ("Dune - Il Trailer Ufficiale", "Dune", None),
+    ("Dune: The Official Trailer", "Dune", None),
+    ("The Official Trailer for 1917", "1917", None),
+])
+def test_the_words_around_a_trailer_mark_are_no_name(raw, title, lang):
+    r = parse_title(raw)
+    assert (r.title, r.language_hint) == (title, lang)
+
+
+@pytest.mark.parametrize("name", ["De Palma", "Von Ryan's Express", "Of Mice and Men", "For Colored Girls"])
+def test_without_an_article_a_name_keeps_its_first_word(name):
+    assert parse_title(f"Official Trailer {name}").title == name
+
+
+@pytest.mark.parametrize("tail", ["", " | Netflix"])
+def test_a_year_of_the_last_years_after_a_trailer_mark_is_no_name(tail):
+    year = date.today().year - 1
+    r = parse_title(f"Official Trailer {year}{tail}")
+    assert (r.title, r.year) == ("Official Trailer", year)
