@@ -1,4 +1,5 @@
 """Tests for `mediavocab.text.title_parse` — raw-title field extraction."""
+import datetime
 from dataclasses import fields
 from datetime import date
 from pathlib import Path
@@ -7,9 +8,9 @@ import pytest
 
 import mediavocab.locale
 from mediavocab import ReleasePackaging, VariantKind
-from mediavocab import MediaType, Signals, compare_signals
+from mediavocab import MediaType, Signals, classify_video, compare_signals
 from mediavocab.locale import voc_set
-from mediavocab.text import TitleParseResult, parse_title
+from mediavocab.text import TitleParseResult, parse_title, title_parse
 
 
 # ---------------------------------------------------------------------------
@@ -702,8 +703,29 @@ def test_without_an_article_a_name_keeps_its_first_word(name):
     assert parse_title(f"Official Trailer {name}").title == name
 
 
-@pytest.mark.parametrize("tail", ["", " | Netflix"])
-def test_a_year_of_the_last_years_after_a_trailer_mark_is_no_name(tail):
-    year = date.today().year - 1
-    r = parse_title(f"Official Trailer {year}{tail}")
-    assert (r.title, r.year) == ("Official Trailer", year)
+@pytest.mark.parametrize("raw, title", [
+    ("O Official Trailer", "O"),
+    ("O (2001) Official Trailer", "O"),
+    ("Il Official Trailer", "Il"),
+    ("Le Official Trailer", "Le"),
+    ("La Official Trailer", "La"),
+    ("The Official Trailer - Dune", "The"),
+])
+def test_a_first_word_before_a_trailer_mark_can_be_the_work(raw, title):
+    assert parse_title(raw).title == title
+
+
+@pytest.mark.parametrize("year", [1990, 2040])
+def test_the_clock_changes_no_answer(monkeypatch, year):
+    titles = ["Official Trailer 2024 | Netflix", "Official Trailer 2026", "Some Film 2025",
+              "Some Film 2029", "Blade Runner 2049"]
+    before = [(parse_title(t), classify_video(t)) for t in titles]
+
+    class Clock(date):
+        @classmethod
+        def today(cls):
+            return date(year, 1, 1)
+
+    monkeypatch.setattr(datetime, "date", Clock)
+    monkeypatch.setattr(title_parse, "date", Clock, raising=False)
+    assert [(parse_title(t), classify_video(t)) for t in titles] == before

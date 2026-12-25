@@ -373,6 +373,9 @@ locales are read for each name.
 An article before a trailer mark belongs to it, at the start or after a
 separator: "Dune - Il Trailer Ufficiale" gives "Dune". After such an article,
 "for" or "of" after the mark leaves too, as in "The Official Trailer for Dune".
+At the start of a title, the article belongs to the mark only with such a word:
+"O Official Trailer" gives "O". Between pipes, a part that holds only the name
+of a service, such as "Netflix", is not the title.
 
 ## `mediavocab.text.classify`
 

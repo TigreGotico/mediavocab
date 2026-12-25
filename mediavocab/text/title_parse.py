@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import List, Optional, Tuple
@@ -74,6 +73,9 @@ _LAST_TAIL_RE = re.compile(
 _TAG_YEAR_RE = re.compile(r"^(?:19|20)\d\d\s+|\s+(?:19|20)\d\d$")
 # What may follow the name of a language: "(Spanish Sub)".
 _LANGUAGE_TAIL_RE = re.compile(r"\s+(?:dub|dubbed|sub|subbed|subtitles|subtitled|version)$", re.IGNORECASE)
+# A later number in a title is part of the name, as in "Blade Runner 2049". This
+# is a constant: titles are hashed, so no answer may change with the clock.
+_LATEST_YEAR = 2027
 _ANY_YEAR_RE = re.compile(r"(?<!\d)(?:18|19|20)\d\d(?!\d)")
 _COMMA_YEAR_RE = re.compile(r",[^()]*?\b((?:18|19|20)\d\d)\b")
 # A remix is another recording, so "[HD Remix]" is not a mark.
@@ -228,21 +230,19 @@ def _trailer_mark(lang: Optional[str]) -> re.Pattern:
     A number without "#" is that of the trailer only up to 5: "9" and "21" are names.
     An article before the mark belongs to it, and then "for" or "of" after it too.
     Without the article they can start a name: "Official Trailer De Palma".
+    At the start of a title the article needs that word: "O" is also a work.
     """
+    mark = (rf"{_mark('marker_trailer', lang).pattern}"
+            rf"(?:\s*#\d+|\s+[1-5](?=\s*(?:$|[|(\[]|[-–—:](?!\S))))?")
+    of = rf"\s+(?:{_words('marker_of')})(?=\s+\S)"
     return re.compile(
-        rf"(?:(?:^|(?<=[-–—:|]\s))(?P<article>(?:{_words('marker_article')})\s+))?"
-        rf"{_mark('marker_trailer', lang).pattern}(?:\s*#\d+|\s+[1-5](?=\s*(?:$|[|(\[]|[-–—:](?!\S))))?"
-        rf"(?(article)(?:\s+(?:{_words('marker_of')})(?=\s+\S))?)",
+        rf"(?:(?:(?<=[-–—:|]\s)|^\s*(?=\S+\s+{mark}{of}))(?P<article>(?:{_words('marker_article')})\s+))?"
+        rf"{mark}(?(article)(?:{of})?)",
         re.IGNORECASE)
 
 
 def _names_the_work(text: str, year: re.Match, lang: Optional[str]) -> bool:
-    """True for the number of "Official Trailer 1917", which may name a service after a pipe.
-
-    A number of the last years is the year of the release.
-    """
-    if int(year.group(1)) >= date.today().year - 2:
-        return False
+    """True for the number of "Official Trailer 1917", which may name a service after a pipe."""
     # The mark is read on the whole text: "for" belongs to it only before a word.
     mark = _trailer_mark(lang).match(text.lstrip())
     start = year.start() - (len(text) - len(text.lstrip()))
@@ -430,10 +430,9 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         aka.append(m.group(1).strip())
         text = text[:m.start()] + text[m.end():]
     else:
-        latest = date.today().year + 1
         for m in _YEAR_BARE_RE.finditer(text):
             y = int(m.group(1))
-            if 1888 <= y <= latest and not _names_the_work(text, m, lang):
+            if 1888 <= y <= _LATEST_YEAR and not _names_the_work(text, m, lang):
                 year = y
                 text = text[:m.start()] + " " + text[m.end():]
                 break
