@@ -8,7 +8,6 @@ from __future__ import annotations
 import operator
 import re
 import unicodedata
-from difflib import SequenceMatcher
 from functools import lru_cache
 from itertools import islice
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
@@ -18,7 +17,7 @@ from mediavocab.taxonomy import MEDIA_TYPE_TO_STRUCTURE, PIPELINE_SENTINELS, Med
 from mediavocab.text._iso_data import COUNTRY_KEYS
 from mediavocab.text.iso import _MORE_COUNTRIES
 from mediavocab.text.normalize import (
-    fuzzy_ratio, normalise_edition, normalise_language, normalize, token_sort_ratio,
+    fuzzy_ratio, normalise_edition, normalise_language, normalize, ordered_matcher, token_sort_ratio,
 )
 
 TITLE_MIN = 0.92
@@ -603,7 +602,7 @@ def compared_titles(a: Any, b: Any, medium: Optional[MediaType]) -> Tuple[str, s
 def _reaches(a: str, b: str, floor: float = TITLE_MIN) -> bool:
     """True when the SequenceMatcher ratio of two normalized texts is ``floor``
     or more. The two upper bounds cost far less than the ratio."""
-    matcher = SequenceMatcher(None, a, b)
+    matcher = ordered_matcher(a, b)
     return (matcher.real_quick_ratio() >= floor and matcher.quick_ratio() >= floor
             and matcher.ratio() >= floor)
 
@@ -618,7 +617,7 @@ def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
         return False
     # The fuzzy ratio, then the token-sort ratio of title_ratio. Sorted words
     # hold the same characters, so one upper bound serves both.
-    matcher = SequenceMatcher(None, na, nb)
+    matcher = ordered_matcher(na, nb)
     if (matcher.real_quick_ratio() >= TITLE_MIN and matcher.quick_ratio() >= TITLE_MIN
             and (matcher.ratio() >= TITLE_MIN
                  or _reaches(" ".join(sorted(na.split())), " ".join(sorted(nb.split()))))):

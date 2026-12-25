@@ -16,7 +16,7 @@ classification and validation. It needs the two dependencies of the package,
 ```text
 strip_diacritics(text)         # 'café' → 'cafe'
 normalize(text)                # full pipeline; suitable for fuzzy comparison
-fuzzy_ratio(a, b) -> float     # SequenceMatcher on normalised strings, [0, 1]
+fuzzy_ratio(a, b) -> float     # SequenceMatcher on normalised strings, [0, 1], same in both orders
 best_match(query, candidates)  # → (best, score)
 title_words(text)              # tokenise, strip articles
 ```

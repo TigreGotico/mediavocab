@@ -204,6 +204,11 @@ def normalize(text: str) -> str:
     return result
 
 
+def ordered_matcher(a: str, b: str) -> SequenceMatcher:
+    """The ratio of ``SequenceMatcher`` depends on the order of its two texts, so they take one order."""
+    return SequenceMatcher(None, a, b) if a <= b else SequenceMatcher(None, b, a)
+
+
 def fuzzy_ratio(a: str, b: str) -> float:
     """SequenceMatcher ratio on normalize(a) vs normalize(b). [0.0, 1.0]."""
     na, nb = normalize(a), normalize(b)
@@ -211,7 +216,7 @@ def fuzzy_ratio(a: str, b: str) -> float:
         return 1.0
     if not na or not nb:
         return 0.0
-    return SequenceMatcher(None, na, nb).ratio()
+    return ordered_matcher(na, nb).ratio()
 
 
 def token_sort_ratio(a: str, b: str) -> float:
@@ -232,7 +237,7 @@ def token_sort_ratio(a: str, b: str) -> float:
         return 0.0
     sa = " ".join(sorted(na.split()))
     sb = " ".join(sorted(nb.split()))
-    return SequenceMatcher(None, sa, sb).ratio()
+    return ordered_matcher(sa, sb).ratio()
 
 
 def best_match(query: str, candidates: List[str]) -> Tuple[str, float]:

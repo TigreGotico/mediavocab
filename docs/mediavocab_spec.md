@@ -517,7 +517,7 @@ All are pure and deterministic, with no input or output.
 | :--- | :--- |
 | `strip_diacritics(text)` | NFKD, combining marks dropped: "café" gives "cafe". |
 | `normalize(text)` | the pipeline below, for fuzzy comparison |
-| `fuzzy_ratio(a, b)` | `SequenceMatcher` ratio of the normalised texts, 0.0 to 1.0 |
+| `fuzzy_ratio(a, b)` | `SequenceMatcher` ratio of the normalised texts, 0.0 to 1.0, the same in both orders |
 | `best_match(query, candidates)` | the best candidate and its score |
 | `title_words(text)` | words without common stopwords and articles |
 | `normalise_title(s)` | `normalize`; empty gives empty |
