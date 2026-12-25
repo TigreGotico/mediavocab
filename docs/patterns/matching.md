@@ -85,6 +85,8 @@ print([c.signal for c in compare_signals(signals_from(a), signals_from(b))])    
 `merge` makes one `Work` from records of one work. It raises `IdentityConflict` for records
 that disagree. It also reads fields that `Signals` do not have, such as `series_title`, so it
 can raise after an empty list. With `strict=False` it keeps the first value and logs a warning.
+It logs a warning for a dropped external ID of one kind too; an equal line comes once in a
+process.
 Of two titles that `compare` takes as equal, it keeps the longest. Of two titles of one work
 that differ, it keeps the longest, and `aka` keeps the other.
 

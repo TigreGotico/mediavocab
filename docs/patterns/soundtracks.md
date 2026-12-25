@@ -14,6 +14,19 @@ consumers query the relation index by `target.work_hash`).
 
 ## Four canonical patterns
 
+The examples link these works:
+
+```python
+from mediavocab import (
+    Appearance, MediaType, VariantKind, Work, WorkRelation, WorkRelationKind,
+)
+
+blade_runner = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982)
+pulp_fiction = Work(title="Pulp Fiction", media_type=MediaType.MOVIE, year=1994)
+misirlou = Work(title="Misirlou", media_type=MediaType.MUSIC, year=1962)
+jungle_boogie = Work(title="Jungle Boogie", media_type=MediaType.MUSIC, year=1973)
+```
+
 1. **Original score** (composed for the work):
    ```python
    score = Work(

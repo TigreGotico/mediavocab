@@ -3,7 +3,7 @@
 covers: normalisation, comparison, hashing and the ISO helpers
 source: mediavocab/text/
 generated: no
-verify: python -c 't=open("docs/text-utilities.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import inspect, re, mediavocab.text as x; from mediavocab.text import compare as _, IDENTITY_FIELDS; from mediavocab.text.normalize import normalize; import sys; c=sys.modules["mediavocab.text.compare"]; n=lambda s: set(re.findall(r"`([a-z_]+)`", s)); assert n(t.split("strict merge):")[1].split("Import via")[0]) == IDENTITY_FIELDS and "set of %d field" % len(IDENTITY_FIELDS) in t; assert n(re.search(r"manifestation-level identity \((.*?)\)", t, re.S)[1]) == set(c._RELEASE_HASH_FIELDS); assert all(getattr(x, k) == float(v) for k, v in re.findall(r"^([A-Z_]+) += ([0-9.]+)$", t, re.M)); bad=[f for f, a in re.findall(r"^([a-z_0-9]+)\(([^)]*)\) *->", t, re.M) if not [p.strip(" *").split("=")[0] for p in re.split(r",\s*", a)] == list(inspect.signature(getattr(x, f)).parameters)[:a.count(",") + 1]]; ex=re.findall(r"^([a-z_]+)\(\w+\) +# (.*?) → \x27([^\x27]*)\x27", t, re.M); bad+=[(f, q) for f, a, r in ex for q in re.findall(r"\x27([^\x27]*)\x27", a) if getattr(x, f)(q) != r]; assert len(ex) == 5 and not bad, (ex, bad); exec(re.search(r"^```python\n(from typing.*?)^```$", t, re.S | re.M)[1]); r=x.parse_title("Blade Runner (1982) [Director\x27s Cut] [4K UHD]"); assert (r.title, r.year, r.source_format) == ("Blade Runner", 1982, "4K UHD")' && python -m pytest -q tests/text
+verify: python -c 't=open("docs/text-utilities.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import inspect, re, mediavocab.text as x; from mediavocab.text import compare as _, IDENTITY_FIELDS; from mediavocab.text.normalize import normalize; import sys; c=sys.modules["mediavocab.text.compare"]; n=lambda s: set(re.findall(r"`([a-z_]+)`", s)); assert n(t.split("strict merge):")[1].split("Import via")[0]) == IDENTITY_FIELDS and "set of %d field" % len(IDENTITY_FIELDS) in t; assert n(re.search(r"manifestation-level identity \((.*?)\)", t, re.S)[1]) == set(c._RELEASE_HASH_FIELDS); assert all(getattr(x, k) == float(v) for k, v in re.findall(r"^([A-Z_]+) += ([0-9.]+)$", t, re.M)); bad=[f for f, a in re.findall(r"^([a-z_0-9]+)\(([^)]*)\) *->", t, re.M) if not [p.strip(" *").split("=")[0] for p in re.split(r",\s*", a)] == list(inspect.signature(getattr(x, f)).parameters)[:a.count(",") + 1]]; ex=re.findall(r"^([a-z_]+)\(\w+\) +# (.*?) → \x27([^\x27]*)\x27", t, re.M); bad+=[(f, q) for f, a, r in ex for q in re.findall(r"\x27([^\x27]*)\x27", a) if getattr(x, f)(q) != r]; assert len(ex) == 1 and not bad, (ex, bad); exec(re.search(r"^```python\n(from typing.*?)^```$", t, re.S | re.M)[1]); r=x.parse_title("Blade Runner (1982) [Director\x27s Cut] [4K UHD]"); assert (r.title, r.year, r.source_format) == ("Blade Runner", 1982, "4K UHD")' && python -m pytest -q tests/text
 see: stability.md
 -->
 
@@ -13,7 +13,7 @@ classification and validation. It needs the two dependencies of the package,
 
 ## `mediavocab.text.normalize`
 
-```python
+```text
 strip_diacritics(text)         # 'café' → 'cafe'
 normalize(text)                # full pipeline; suitable for fuzzy comparison
 fuzzy_ratio(a, b) -> float     # SequenceMatcher on normalised strings, [0, 1]
@@ -200,7 +200,7 @@ agree. `signal_hash` and `match_keys` do not read the mark.
 
 ## `mediavocab.text.compare`
 
-```python
+```text
 TITLE_MIN  = 0.92
 ARTIST_MIN = 0.90
 YEAR_WINDOW = 1
@@ -238,7 +238,9 @@ external ID are a conflict too. The `work_hash` still reads the names.
 A value that only one record has is no conflict. A conflict raises
 `IdentityConflict`. `.fields` names the fields in conflict, `.field` is the
 first of them, and `.values` holds its two values. With `strict=False`, the
-first value stays, and one warning names both titles and the field.
+first value stays, and one warning names both titles and the field. `merge` also
+logs a warning for a dropped external ID of one kind, in strict mode too. An
+equal line comes once in a process.
 
 Without a `strategy`, `merge` takes the longest of two titles that `compare`
 takes as equal, and keeps the first `title` and `edition` on a conflict. A
@@ -310,7 +312,7 @@ does not mean another work, and a pair that shares a key can still conflict.
 
 ## `mediavocab.text.title_parse`
 
-```python
+```text
 parse_title(raw, lang=None) -> TitleParseResult
 ```
 
@@ -372,7 +374,7 @@ locales are read for each name.
 
 ## `mediavocab.text.classify`
 
-```python
+```text
 classify_video(title, description="", length=0,
                is_live=False, is_upcoming=False,
                is_official_artist=False, is_podcast=False,
@@ -422,7 +424,7 @@ via the optional `lang` parameter.
 
 ## `mediavocab.text.isbn`
 
-```python
+```text
 normalize_isbn(value) -> Optional[str]   # strips formatting; preserves trailing X
 isbn10_to_13(isbn10)  -> Optional[str]
 isbn13_to_10(isbn13)  -> Optional[str]   # None for 979-prefixed (no ISBN-10 form)
@@ -460,10 +462,14 @@ in scope.
 ## `mediavocab.text.iso`
 
 ```python
-validate_language(code)    # 'en' / 'eng' → 'en'; raises on unknown
-validate_country(code)     # 'us' / 'US' → 'US'; raises on unknown
-normalize_language(v)      # 'English' → 'en'
-normalize_country(v)       # 'United States' → 'US'
+from mediavocab.text import (
+    normalize_country, normalize_language, validate_country, validate_language,
+)
+
+print(validate_language("eng"))             # en
+print(validate_country("us"))               # US
+print(normalize_language("English"))        # en
+print(normalize_country("United States"))   # US
 ```
 
 Validation is strict: these helpers raise `ValueError` on unknown

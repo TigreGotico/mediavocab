@@ -737,7 +737,8 @@ strategies of `title_strategy` and `edition_strategy` are "first", "longest" and
    - `tracklist`: the work by `compare`. Two lists join only when each filled (disc, position) in both holds the same
      works, and a join of two filled lists is sorted by it.
    - `relations`: the kind and `compare` of the targets
-4. `extra` and `external_ids` are unioned by key; on a collision the first writer wins.
+4. `extra` and `external_ids` are unioned by key; on a collision the first writer wins. Two filled IDs of one kind that
+   differ are logged as a warning, in strict mode also: the record holds one ID of each kind.
 5. Of two stated `release_status` values the higher rank wins (constants table).
 
 `merge_releases(*releases, strategy=DEFAULT_STRATEGY, strict=True)` has the same contract. The `work` of the first

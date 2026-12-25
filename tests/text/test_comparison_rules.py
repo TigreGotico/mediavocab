@@ -4,10 +4,10 @@ import time
 
 import pytest
 
-from mediavocab import (Credit, EntityKind, EntityRef, MediaType, RelationRole, Signals, Work, compare_signals,
+from mediavocab import (Credit, EntityKind, EntityRef, MediaType, RelationRole, Release, Signals, Work, compare_signals,
                         signal_hash)
 from mediavocab.models.signals import match_quality, signals_from
-from mediavocab.text import IdentityConflict, compare, merge, score, score_breakdown, work_hash
+from mediavocab.text import IdentityConflict, compare, merge, merge_releases, score, score_breakdown, work_hash
 
 
 def _works(field, a, b, media_type=MediaType.MOVIE):
@@ -572,6 +572,22 @@ def test_many_brackets_take_little_time(bracket):
 @pytest.mark.parametrize("tail", ["(Every Day I Live)", "(The Night I Live)", "(The Part I Live)", "(This Side I Live)"])
 def test_the_i_of_a_sentence_is_no_number(tail):
     assert _signals("title", "Heaven", f"Heaven {tail}", MediaType.MUSIC) == []
+
+
+# --- an external ID that a merge drops ------------------------------------------
+
+@pytest.mark.parametrize("kind", ["work", "release"])
+def test_a_merge_warns_about_the_external_id_it_drops(caplog, kind):
+    def record(ids):
+        work = Work(title=f"Dropped {kind}", media_type=MediaType.MOVIE, external_ids=ids if kind == "work" else {})
+        return work if kind == "work" else Release(work=work, external_ids=ids)
+
+    join = merge if kind == "work" else merge_releases
+    merged = join(record({"imdb": "tt1", "tmdb": "7", "tvdb": ""}), record({"imdb": "tt2", "tmdb": "7", "tvdb": "9"}))
+    assert merged.external_ids == {"imdb": "tt1", "tmdb": "7", "tvdb": "9"}
+    warnings = [r.getMessage() for r in caplog.records if r.name == "mediavocab.text.compare"]
+    assert len(warnings) == 1
+    assert "external_ids[imdb]" in warnings[0] and "tt2" in warnings[0]
 
 
 # --- a shared other title does not hide what the main titles say ----------------

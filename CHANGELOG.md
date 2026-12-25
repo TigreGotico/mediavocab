@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.8a2](https://github.com/TigreGotico/mediavocab/tree/4.0.8a2) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.8a1...4.0.8a2)
+
+**Merged pull requests:**
+
+- docs: the examples of each page run [\#151](https://github.com/TigreGotico/mediavocab/pull/151) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.8a1](https://github.com/TigreGotico/mediavocab/tree/4.0.8a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.7a1...4.0.8a1)
@@ -378,10 +386,6 @@
 ## [2.0.0a1](https://github.com/TigreGotico/mediavocab/tree/2.0.0a1) (2026-06-28)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.3.0a3...2.0.0a1)
-
-**Breaking changes:**
-
-- docs!: make the formal spec uniformly prescriptive; sync code to it [\#15](https://github.com/TigreGotico/mediavocab/pull/15) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [1.3.0a3](https://github.com/TigreGotico/mediavocab/tree/1.3.0a3) (2026-06-27)
 
