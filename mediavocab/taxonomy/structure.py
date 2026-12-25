@@ -1,8 +1,8 @@
 """Structure: the shape of a work in time.
 
 One unit, a series of instalments, a stream without an end, or an ordered
-collection. ``infer_structure`` derives it from the ``MediaType``. No record
-stores it.
+collection. ``infer_structure`` derives it from the ``MediaType``. No ``Work`` or
+``Release`` stores it.
 """
 from __future__ import annotations
 

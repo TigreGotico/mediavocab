@@ -54,8 +54,8 @@ class Signals(BaseModel):
     """What is known about a work, in the form that providers compare.
 
     ``include_variants``, ``playback_type``, ``picture_format``,
-    ``programme_format``, ``accessibility`` and ``fanedit_subtype`` route a query.
-    They are no identity, so ``signal_hash`` and ``compare_signals`` skip them.
+    ``programme_format`` and ``accessibility`` route a query. They are no identity,
+    so ``signal_hash`` and ``compare_signals`` skip them.
     """
 
     model_config = ConfigDict(extra="forbid", validate_assignment=True)

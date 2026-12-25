@@ -279,7 +279,7 @@ def normalise_edition(text: str) -> str:
 
 
 def normalise_format(s: str) -> str:
-    """Lower case ASCII without punctuation: "Blu-ray" gives "bluray", "H.265" gives
+    """Lower case letters and digits only: "Blu-ray" gives "bluray", "H.265" gives
     "h265".
     """
     return "".join(ch for ch in (s or "").lower() if ch.isalnum())

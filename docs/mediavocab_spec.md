@@ -522,7 +522,7 @@ All are pure and deterministic, with no input or output.
 | `title_words(text)` | words without common stopwords and articles |
 | `normalise_title(s)` | `normalize`; empty gives empty |
 | `normalise_edition(s)` | no case, marks, spaces or punctuation; text in brackets, a dot between digits and "+" after a digit stay ("Director's Cut" gives "directorscut"). For `edition` and `source_format`, in the hashes and comparisons. |
-| `normalise_format(s)` | lowercase, ASCII, no punctuation ("Blu-ray" gives "bluray", "H.265" gives "h265") |
+| `normalise_format(s)` | lowercase letters and digits only ("Blu-ray" gives "bluray", "H.265" gives "h265") |
 | `normalise_codec(s)` | `normalise_format`, then one name for each codec: "HEVC" gives "h265", "audio/mpeg" gives "mp3" |
 | `normalise_container(s)` | `normalise_format`, then one name for each container: ".m3u8" gives "hls" |
 | `normalise_country(s)` | ISO 3166-1 alpha-2 uppercase; empty gives empty; unknown raises `ValueError` |

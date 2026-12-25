@@ -352,8 +352,8 @@ class Work(BaseModel):
 class Release(Checked):
     """One physical or digital manifestation of a work.
 
-    Technical facts are here and never on the ``Work``. ``release_hash`` reads the
-    work and the format fields, not packaging, quality or availability.
+    ``release_hash`` reads the work, region, container, codec, bitrate, platform,
+    resolution and audio language.
     """
 
     model_config = _CFG

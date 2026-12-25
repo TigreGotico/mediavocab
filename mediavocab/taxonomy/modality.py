@@ -1,6 +1,6 @@
 """PlaybackType: the player that a work needs.
 
-``infer_playback_type`` derives it from the ``MediaType``. No record stores it.
+``infer_playback_type`` derives it from the ``MediaType``. No ``Work`` or ``Release`` stores it.
 """
 from __future__ import annotations
 

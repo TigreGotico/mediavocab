@@ -41,9 +41,11 @@ class ResolutionConflict(BaseModel):
 class MetadataProvider(ABC):
     """The base class of a metadata provider.
 
-    A provider declares ``media``, ``playback_type`` and ``genre_filter``. It
-    matches a query when each set that it declares holds the value of the query,
-    or for genres, shares one with it.
+    A provider declares ``media``, ``playback_type`` and ``genre_filter``, and an
+    empty set admits every query. A query passes ``media`` and ``playback_type``
+    when it has no value for them or its value is in the set. It passes
+    ``genre_filter`` only when it shares a genre with it, so a query without genres
+    does not.
     """
 
     name: ClassVar[str] = ""

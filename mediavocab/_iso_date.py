@@ -1,7 +1,7 @@
 """The type of a date field that holds an ISO-8601 date or datetime as text.
 
 The text stays as the source wrote it, because a source can give only a year
-or a month, and the hashes read the text. The value is checked, never rewritten.
+or a month.
 """
 from __future__ import annotations
 
@@ -21,7 +21,8 @@ def parse_iso_date(value: Optional[str]) -> Optional[str]:
     """Return ``value`` unchanged if it is an ISO-8601 date or datetime.
 
     A year, a year and month, a date, and a datetime with an offset, with ``Z``
-    or without a zone are valid. ``None`` and "" mean unknown and pass.
+    or without a zone are valid. ``None`` and "" mean unknown and pass. A bad date
+    raises ``ValueError``, and a value that is no string raises ``TypeError``.
     """
     if value is None or value == "":
         return value

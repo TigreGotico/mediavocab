@@ -1,7 +1,7 @@
 """Compare, score, hash and merge records.
 
 The hashes and ``compare`` read the identity fields only. ``merge`` joins the
-other fields and never joins records whose identity disagrees.
+other fields. It raises when the identity disagrees, except with ``strict=False``.
 """
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ class IdentityConflict(ValueError):
 class MergeStrategy(BaseModel):
     """How a merge chooses a value.
 
-    ``provider_priority`` lists provider names, the best first. ``title_strategy``
+    No merge reads ``provider_priority``. ``title_strategy``
     and ``edition_strategy`` are "longest" (default for the title), "first"
     (default for the edition) or "newest", which acts as "first".
     """
@@ -84,7 +84,9 @@ def country_slot(w: Work) -> str:
 
 
 def compare(a: Work, b: Work) -> List[Conflict]:
-    """The identity fields on which two works disagree.
+    """The identity fields on which two works disagree: title, year, media_type,
+    runtime, country, language, season, episode, series_title, variant_kind,
+    edition, source_format and content_form.
 
     A value that only one work has is no conflict.
     """
@@ -453,7 +455,8 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
           strict: bool = True) -> Work:
     """Join partial records of one work.
 
-    Each record is compared with the result so far, by ``compare``. A conflict
+    Each record is compared with the result so far, by ``compare``. Two artists of
+    a piece of music that share no name and no person conflict too. A conflict
     raises ``IdentityConflict``; ``strict=False`` keeps the first value and logs a
     warning. Else the first value that is not ``None`` or "" wins, and 0 and False
     are values. Of two stated ``release_status`` values the higher wins: released,
@@ -562,8 +565,8 @@ def merge_releases(*releases: Release,
     """Join partial records of one release, by the contract of ``merge``.
 
     Identity is the work, and region, container, codec, bitrate, platform,
-    resolution and audio language. The work of the first record stays. All other
-    fields accumulate.
+    resolution and audio language. The work of the first record stays. The other
+    fields are filled and joined as ``merge`` does it.
     """
     if not releases:
         raise ValueError("merge_releases() requires at least one Release")

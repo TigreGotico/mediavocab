@@ -3,8 +3,9 @@ from enum import Enum
 
 
 class ReleaseStatus(str, Enum):
-    """The life state of a work or a release. No hash reads it, and a merge keeps the
-    state that is furthest on.
+    """The life state of a work or a release. No hash reads it. A merge keeps the
+    first of these that a record states: released, withdrawn, announced, in
+    production, cancelled, unknown.
 
     ``WITHDRAWN`` came out and was pulled. ``CANCELLED`` never came out.
     """
