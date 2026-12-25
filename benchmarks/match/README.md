@@ -201,6 +201,14 @@ the rules were frozen. No id of its records is in `pairs.jsonl` or `hard.jsonl`.
 A rule that is written after the publication of this sample is not confirmed by
 it.
 
+The sample has the kinds and the builder of the match set, so it tests the rules
+on other works, not on other kinds of difference. The mix is a choice, so the
+precision is not that of a catalogue.
+
+`fresh.py` had the seed `fresh-1:` before this sample, and it was not run with
+that seed. The seed changed to `fresh-2:` together with the number of pairs and
+the exclusion of each single id.
+
 | Rules | `aka` | Precision | Recall | F1 |
 | :--- | :--- | ---: | ---: | ---: |
 | first result, `e6d9ff0f` | yes | 0.962 (0.927 to 0.981) | 0.883 (0.835 to 0.918) | 0.921 (0.893 to 0.945) |
@@ -211,8 +219,14 @@ it.
 | `dev`, `6b116559` | no | 0.967 (0.930 to 0.985) | 0.766 (0.708 to 0.816) | 0.855 (0.815 to 0.891) |
 
 The figures are for the headline pairs (no `different_title`), without the wrong
-and the doubtful labels, with the 95 % intervals. A record is in more than one
-pair in many cases, so the true intervals are wider.
+and the doubtful labels, with the 95 % intervals. 22 of the 1018 records are in
+more than one pair (41 of the 520 pairs), so the true intervals are a little
+wider.
+
+In rows 127, 163 and 173 the two books have the same title and author. The number
+that makes them two volumes stands in the Open Library subtitle, which the record
+does not hold, so no title rule can keep them apart. They are 3 of the 6 false
+matches on `dev`. In row 127 the two years are equal too.
 
 Read the three results in this order:
 
@@ -233,7 +247,10 @@ Read the three results in this order:
 read all the pairs before the first score, in two passes: the titles, years and
 artists of each pair, and then the source records of the unclear pairs.
 `fresh_labels.tsv` holds the result, with a reason for each row: 2 labels are
-wrong and 3 are doubtful. No second reader checked them.
+wrong and 3 are doubtful. No second reader checked them. The labels and marks
+were committed in `007c5862` and the first figures in `03e6874b`, both in pull
+request [#109](https://github.com/TigreGotico/mediavocab/pull/109). Neither file
+changed after that.
 
 ### Other titles
 
@@ -273,12 +290,17 @@ Wikidata also imports from them.
 | [Wikidata](https://www.wikidata.org) | all media | CC0 1.0 |
 | [MusicBrainz](https://musicbrainz.org) core data | music | CC0 1.0 |
 | [Open Library](https://openlibrary.org) | books | Open Library asserts no new rights on its records |
-| [TVmaze](https://www.tvmaze.com) | series, anime, episodes | CC BY-SA 4.0 |
-| [DBpedia](https://www.dbpedia.org) | films, games | CC BY-SA 3.0 |
+| [TVmaze](https://www.tvmaze.com) | series, anime, episodes | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [DBpedia](https://www.dbpedia.org) | films, games | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 
 Each record names its licence. The TVmaze and DBpedia records stay under CC BY-SA.
 Credit TVmaze and DBpedia when you copy them. The licence of the package does
-not cover this folder's data.
+not cover this folder's data. Changes: fields were selected, and a trailing
+bracket of a DBpedia label or director name was removed.
+
+The `licence` of an Open Library record reads `Open Library`. That is the name of
+the source, not of a licence. Its terms are on the
+[licensing page of Open Library](https://openlibrary.org/developers/licensing).
 
 ## Build it again
 
