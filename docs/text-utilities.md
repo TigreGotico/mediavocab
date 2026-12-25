@@ -26,6 +26,16 @@ credits (`(feat. Drake)`, `ft. Someone`), removes parenthetical /
 bracketed suffixes, collapses non-word characters, and trims
 whitespace. Output is canonical for fuzzy matching.
 
+## `mediavocab.text.identity`
+
+`FIELDS` says, for each identity field, when two values agree and which form of
+a value `work_hash` and `signal_hash` read. A field can have a second entry for
+an operation that compares it by another rule.
+
+Some rules stay outside the table: the `S` and `E` prefixes and the
+`content_form` part of `signal_hash`, the format parts of `release_hash`, and
+the bonuses of `score`.
+
 ## `mediavocab.text.compare`
 
 ```python
@@ -73,7 +83,8 @@ cut on Blu-ray vs DVD does not. Use as a per-edition dedup seed.
 `score` halves on year mismatch beyond `YEAR_WINDOW`, halves on
 `MediaType` mismatch (with `GENERIC` permissive on either side),
 halves on `country` and `language` mismatch (when both sides specify
-them), and: for episodic media (`EPISODIC_SERIES` / `PODCAST` /
+them; codes and names are compared in the same form as `compare` uses, so
+`UK` and `GB` agree), and: for episodic media (`EPISODIC_SERIES` / `PODCAST` /
 `RADIO` / `AUDIO_DRAMA`): it also halves on `series_title`
 mismatch and on differing `season` / `episode`. It adds small bonuses
 for matching `variant_kind` and overlapping `content_genres`.
@@ -90,6 +101,17 @@ Pure regex + locale-vocab parser. Lifts `title`, `year`, `season`,
 like `"Blade Runner (1982) [Director's Cut] [4K UHD]"`. The
 `lang` parameter selects the locale vocabulary: see
 `mediavocab.locale` and `docs/patterns/...` for available languages.
+
+The input is a title as a person writes it: a search result, a page or an
+upload name. Names of files belong to [guessit](https://github.com/guessit-io/guessit),
+for example `guessit.guessit("Show.Name.S01E02.720p.WEB-DL.x264-GRP.mkv")`.
+
+The title ends at an upload mark: a language, a picture size, a codec, a
+season or an episode. Most of these words are also words of names, as in
+"Street Fighter 2 HD Remix". Such a mark counts only in a bracket, at the end,
+before a separator or before another mark. A trailer mark and `S01E02` always
+count. The words are in `mediavocab/locale`, and the language words of all
+locales are read for each name.
 
 ## `mediavocab.text.classify`
 
