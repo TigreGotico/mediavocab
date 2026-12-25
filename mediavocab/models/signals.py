@@ -51,7 +51,6 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from mediavocab.models.work import Work
 from mediavocab.taxonomy import (
-    RelationRole,
     MediaType, VariantKind, ContentForm, PictureFormat,
     ProgrammeFormat, AccessibilityKind, PIPELINE_SENTINELS,
 )
@@ -90,10 +89,6 @@ class SignalsRole(str, Enum):
     QUERY = "query"
     OBSERVATION = "observation"
     RESULT = "result"
-
-
-_ARTIST_ROLES = (RelationRole.DIRECTOR, RelationRole.PERFORMER, RelationRole.AUTHOR,
-                 RelationRole.HOST, RelationRole.CREATOR)
 
 
 _LOG = logging.getLogger(__name__)
@@ -323,21 +318,10 @@ def signals_from(work: Work) -> Signals:
     """The signals of a stored ``Work``, for ``compare_signals``, ``match_keys``
     and ``signal_hash``. ``artist`` is the first of the director, performer,
     author, host and creator credits that the Work has."""
-    artist = None
-    for role in _ARTIST_ROLES:
-        names = [c.entity.name for c in work.credits if c.relation_role is role]
-        if names:
-            artist = " & ".join(names)
-            break
-    # What Work.from_signals stored, for a Work with no such credit.
-    meta = work.extra.get("signals_meta")
-    stored = meta.get("artist") if isinstance(meta, dict) else None
-    if not artist and isinstance(stored, str):
-        artist = stored
     return Signals(
         title=work.title,
         aka=list(dict.fromkeys(t for t in work._known_titles()[1:] if t != work.title)),
-        artist=artist,
+        artist=" & ".join(work._artist_names()) or None,
         year=work.year,
         runtime=work.runtime,
         country=work.country or None,

@@ -26,11 +26,6 @@ def release(**kwargs):
     return Release(work=kwargs.pop("work", movie()), **kwargs)
 
 
-def song(artist):
-    return Work(title="Intro", media_type=MediaType.MUSIC, credits=[
-        Credit(entity=EntityRef(name=artist, kind=EntityKind.PERSON), role="Performer")])
-
-
 def raises(error, call):
     with pytest.raises(error):
         call()
@@ -115,8 +110,6 @@ ROWS = {
          (lambda: bool(compare_signals(Signals(title="Dune", medium=MediaType.MOVIE),
                                        Signals(title="Dune", medium=MediaType.MOVIE,
                                                content_form=ContentForm.TRAILER))), True)),
-        ("two-songs-named-intro", equal,
-         (lambda: work_hash(song("The xx")) == work_hash(song("M83")), False)),
     ],
     "classify": [
         ("trailer-park-boys-episode", classified,

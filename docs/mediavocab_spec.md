@@ -2088,9 +2088,18 @@ def work_hash(w: Work) -> str:
         variant_kind.value or ""
         normalise_edition(edition)
         normalise_edition(source_format)
+        normalise_title(artist)            # MUSIC only, and only when there is one
+
+    The hash is a fingerprint of what a record says. It is not an ID: it
+    changes when the record learns a field. Do not use it as a stored key.
+
+    The artist is the one that `signals_from` gives: the names of the director,
+    performer, author, host or creator credits (by `relation_role`), the first of these roles that
+    the Work has, or else `extra["signals_meta"]["artist"]`. The order of the
+    names has no effect. Two songs with one title by two artists differ.
 
     Excluded:
-        content_genres, programme_format, picture_format, credits, aka,
+        content_genres, programme_format, picture_format, other credits, aka,
         localized_titles, original_languages, episode_orderings, tracklist,
         relations, external_ids, extra, release_status.
 
@@ -2545,7 +2554,7 @@ provider-specific values that have not yet earned a typed field.
    providers, or that downstream consumers branch on, is a candidate for
    promotion to a typed field on the next minor release.
 3. **Identity-irrelevant.** No `extra` key participates in `work_hash` or
-   `release_hash`.
+   `release_hash`, but for `signals_meta.artist` (§6.3).
 4. **Provider-namespaced when ambiguous.** Two providers writing the same
    key (`url`, `image`, `source`) collide silently. Prefix with the
    provider when the key is not universally well-defined.

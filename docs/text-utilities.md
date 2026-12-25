@@ -183,7 +183,7 @@ compare(a, b) -> List[Conflict]   # only overlapping disagreements
 score(query, candidate) -> float  # [0, 1] match quality
 match_keys(record) -> set[str]    # candidate keys of a Work or Signals
 merge(*works) -> Work             # longest title, else first non-empty value; aka unioned
-work_hash(w) -> str               # stable SHA-256 over Work identity fields
+work_hash(w) -> str               # SHA-256 fingerprint of the Work identity fields
 release_hash(r) -> str            # stable SHA-256 over Release identity fields
 
 IDENTITY_FIELDS: frozenset[str]   # fields that trigger IdentityConflict on disagreement
@@ -201,11 +201,12 @@ differ. `.fields` names the fields that `compare` reports, or the hash inputs
 that differ when `compare` reports none. `.field` is the first of them, and
 `.values` holds its two values.
 
-`work_hash` deliberately excludes `credits`, `aka`, and
-`content_genres`: those are mutable, not part of canonical identity.
-The same Work record produced by two providers with different credit
-completeness hashes the same. It includes `series_title` to prevent
-S01E01 collisions across different shows.
+`work_hash` is a fingerprint, not an ID: it changes when a record learns a
+year, a runtime or another identity field. Do not use it as a stored key.
+It excludes `credits`, `aka` and `content_genres`, with one exception: for
+music it reads the artist, because two songs with one title by two artists are
+two works. It includes `series_title` to prevent S01E01 collisions across
+different shows.
 
 `release_hash` combines `work_hash(release.work)` with the
 manifestation-level identity (`region`, `container`, `codec`, `bitrate`,

@@ -34,6 +34,7 @@ from mediavocab.taxonomy import (
     PictureFormat,
     PIPELINE_SENTINELS,
     ProgrammeFormat,
+    RelationRole,
     ReleasePackaging,
     ReleaseStatus,
     StreamMode,
@@ -164,6 +165,10 @@ class ReleaseRelation(BaseModel):
     note: Optional[str] = None
 
 
+_ARTIST_ROLES = (RelationRole.DIRECTOR, RelationRole.PERFORMER, RelationRole.AUTHOR,
+                 RelationRole.HOST, RelationRole.CREATOR)
+
+
 class Work(BaseModel):
     """The canonical creative artefact — the first identity of §1.3 (spec: T2, §5.3).
 
@@ -287,6 +292,17 @@ class Work(BaseModel):
     def _known_titles(self) -> List[str]:
         """The title, then each other title: ``aka`` and ``localized_titles``."""
         return [self.title, *self.aka, *(t.title for t in self.localized_titles)]
+
+    def _artist_names(self) -> List[str]:
+        """The names of the first role of ``_ARTIST_ROLES`` that has a credit,
+        or else the artist that ``from_signals`` stored."""
+        for role in _ARTIST_ROLES:
+            names = [c.entity.name for c in self.credits if c.relation_role is role]
+            if names:
+                return names
+        meta = self.extra.get("signals_meta")
+        stored = meta.get("artist") if isinstance(meta, dict) else None
+        return [stored] if stored and isinstance(stored, str) else []
 
     @classmethod
     def from_signals(cls, signals: "Signals", **overrides) -> "Work":

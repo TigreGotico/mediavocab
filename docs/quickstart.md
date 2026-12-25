@@ -70,7 +70,7 @@ from mediavocab.text import score, compare, work_hash
 other = Work(title="Master of Puppets", media_type=MediaType.MUSIC, year=1986)
 print(score(w, other))            # 1.0
 print(compare(w, other))          # []
-print(work_hash(w)[:16])          # 3a1e51599831199e
+print(work_hash(w)[:16])          # 8ec9f17d9a769ee0
 ```
 
 `compare` returns the list of conflicts, so `[]` means no conflict. `work_hash`

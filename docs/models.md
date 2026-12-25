@@ -394,6 +394,10 @@ match_quality(local, candidate) -> float        # [0, 1]; 0 for another sequel
 signal_hash(s) -> str                           # canonical-id seed
 ```
 
+`signal_hash` rounds `runtime` to a whole second, so two sources that differ by
+one second give two hashes. Only `compare_signals` judges whether two run times
+agree.
+
 ### Other titles, stored Works and candidate keys
 
 `aka` holds the other titles of the same work. In `compare_signals` a title

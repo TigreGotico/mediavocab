@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
+from itertools import zip_longest
 from typing import Any, Dict, List, Optional, Set
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -246,8 +247,11 @@ def _check_identity_agreement(works):
         if work_hash(w) == work_hash(base):
             continue
         fields = [c.field for c in compare(base, w)] or [
-            name for name, ours, theirs in zip(_HASHED, _hash_keys(base), _hash_keys(w)) if ours != theirs]
-        raise IdentityConflict(fields[0], [getattr(base, fields[0]), getattr(w, fields[0])], fields)
+            name for name, ours, theirs
+            in zip_longest((*_HASHED, "artist"), _hash_keys(base), _hash_keys(w)) if ours != theirs]
+        values = [x._artist_names() if fields[0] == "artist" else getattr(x, fields[0])
+                  for x in (base, w)]
+        raise IdentityConflict(fields[0], values, fields)
 
 
 def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
@@ -415,7 +419,7 @@ _HASHED = (
 
 
 def _hash_keys(w: Work) -> List[str]:
-    return [
+    keys = [
         FIELDS["title"].key(w.title),
         FIELDS["media_type"].key(w.media_type),
         FIELDS["content_form"].key(w.content_form),
@@ -430,10 +434,17 @@ def _hash_keys(w: Work) -> List[str]:
         FIELDS["edition"].key(w.edition),
         FIELDS["source_format"].key(w.source_format),
     ]
+    if w.media_type is MediaType.MUSIC:
+        # Sorted, so that the order of the credits has no effect.
+        artists = sorted({FIELDS["artist"].key(name) for name in w._artist_names()} - {""})
+        if artists:
+            keys.append(" & ".join(artists))
+    return keys
 
 
 def work_hash(w: Work) -> str:
     """Stable SHA-256 over identity fields. 64 hex chars (spec: §6.3, A6).
+    A fingerprint of what the record says, not an ID: it changes with the record.
 
     Digests exactly the §1.5 identity fields; routing and description fields are
     excluded by A6. ``content_form`` is included by A8b (a trailer would
