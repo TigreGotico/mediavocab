@@ -408,11 +408,13 @@ def _credit_of(old: List[Credit], credit: Credit, credits: List[Credit]) -> Opti
     """The place in ``old`` of the credit that holds ``credit``. The exact name
     comes first, and a credit is passed over when ``credits`` holds it by its exact
     name."""
-    joined = [i for i, c in enumerate(old) if _same_role(c, credit) and _one_credit(c.entity, credit.entity)]
-    for i in joined:
-        if _exact_name(old[i], credit):
-            return i
-    return next((i for i in joined
+    forms = []
+    for i, c in enumerate(old):
+        if _same_role(c, credit) and _one_credit(c.entity, credit.entity):
+            if _exact_name(c, credit):
+                return i
+            forms.append(i)
+    return next((i for i in forms
                  if not any(_exact_name(old[i], c) and _one_credit(old[i].entity, c.entity) for c in credits)), None)
 
 

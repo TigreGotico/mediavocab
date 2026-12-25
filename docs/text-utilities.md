@@ -69,7 +69,9 @@ When only one title has a number, the two differ by it only when the other title
 is the rest of the numbered one. Two titles that are equal apart from one number
 at the same place also differ: "Symphony No. 3 in D" and "Symphony No. 5 in D".
 A year and a tag such as "1080p" or "4K" are no number. An ordinal next to a
-word such as "part" is a number: "Deuxième partie" is "Partie 2".
+word such as "part" is a number: "Deuxième partie" is "Partie 2". An English
+ordinal in digits is a number wherever it stands: "Friday the 13th" and
+"Friday the 12th" do not agree.
 
 One to ten are numbers after a word such as "part", "volume", "chapter",
 "book" or "season", in English, Danish, Portuguese, Spanish, French, German and
@@ -136,7 +138,8 @@ holds one credit for two forms only when neither has an external ID, or when
 they have an equal one. Else it keeps both credits, so no ID moves. So `merge`
 of "Pink" with an ID and "P!nk" without one holds two credits, and its
 `work_hash` is not that of "Pink". An exact name joins its own credit before a
-form of it: "Lina" and "Li Na" stay two credits when one record has both. Two names with no script in common, such as "Katya Lel" and "Катя
+form of it: "Lina" and "Li Na" stay two credits when one record has both and
+the other has one of them.
 Лель", cannot be compared. `compare_signals` then lets the artist agree only
 when both records have a year or a runtime that agrees. Such a pair does not
 vouch for a subtitle.
@@ -149,9 +152,9 @@ in `aka`. No hash reads these spellings.
 
 - "&" and "and" or "e", when the other title writes the word.
 - For a book, "A Novel" after ":" or "," at the end.
-- A number word and its digits, one to thirteen in English, when the two titles
-  have two words or more and are else equal: "Three Kings" and "3 Kings", but
-  not "Seven" and "7".
+- A number word and its digits, one to ninety-nine in English, when the two
+  titles have two words or more and are else equal: "Three Kings" and "3 Kings",
+  "The Thirty-Nine Steps" and "The 39 Steps", but not "Seven" and "7".
 
 `match_keys` does not read these spellings.
 
@@ -173,7 +176,9 @@ For music, a title whose trailing bracket or " - " tail says "live" or "remix"
 does not agree with a title that has no such mark: "Lover" and "Lover (Live from
 Paris)" are two recordings. `compare`, `compare_signals`, `score` and
 `match_quality` all read the mark. "live" counts alone, at the end of the tail,
-or before a place or a year, so "(Live and Let Die)" is a name. The record
+or before a place or a year, so "(Live and Let Die)" is a name. "live" after
+"I", "we", "you", "they", "to" or "long" is part of a phrase, so "(The Place
+Where We Live)" is no mark. The record
 without the mark agrees when its `edition` says "live" or "remix". The words are
 in the `version_*.voc` files of each locale.
 
