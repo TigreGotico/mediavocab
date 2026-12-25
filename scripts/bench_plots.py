@@ -32,7 +32,7 @@ def match_data():
 
 def titles_data():
     """One row for each kind of name: titles first, then file names, the lowest F1 first.
-    The first row is the headline, all titles together."""
+    The first row is the headline, the titles without the file names."""
     results = _results("titles")
     rows = [{"name": kind, "names": s["rows"], "f1": s["f1"], "exact": s["exact"],
              "title_right": s["by_field"]["title"]["right"],
@@ -40,8 +40,9 @@ def titles_data():
              "file_names": kind in ("anime", "scene")}
             for kind, s in results["by_kind"].items()]
     headline = results["headline"]
-    total = {"name": "all titles", "names": headline["rows"], "f1": headline["f1"], "exact": headline["exact"],
-             "file_names": False}
+    total = {"name": "titles without file names", "names": headline["rows"], "f1": headline["f1"],
+             "exact": headline["exact"], "file_names": False, "all_names": results["all_names"]["rows"],
+             "all_names_f1": results["all_names"]["f1"]}
     return [total, *sorted(rows, key=lambda r: (r["file_names"], r["f1"]))]
 
 
@@ -70,11 +71,13 @@ def titles_block(rows):
     total = rows[0]
     worst = next(r for r in rows[1:] if not r["file_names"])
     first, second = [r for r in rows if r["file_names"]]
-    alt = (f"parse_title has an F1 of {total['f1']:.2f} on titles, lowest on {worst['name']} names "
+    alt = (f"parse_title has an F1 of {total['f1']:.2f} on the titles without file names, lowest on {worst['name']} names "
            f"({worst['f1']:.2f}); on file names it has {first['f1']:.2f} ({first['name']}) and "
            f"{second['f1']:.2f} ({second['name']})")
-    files = (f"The {first['name']} and {second['name']} names are file names, so the score of all titles leaves\n"
-             f"them out. The title is right in {first['title_right']} of {first['names']} {first['name']} names and "
+    files = (f"The {first['name']} and {second['name']} names are file names, so the first row leaves them out.\n"
+             f"Over all {total['all_names']} names, the same parser has an F1 of {total['all_names_f1']:.3f}. "
+             f"The difference\nfrom {total['f1']:.3f} comes from the names in the figure, not from the parser.\n"
+             f"The title is right in {first['title_right']} of {first['names']} {first['name']} names and "
              f"{second['title_right']} of {second['names']} {second['name']} names. In the\n"
              f"same names, the source format has an F1 of {first['source_format_f1']:.3f} and "
              f"{second['source_format_f1']:.3f}.")

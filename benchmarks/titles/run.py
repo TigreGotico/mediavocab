@@ -81,6 +81,7 @@ def run() -> dict:
         "headline": group(titles),
         "by_field": {f: scores(titles, (f,)) for f in FIELDS},
         "file_names": group([r for r in rows if r["kind"] in FILE_NAMES]),
+        "all_names": group(rows),
         "by_kind": {
             kind: {**group(members), "by_field": {f: scores(members, (f,)) for f in FIELDS}}
             for kind in kinds for members in [[r for r in rows if r["kind"] == kind]]

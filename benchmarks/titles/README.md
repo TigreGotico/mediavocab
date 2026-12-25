@@ -116,8 +116,11 @@ value of the parser is missed. A value where the label is null is wrong.
 labels. `exact` is the share of rows with no wrong and no missed field. `aka` counts
 as one value: the whole list is right or wrong.
 
-`headline` and `by_field` cover the titles. The `scene` and `anime` names are
-file names, and their score is in `file_names` and `by_kind`. `parse_title` reads
+`headline` and `by_field` cover the titles without the file names. The `scene`
+and `anime` names are file names, and their score is in `file_names` and
+`by_kind`. `all_names` scores every row. The same parser has an F1 of 0.954 on
+the 461 names of `headline` and 0.752 on all 601 names: the difference comes
+from the names, not from the parser. `parse_title` reads
 a title as a person writes it. In a file name, dots, numbers and hyphens mean
 other things, and a file parser such as
 [guessit](https://github.com/guessit-io/guessit) reads it.
