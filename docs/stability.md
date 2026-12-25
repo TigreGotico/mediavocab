@@ -36,13 +36,17 @@ Removing or renaming any frozen thing fails the suite. Adding is always allowed
 version. Each item below gives a different hash in version 2 and version 3.
 
 - A title text where "ft" or "ft." comes before a fort: Benning, Bragg,
-  Knox, Laramie, Lauderdale, McHenry, Sumter, Ticonderoga or Worth. The words stay: "Hello, Ft. Bragg" is "hello ft bragg".
-- A title text where "ft" comes after a word and a number, and no word of a
-  length comes next. It is a credit: "Levels 2 ft. X" is "levels 2".
+  Knox, Laramie, Lauderdale, McHenry, Sumter, Ticonderoga or Worth, after a
+  comma, a preposition or an article. The words stay: "Hello, Ft. Bragg" is
+  "hello ft bragg".
+- A title text where "ft." comes after a word and a one-digit number or a
+  year, and no word of a length comes next. It is a credit: "Levels 2 ft. X"
+  is "levels 2".
 - A title text that starts with a platform tag and keeps only a number
   without it: "[PS2] 1917" is "1917".
 - An `edition` or a `source_format` that holds a space, a sign or brackets.
-  "Director's Cut" is "directorscut".
+  "Director's Cut" is "directorscut". A dot between two digits and a "+"
+  after a digit stay: "v1.1" is not "v11", "HDR10+" is not "HDR10".
 - A `work_hash` or `release_hash` of a music Work that has an artist.
 - A `country` that is no country. It hashes as empty. A `region` that is no
   country keeps its hash.

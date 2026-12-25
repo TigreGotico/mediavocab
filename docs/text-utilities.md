@@ -45,7 +45,7 @@ read a value differently: two values can agree and give two hashes.
 | `artist` | each name of one side is a name of the other, or the fuzzy ratio is 0.90 or more |
 | `year` | they differ by 1 at most; always between two books |
 | `runtime` | see the table below |
-| `edition`, `source_format` | they are equal when case, accents, spaces and punctuation are ignored |
+| `edition`, `source_format` | they are equal when case, accents, spaces and punctuation are ignored; a dot between two digits and a "+" after a digit count |
 | `fanedit_subtype` | they are equal when case is ignored |
 | `country`, `language` | they name the same ISO code |
 

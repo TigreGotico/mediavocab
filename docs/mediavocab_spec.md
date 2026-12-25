@@ -1983,7 +1983,13 @@ def normalize(text: str) -> str:
               Latin letter or a digit
             - for "ft", "ft." and "feat" without a dot: the word before it is
               not at, from, of, near, the, a or little
-            - for "ft" and "ft.": no number comes before it
+            - for "ft" and "ft.": the next word is no fort, or no comma,
+              preposition or article comes before the word
+            - for "ft" after a number: never, it is a length
+            - for "ft." after a number: the number has one digit or is a year,
+              a word comes before the number, that word is not a, an, at, ft,
+              from, little, near, of or the, and no word of a length comes
+              next
        4. remove parenthetical and bracketed suffixes
        5. drop the combining marks of Latin, Greek, Cyrillic, Arabic and
           Hebrew; keep the marks that follow a letter of any other script
@@ -2012,7 +2018,8 @@ def normalise_title(s: str) -> str:
     """Full `normalize` pipeline. Empty input → empty output."""
 
 def normalise_edition(s: str) -> str:
-    """No case, marks, spaces or punctuation; the text in brackets stays.
+    """No case, marks, spaces or punctuation; the text in brackets, a dot
+       between two digits and a "+" after a digit stay.
        "Director's Cut" → 'directorscut'. Used for `edition`, `source_format`,
        by the hashes and by the comparisons."""
 
@@ -2226,7 +2233,7 @@ disagrees.
 | `runtime`, no medium on either side | they differ by 5 seconds at most |
 | `runtime`, series or playlist | always |
 | `runtime`, all other media | they differ by the quantum of §6.2 at most |
-| `edition`, `source_format` | they are equal when case, accents, spaces and punctuation are ignored |
+| `edition`, `source_format` | they are equal when case, accents, spaces and punctuation are ignored; a dot between two digits and a "+" after a digit count |
 | `fanedit_subtype` | they are equal when case is ignored |
 
 A sequel number is a number at the end of a title, in Arabic (1 to 999) or

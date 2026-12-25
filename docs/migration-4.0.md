@@ -75,6 +75,9 @@ another hash:
 `work_hash` is a fingerprint of the identity fields, not an ID. It changes when
 a record learns one of them. Store your own ID.
 
+In an edition or a source format, a dot between two digits and a "+" after a
+digit count: "v1.1" is not "v11", and "HDR10+" is not "HDR10".
+
 ## Consumer versions
 
 Use at least these versions with mediavocab 4.0.
@@ -96,6 +99,7 @@ gives an old country name, and `Work` raises.
 
 ## Stored data
 
+- A pickle of a 3.x model is not supported: make it again from the source.
 - A dump of a 3.x model loads, unless it holds a value that 4.0 refuses: a
   filled old country name, an unknown field or a negative `Work` runtime. The
   error names the field.
