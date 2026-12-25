@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.7a1](https://github.com/TigreGotico/mediavocab/tree/4.0.7a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.6a1...4.0.7a1)
+
+**Merged pull requests:**
+
+- fix: let score read the other titles of both records [\#144](https://github.com/TigreGotico/mediavocab/pull/144) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.6a1](https://github.com/TigreGotico/mediavocab/tree/4.0.6a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.5a3...4.0.6a1)
@@ -378,10 +386,6 @@
 ## [1.3.0a2](https://github.com/TigreGotico/mediavocab/tree/1.3.0a2) (2026-06-27)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.3.0a1...1.3.0a2)
-
-**Merged pull requests:**
-
-- chore: point project URLs at the TigreGotico remote [\#11](https://github.com/TigreGotico/mediavocab/pull/11) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [1.3.0a1](https://github.com/TigreGotico/mediavocab/tree/1.3.0a1) (2026-06-27)
 
