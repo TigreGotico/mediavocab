@@ -400,12 +400,29 @@ def _same_role(a: Credit, b: Credit) -> bool:
     return _words_of(a.role) == _words_of(b.role)
 
 
+def _exact_name(a: Credit, b: Credit) -> bool:
+    return _same_role(a, b) and _words_of(a.entity.name) == _words_of(b.entity.name)
+
+
+def _credit_of(old: List[Credit], credit: Credit, credits: List[Credit]) -> Optional[int]:
+    """The place in ``old`` of the credit that holds ``credit``. The exact name
+    comes first, and a credit is passed over when ``credits`` holds it by its exact
+    name."""
+    forms = []
+    for i, c in enumerate(old):
+        if _same_role(c, credit) and _one_credit(c.entity, credit.entity):
+            if _exact_name(c, credit):
+                return i
+            forms.append(i)
+    return next((i for i in forms
+                 if not any(_exact_name(old[i], c) and _one_credit(old[i].entity, c.entity) for c in credits)), None)
+
+
 def _join_credits(work: Work, credits: List[Credit]) -> None:
     old = list(work.credits)
     added, learned = [], False
     for credit in credits:
-        at = next((i for i, c in enumerate(old)
-                   if _same_role(c, credit) and _one_credit(c.entity, credit.entity)), None)
+        at = _credit_of(old, credit, credits)
         if at is None:
             added.append(credit)
             continue
