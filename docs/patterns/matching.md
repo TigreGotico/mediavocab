@@ -3,7 +3,7 @@
 covers: decide if two records describe one work, find candidates and join records
 source: mediavocab/text/compare.py, mediavocab/models/signals.py
 generated: no
-verify: python -m pytest -q tests/test_guide_examples.py
+verify: python -m pytest -q tests/test_docs_examples.py
 see: storing.md, ../text-utilities.md
 -->
 
@@ -27,8 +27,9 @@ print([c.signal for c in compare_signals(signals_from(mine), signals_from(partia
 ## 1. Find the candidates
 
 `match_keys` gives one key for each known title of a record: the media type and the
-normalised title without a leading article. Records that share a key are candidates. A key
-does not say that two records are one work: here the two series share a key.
+normalised title without a leading English article ("the", "a", "an"). Records that share a
+key are candidates. A key does not say that two records are one work: here the two series share
+a key. The key holds the media type, so a book and an audiobook of one title share no key.
 
 A missing key does not say that they are two works. "Office, The" gives another key than
 "The Office". Fill `aka` with the other titles that you know, and search by an outside ID too.
@@ -39,17 +40,31 @@ A missing key does not say that they are two works. "Office, The" gives another 
 record does not have is unknown, not a conflict. So a record with little data matches many
 records: look at how many candidates match before you take one.
 
+No function compares `external_ids`. Two films with the title "Film" and the IMDB IDs `tt1`
+and `tt2` give no conflict, and `merge` keeps `tt1` only. Different IDs from one catalogue are
+two works: compare the IDs yourself, and do not merge such records.
+
+```python
+def other_ids(a, b):
+    return any(a.external_ids[k] != b.external_ids[k] for k in a.external_ids.keys() & b.external_ids.keys())
+
+one = Work(title="Film", media_type=MediaType.MOVIE, external_ids={"imdb": "tt1"})
+two = Work(title="Film", media_type=MediaType.MOVIE, external_ids={"imdb": "tt2"})
+print(compare_signals(signals_from(one), signals_from(two)), other_ids(one, two))    # [] True
+```
+
 `signals_from` gives the `Signals` of a `Work`, with the artist from its credits.
 
 | Function | Input | Gives |
 | :--- | :--- | :--- |
 | `compare_signals` | two `Signals` | the fields that disagree, with the artist |
-| `compare` | two `Work` | the fields that disagree, **without** the artist |
-| `score` | two `Work` | a likeness from 0 to 1, **without** the artist |
+| `compare` | two `Work` | the fields that disagree, **without** the artist and `aka` |
+| `score` | two `Work` | a likeness from 0 to 1, **without** the artist and the `aka` of the first record |
 | `match_quality` | two `Signals` | a likeness from 0 to 1 by title, year and media type |
 
-For music, use `compare_signals`. `compare` and `score` take two songs of one title by two
-artists as equal:
+Use `compare_signals` to decide. `compare` reads the two main titles only. `score` reads the
+main title of the first record and all titles of the second. Both take two songs of one title
+by two artists as equal:
 
 ```python
 from mediavocab import Credit, EntityKind, EntityRef, RelationRole
@@ -68,7 +83,9 @@ print([c.signal for c in compare_signals(signals_from(a), signals_from(b))])    
 ## 3. Join
 
 `merge` makes one `Work` from records of one work. It raises `IdentityConflict` for records
-that disagree. With `strict=False` it keeps the first value and logs a warning.
+that disagree. It also reads fields that `Signals` do not have, such as `series_title`, so it
+can raise after an empty list. With `strict=False` it keeps the first value and logs a warning.
+Of two titles that `compare` takes as equal, it keeps the longest.
 
 ```python
 from mediavocab.text import IdentityConflict, merge
@@ -87,4 +104,4 @@ except IdentityConflict as error:
 [Quality and release ranking](quality-and-ranking.md) for `score_breakdown`.
 
 ---
-[← Writing a metadata provider](writing-a-provider.md) · [Home](../README.md) · [Store records →](storing.md)
+[← Text utilities](../text-utilities.md) · [Home](../index.md) · [Store records →](storing.md)

@@ -158,4 +158,4 @@ populating the list should put the most user-visible track first
 (e.g. unflagged English before SDH English).
 
 ---
-[← Reader-paced and user-paced content](reader-paced-content.md) · [Home](../README.md) · [Model a box set →](box-sets.md)
+[← Reader-paced and user-paced content](reader-paced-content.md) · [Home](../index.md) · [Format, quality, rights and availability →](quality-rights-availability.md)

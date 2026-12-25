@@ -3,7 +3,7 @@
 covers: one release that holds several works
 source: mediavocab/models/work.py
 generated: no
-verify: python -m pytest -q tests/test_guide_examples.py
+verify: python -m pytest -q tests/test_docs_examples.py
 see: quality-rights-availability.md
 -->
 
@@ -62,4 +62,4 @@ print(release.work.title, "-", release.contents[0].work.title)    # Indie Label 
 | An anthology with no headline work | `Release.contents`, and one `Work` for the collection |
 
 ---
-[← Accessibility tracks and localisation](accessibility.md) · [Home](../README.md) · [Format, quality, rights and availability →](quality-rights-availability.md)
+[← Classifying scraped content](classifying-scraped-content.md) · [Home](../index.md) · [Model a radio station →](radio.md)

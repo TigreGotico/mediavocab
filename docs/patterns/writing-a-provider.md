@@ -3,8 +3,8 @@
 covers: the provider contract
 source: mediavocab/models/protocols.py
 generated: no
-verify: python -m pytest -q tests/test_guide_examples.py
-see: ../README.md
+verify: python -m pytest -q tests/test_docs_examples.py
+see: ../index.md
 -->
 
 A *provider* is a class that answers a `Signals` query from one source: a web catalogue, a
@@ -173,4 +173,4 @@ tests. Roll your provider's tests on top of `MetadataProvider` rather
 than re-deriving the gate logic.
 
 ---
-[← Playback type: the derived player-surface axis](playback-type.md) · [Home](../README.md) · [Match two records →](matching.md)
+[← Store records](storing.md) · [Home](../index.md) · [Classifying scraped content →](classifying-scraped-content.md)

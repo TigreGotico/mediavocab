@@ -90,4 +90,4 @@ The vocabulary is enough. Routing logic (choosing which device gets
 which Release) is a consumer responsibility.
 
 ---
-[← Playlists, anthologies, and live-streamer channels](playlists-and-channels.md) · [Home](../README.md) · [Model a radio station →](radio.md)
+[← Quality and release ranking](quality-and-ranking.md) · [Home](../index.md) · [Playback type: the derived player-surface axis →](playback-type.md)

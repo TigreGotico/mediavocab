@@ -168,4 +168,4 @@ See `docs/text-utilities.md` for the full text / parsing / classifier
 surface and `docs/models.md` for the model catalogue.
 
 ---
-[← mediavocab: Formal Specification](mediavocab_spec.md) · [Home](README.md) · [Taxonomy reference →](taxonomy.md)
+[Home](index.md) · [Overview →](overview.md)

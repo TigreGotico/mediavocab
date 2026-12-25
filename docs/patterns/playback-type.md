@@ -139,4 +139,4 @@ playback_type (e.g. for unattended playback) would meet both bars. An
 When in doubt, add a `content_genres` tag instead.
 
 ---
-[← Model a radio station](radio.md) · [Home](../README.md) · [Writing a metadata provider →](writing-a-provider.md)
+[← IoT and device-mediated playback](iot-devices.md) · [Home](../index.md) · [mediavocab: Formal Specification →](../mediavocab_spec.md)

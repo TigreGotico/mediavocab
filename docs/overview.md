@@ -102,4 +102,4 @@ governs a symbol, open it. To find the code for a clause, grep the clause id
   CLI / web server. Consumes metadatarr's resolver.
 
 ---
-[Home](README.md) · [mediavocab: Formal Specification →](mediavocab_spec.md)
+[← Quickstart](quickstart.md) · [Home](index.md) · [Taxonomy reference →](taxonomy.md)

@@ -25,4 +25,4 @@ Work itself is classified by what it *is* (MUSIC, MOVIE, IMAGE-as-MOVIE-still, �
 and the AI-generated genre is an orthogonal flag exactly like `GENRE_ADULT`.
 
 ---
-[← Motion comics](motion-comics.md) · [Home](../README.md) · [Classifying scraped content →](classifying-scraped-content.md)
+[← Motion comics](motion-comics.md) · [Home](../index.md) · [Adult media →](adult-media.md)
