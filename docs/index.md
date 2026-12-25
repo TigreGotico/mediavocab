@@ -88,10 +88,12 @@ The pages stand in reading order.
 
 | Page | What you get |
 | :--- | :--- |
-| [Writing a metadata provider](patterns/writing-a-provider.md) | Turn a query into a typed answer from one source. |
+| [Match two records](patterns/matching.md) | Find candidates, decide and join. |
+| [Store records](patterns/storing.md) | Your own ID, the keys and the fingerprint. |
+| [Write a metadata provider](patterns/writing-a-provider.md) | Turn a query into a typed answer from one source. |
 | [Classifying scraped content](patterns/classifying-scraped-content.md) | From a file name or a video title to typed signals. |
-| [Box sets](patterns/box-sets.md) | One release that holds several works. |
-| [Radio station identity](patterns/radio.md) | When a change of a station makes a new work. |
+| [Model a box set](patterns/box-sets.md) | One release that holds several works. |
+| [Model a radio station](patterns/radio.md) | Streams, networks, and when a change makes a new work. |
 | [Playlists and channels](patterns/playlists-and-channels.md) | User playlists, anthologies and live-streamer channels. |
 | [Soundtracks](patterns/soundtracks.md) | Music that points at a film, a game or a drama. |
 | [Games](patterns/games.md) | Ports, romhacks, add-ons and expansions. |
