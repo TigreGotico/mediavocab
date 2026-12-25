@@ -89,7 +89,7 @@ An ISBN names an edition, so the set does not use it.
 ## Positive pairs
 
 The two records of a positive pair come from two sources. The kinds below are
-those of `pairs.jsonl`; `hard.jsonl` adds `volume_spelling`.
+those of `pairs.jsonl`. `hard.jsonl` has its own positive kinds.
 
 | `kind` | Meaning |
 | :--- | :--- |
@@ -142,6 +142,13 @@ python benchmarks/match/hard.py CACHE_DIR DATA_DIR
 | `cut` | no | a film and a version of it that has its own IMDb id | Wikidata |
 | `two_parts` | no | two parts of one story | TVmaze |
 | `volume_spelling` | yes | one book; its volume number is written in two ways | Wikidata, Open Library |
+| `number_spelling` | yes | one sequel or other number: Roman, Arabic, a word, "Pt." | Wikidata and TVmaze, DBpedia or Open Library |
+| `digits_and_signs` | yes | other signs or spaces beside a figure | the same |
+| `and_sign` | yes | "&" and "and" | the same |
+| `article_position` | yes | "The" in front, or behind a comma | the same |
+| `accent` | yes | a letter with and without its accent | the same |
+| `apostrophe` | yes | another apostrophe, or none | the same |
+| `packaging_word` | yes | one side has "(Deluxe Edition)", "A Novel" or alike | MusicBrainz; Wikidata and Open Library |
 
 A record keeps only the fields that its source gives, so a side lacks a field
 only when the source has none or more than one value. 8 of the 61 remakes lack a
@@ -157,7 +164,14 @@ source shows one film in two cuts.
 item of a series with an Open Library work id, where the two titles give one
 number in two forms, for example "Volume 1" and "Vol. 1". It takes at most four
 books of one series, chosen by the seed. Most are manga volumes, and most
-differ only as "Volume N" and "Vol. N".
+differ only as "Volume N" and "Vol. N". `compare_signals` can show a loss for
+few of these pairs only, because it joins the others already.
+
+`common.py` chooses the other positive kinds. Both titles are as their source
+writes them, and an id of a source joins them. It takes at most four pairs of one
+series or one artist. A `packaging_word` pair of music is a release against its
+release group. It is not a remaster or a live album.
+
 The sources give fewer pairs than wanted for some kinds:
 
 - `name_inside_name`: 6 music pairs, from 18 answered searches, one for each of

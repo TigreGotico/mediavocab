@@ -49,6 +49,7 @@ CLASSES = {
     "episode": ["Q21191270"],
     "music": ["Q2188189", "Q482994", "Q134556", "Q169930", "Q7366", "Q7302866"],
     "book": ["Q7725634", "Q47461344", "Q571"],
+    "game": ["Q7889"],
 }
 ARTICLES = {"the", "a", "an", "o", "os", "as", "um", "uma", "el", "la", "los",
             "las", "le", "les", "der", "die", "das", "il", "lo"}
