@@ -1,7 +1,8 @@
 """The rules that decide whether two values of a record agree (spec: §6.5)."""
 import pytest
 
-from mediavocab import MediaType, Signals, Work, compare_signals, signal_hash
+from mediavocab import (Credit, EntityKind, EntityRef, MediaType, RelationRole, Signals, Work, compare_signals,
+                        signal_hash)
 from mediavocab.models.signals import match_quality
 from mediavocab.text import IdentityConflict, compare, merge, score, score_breakdown, work_hash
 
@@ -328,3 +329,50 @@ def test_two_media_give_one_answer_in_both_orders(titles):
     assert score(*works) == score(*works[::-1])
     assert score_breakdown(*works) == score_breakdown(*works[::-1])
     assert match_quality(*bags) == match_quality(*bags[::-1])
+
+
+# --- usual forms of one artist name -------------------------------------------
+
+@pytest.mark.parametrize("a, b", [
+    ("P!nk", "Pink"),
+    ("AC/DC", "ACDC"),
+    ("M.I.A.", "MIA"),
+    ("Bach, Johann Sebastian", "Johann Sebastian Bach"),
+    ("J. R. R. Tolkien", "John Ronald Reuel Tolkien"),
+    ("J.R.R. Tolkien", "Tolkien, John Ronald Reuel"),
+    ("J. Ronald Tolkien", "John R. Tolkien"),
+    ("Sir J. Galway", "James Galway"),
+    ("Various Artists", "V.A."),
+    ("Various Artists", "Various"),
+])
+def test_usual_forms_of_one_artist_name_agree(a, b):
+    for x, y in ((a, b), (b, a)):
+        assert _signals("artist", x, y, MediaType.MUSIC) == []
+
+
+@pytest.mark.parametrize("a, b", [
+    ("J. R. R. Tolkien", "Christopher John Reuel Tolkien"),
+    ("J. Smith", "Jane Jones"),
+    ("J. Smith", "Smith"),
+    ("A Tribe", "Alpha Tribe"),
+    ("Plan B", "Plan Bee"),
+    ("Bach, Johann Sebastian", "Johann Christian Bach"),
+    ("Simon, Garfunkel", "Simon Smith"),
+    ("Various Artists", "Queen"),
+    ("Various Artists", "Various Cruelties"),
+    ("V. A.", "Victor Adams"),
+])
+def test_two_artists_stay_two(a, b):
+    for x, y in ((a, b), (b, a)):
+        assert _signals("artist", x, y, MediaType.MUSIC) == ["artist"]
+
+
+@pytest.mark.parametrize("a, b", [("P!nk", "Pink"), ("J. S. Bach", "Johann Sebastian Bach")])
+def test_a_merge_of_two_forms_holds_one_credit(a, b):
+    def song(name):
+        return Work(title="Intro", media_type=MediaType.MUSIC, credits=[Credit(
+            entity=EntityRef(name=name, kind=EntityKind.PERSON), relation_role=RelationRole.PERFORMER)])
+
+    merged = merge(song(a), song(b))
+    assert [c.entity.name for c in merged.credits] == [a]
+    assert work_hash(merged) == work_hash(song(a))

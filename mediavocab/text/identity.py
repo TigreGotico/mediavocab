@@ -712,6 +712,58 @@ def _names(artist: str) -> set:
     return {name for name in map(_person, _BETWEEN_NAMES.split(artist)) if name}
 
 
+# What a record writes where no one artist can be named, as normalize() writes it.
+_NO_ARTIST = frozenset({"various artists", "various", "va", "v a"})
+# "P!nk": the sign is a letter only between two letters.
+_BANG_IN_WORD = re.compile(r"(?<=[^\W\d_])!(?=[^\W\d_])")
+_NAME_SIGNS = re.compile("[,.!]")
+_BEFORE_A_NAME = frozenset("the dr prof sir dame".split())
+_AFTER_A_NAME = frozenset("cbe obe mbe".split())
+
+
+def _name_words(artist: str) -> List[Tuple[str, bool]]:
+    """Each word of one name, and whether it is a letter with a dot. "Bach,
+    Johann" is "Johann Bach". Empty for a list of names."""
+    family, comma, given = artist.partition(",")
+    if comma:
+        artist = f"{given} {family}"
+    if _BETWEEN_NAMES.search(artist):
+        return []
+    words = []
+    for raw in _BANG_IN_WORD.sub("i", artist).replace(".", ". ").split():
+        word = normalize(raw)
+        if word:
+            words.append((word, len(word) == 1 and raw.endswith(".")))
+    while len(words) > 1 and words[0][0] in _BEFORE_A_NAME:
+        del words[0]
+    while len(words) > 1 and words[-1][0] in _AFTER_A_NAME:
+        del words[-1]
+    return words
+
+
+def same_name_form(a: str, b: str) -> bool:
+    """True when two texts are usual forms of one artist name: "P!nk" and
+    "Pink", "AC/DC" and "ACDC", "Bach, Johann" and "Johann Bach", "J. S. Bach"
+    and "Johann Sebastian Bach". "Various Artists" names no one."""
+    x, y = normalize(a), normalize(b)
+    if x in _NO_ARTIST or y in _NO_ARTIST:
+        return x in _NO_ARTIST and y in _NO_ARTIST
+    # Without these signs only the spaces can differ, and most pairs end here.
+    if not _NAME_SIGNS.search(a + b):
+        return x.replace(" ", "") == y.replace(" ", "") and not _BETWEEN_NAMES.search(a + " " + b)
+    p, q = _name_words(a), _name_words(b)
+    if not (p and q):
+        return False
+    # normalize() writes "AC/DC" as two words.
+    if "".join(word for word, _ in p).replace(" ", "") == "".join(word for word, _ in q).replace(" ", ""):
+        return True
+    # The family name is whole on both sides; a given name can be its initial.
+    if len(p) != len(q) or len(p) < 2 or p[-1][0] != q[-1][0] or len(p[-1][0]) < 2:
+        return False
+    return all(s == t or dot_s and t.startswith(s) or dot_t and s.startswith(t)
+               for (s, dot_s), (t, dot_t) in zip(p[:-1], q[:-1]))
+
+
 _ASCII_LETTER = re.compile("[A-Za-z]")
 
 
@@ -739,7 +791,7 @@ def _same_artist(a: str, b: str) -> bool:
     if x == y or in_other_scripts(a, b):
         return True
     whole_a, whole_b = _HONORIFICS.sub("", x), _HONORIFICS.sub("", y)
-    if whole_a == whole_b:
+    if whole_a == whole_b or same_name_form(a, b):
         return True
     # With one name on each side, the names are the two whole texts.
     if _BETWEEN_NAMES.search(a) or _BETWEEN_NAMES.search(b):

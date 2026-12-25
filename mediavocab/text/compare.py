@@ -25,7 +25,7 @@ from mediavocab.models.work import Work, Release, _window_fault
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S,
-    TITLE_MIN, YEAR_WINDOW, any_title_agrees, best_ratio, compared_titles, disagree, other_version, says_a_title, shared_medium, two_numbers,
+    TITLE_MIN, YEAR_WINDOW, any_title_agrees, best_ratio, compared_titles, disagree, other_version, same_name_form, says_a_title, shared_medium, two_numbers,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -360,12 +360,12 @@ def _words_of(text: str) -> str:
 
 
 def _same_person(a: EntityRef, b: EntityRef) -> bool:
-    """External IDs of one kind decide; without them, the name does."""
+    """External IDs of one kind decide; without them, the name or a usual form of it."""
     theirs = b.external_ids
     shared = [k for k, v in a.external_ids.items() if v.strip() and theirs.get(k, "").strip()]
     if shared:
         return all(a.external_ids[k] == b.external_ids[k] for k in shared)
-    return _words_of(a.name) == _words_of(b.name)
+    return _words_of(a.name) == _words_of(b.name) or same_name_form(a.name, b.name)
 
 
 def _join_ids(ours: Dict[str, str], theirs: Dict[str, str]) -> Dict[str, str]:

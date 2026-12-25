@@ -2261,7 +2261,12 @@ Music, films and series have no subtitle rule: the title ratio and the sequel nu
 music also the live and remix marks.
 The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
 a name that is only a part of another name is another artist. A title of a
-person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that
+person ("Dr", "Sir") and letters after a name ("CBE") do not count. These are
+forms of one name: a "!" between two letters and an "i" ("P!nk"); two names
+that differ in spaces and signs only ("AC/DC"); "Family, Given" and "Given
+Family"; and, with the same family name and the same count of words, a given
+name and its initial with a dot. "Various Artists", "Various" and "VA" name no
+artist and agree with each other only. A tail that
 names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
 A tail that is no subtitle ("Educated: A Memoir") is left to the title ratio.
 `score` and `match_quality` do not know the subtitle rule. Two artist

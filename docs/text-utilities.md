@@ -113,7 +113,18 @@ One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
 "feat.". "A & B" agrees with "A". A leading "The", "Dr", "Sir" and such, and a
 trailing "CBE", "OBE" or "MBE", do not count. A name that
 is only a part of another name is another artist: "Prince" is not "Prince
-Royce". Two names with no script in common, such as "Katya Lel" and "Катя
+Royce".
+
+These forms of one name agree:
+
+- "P!nk" and "Pink": a "!" between two letters is an "i".
+- "AC/DC" and "ACDC": spaces and signs do not count.
+- "Bach, Johann Sebastian" and "Johann Sebastian Bach".
+- "J. S. Bach" and "Johann Sebastian Bach": the same family name, the same count
+  of words, and each initial has a dot.
+
+"Various Artists", "Various" and "VA" name no artist. They agree with each
+other, not with a name. `merge` holds one credit for two forms of one name. Two names with no script in common, such as "Katya Lel" and "Катя
 Лель", cannot be compared. `compare_signals` then lets the artist agree only
 when both records have a year or a runtime that agrees. Such a pair does not
 vouch for a subtitle.
