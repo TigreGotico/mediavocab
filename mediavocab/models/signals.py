@@ -200,11 +200,11 @@ def _shared_medium(ours: Signals, theirs: Signals) -> Optional[MediaType]:
 def _vouched_subtitle(ours: Signals, theirs: Signals) -> bool:
     """A subtitle on one side is the same title only when the year and the
     creator are on both sides and agree."""
-    if not (ours.year and theirs.year and ours.artist and theirs.artist):
+    if not (ours.year and theirs.year and ours.artist and theirs.artist
+            and one_sided_subtitle(ours.title, theirs.title, _shared_medium(ours, theirs))):
         return False
     return (not disagree("year", ours.year, theirs.year)
-            and not disagree("artist", ours.artist, theirs.artist)
-            and one_sided_subtitle(ours.title, theirs.title, _shared_medium(ours, theirs)))
+            and not disagree("artist", ours.artist, theirs.artist))
 
 
 def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
@@ -214,9 +214,12 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     not contradictory).
     """
     conflicts: List[SignalConflict] = []
+    shared = _shared_medium(ours, theirs)
     for field, rule in _COMPARED:
         a, b = getattr(ours, field), getattr(theirs, field)
-        medium = (_shared_medium(ours, theirs),) if field in ("title", "year", "runtime") else ()
+        if a is None or b is None:
+            continue
+        medium = (shared,) if field in ("title", "year", "runtime") else ()
         if disagree(rule, a, b, *medium):
             if field == "title" and _vouched_subtitle(ours, theirs):
                 continue

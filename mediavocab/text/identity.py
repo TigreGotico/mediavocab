@@ -175,21 +175,27 @@ def one_sided_subtitle(a: str, b: str, medium: Optional[MediaType]) -> bool:
     return False
 
 
-def _reaches(a: str, b: str) -> bool:
-    """True when the SequenceMatcher ratio of two normalized titles is TITLE_MIN
+def _reaches(a: str, b: str, floor: float = TITLE_MIN) -> bool:
+    """True when the SequenceMatcher ratio of two normalized texts is ``floor``
     or more. The two upper bounds cost far less than the ratio."""
     matcher = SequenceMatcher(None, a, b)
-    return (matcher.real_quick_ratio() >= TITLE_MIN and matcher.quick_ratio() >= TITLE_MIN
-            and matcher.ratio() >= TITLE_MIN)
+    return (matcher.real_quick_ratio() >= floor and matcher.quick_ratio() >= floor
+            and matcher.ratio() >= floor)
 
 
 def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
     na, nb = normalize(a), normalize(b)
+    if na == nb:
+        return True
     pair = _sequels(a, b, na, nb)
     if pair and _other_number(*pair) or one_sided_subtitle(a, b, medium):
         return False
-    # The fuzzy ratio, then the token-sort ratio of title_ratio.
-    if _reaches(na, nb) or _reaches(" ".join(sorted(na.split())), " ".join(sorted(nb.split()))):
+    # The fuzzy ratio, then the token-sort ratio of title_ratio. Sorted words
+    # hold the same characters, so one upper bound serves both.
+    matcher = SequenceMatcher(None, na, nb)
+    if (matcher.real_quick_ratio() >= TITLE_MIN and matcher.quick_ratio() >= TITLE_MIN
+            and (matcher.ratio() >= TITLE_MIN
+                 or _reaches(" ".join(sorted(na.split())), " ".join(sorted(nb.split()))))):
         return True
     # "Area 51" is "Area51": equal without spaces and signs.
     if na.replace(" ", "") == nb.replace(" ", ""):
@@ -273,13 +279,20 @@ def _names(artist: str) -> set:
 def _same_artist(a: str, b: str) -> bool:
     """One side can name fewer of the artists than the other, each name whole.
     A name that is only a part of a name ("Prince" in "Prince Royce") differs."""
-    names_a, names_b = _names(a), _names(b)
-    if names_a and names_b and (names_a <= names_b or names_b <= names_a):
+    x, y = normalize(a), normalize(b)
+    if x == y:
         return True
-    whole_a, whole_b = _person(a), _person(b)
-    if whole_a != whole_b and (f" {whole_a} " in f" {whole_b} " or f" {whole_b} " in f" {whole_a} "):
+    whole_a, whole_b = _HONORIFICS.sub("", x), _HONORIFICS.sub("", y)
+    if whole_a == whole_b:
+        return True
+    # With one name on each side, the names are the two whole texts.
+    if _BETWEEN_NAMES.search(a) or _BETWEEN_NAMES.search(b):
+        names_a, names_b = _names(a), _names(b)
+        if names_a and names_b and (names_a <= names_b or names_b <= names_a):
+            return True
+    if f" {whole_a} " in f" {whole_b} " or f" {whole_b} " in f" {whole_a} ":
         return False
-    return fuzzy_ratio(a, b) >= ARTIST_MIN
+    return _reaches(x, y, ARTIST_MIN)
 
 
 def _same_year(a: int, b: int, medium: Optional[MediaType] = None) -> bool:
