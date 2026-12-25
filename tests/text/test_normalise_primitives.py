@@ -111,3 +111,13 @@ class TestLanguage:
     def test_unknown_raises(self):
         with pytest.raises(ValueError):
             normalise_language("zzz")
+
+
+@pytest.mark.parametrize("first, second", [("v1.1", "v11"), ("1.0", "10"), ("HDR10+", "HDR10")])
+def test_a_sign_of_a_number_stays_in_an_edition(first, second):
+    assert normalise_edition(first) != normalise_edition(second)
+
+
+def test_the_other_signs_of_an_edition_leave():
+    assert normalise_edition("Ver. 1.0") == normalise_edition("ver 1.0")
+    assert normalise_edition("Dolby+Atmos") == normalise_edition("Dolby Atmos")

@@ -17,7 +17,7 @@ from mediavocab.text._iso_data import (
 _LOG = logging.getLogger(__name__)
 # States that no longer exist. A value that names one stays as written.
 _FORMER_COUNTRIES = frozenset({
-    "an", "bu", "cs", "dd", "su", "tp", "yd", "yu", "zr", "ussr", "soviet union",
+    "an", "bu", "cs", "dd", "su", "tp", "yd", "yu", "zr", "csk", "ddr", "gdr", "sun", "ussr", "soviet union",
     "yugoslavia", "socialist federal republic of yugoslavia", "czechoslovakia",
     "east germany", "german democratic republic", "german democratic republic (gdr)",
     "west germany", "serbia and montenegro", "netherlands antilles", "zaire",
