@@ -31,6 +31,7 @@ reference pages below mirror the spec section-by-section.
 - [Models reference](./models.md): every field, decision guides
 - [Text utilities](./text-utilities.md): normalize / compare / iso
 - [Stability policy](./stability.md): what is frozen within a major version and how the tests enforce it
+- [Migrating to 4.0](./migration-4.0.md): what breaks, the consumer versions and what happens to stored data
 - [Migrating to 1.0](./migration-1.0.md): removals / renames consumers must handle
 
 ### Pattern guides

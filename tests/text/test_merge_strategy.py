@@ -1,13 +1,14 @@
 """Tests for `MergeStrategy`, `IdentityConflict`, and §6.6 contract rules."""
 import pytest
 
-from mediavocab import MediaType, ReleaseStatus, Work
+from mediavocab import MediaType, Release, ReleaseStatus, Work
 from mediavocab.text import (
     DEFAULT_STRATEGY,
     IdentityConflict,
     MergeStrategy,
     merge,
     merge_all,
+    merge_releases,
 )
 
 
@@ -37,20 +38,20 @@ def test_title_strategy_longest_picks_longer():
 def test_a_named_title_strategy_acts_on_a_conflict():
     a = Work(title="Inception", media_type=MediaType.MOVIE)
     b = Work(title="Inception: The Full Title", media_type=MediaType.MOVIE)
-    m = merge(a, b, strategy=MergeStrategy(title_strategy="longest"))
+    m = merge(a, b, strategy=MergeStrategy(title_strategy="longest"), strict=False)
     assert m.title == "Inception: The Full Title"
 
 
 def test_title_strategy_does_not_act_on_a_conflict_by_default():
     a = Work(title="Inception", media_type=MediaType.MOVIE)
     b = Work(title="Inception: The Full Title", media_type=MediaType.MOVIE)
-    assert merge(a, b).title == "Inception"
+    assert merge(a, b, strict=False).title == "Inception"
 
 
 def test_title_strategy_first_keeps_first():
     a = Work(title="Inception", media_type=MediaType.MOVIE)
     b = Work(title="Inception: The Full Title", media_type=MediaType.MOVIE)
-    m = merge(a, b, strategy=MergeStrategy(title_strategy="first"))
+    m = merge(a, b, strategy=MergeStrategy(title_strategy="first"), strict=False)
     assert m.title == "Inception"
 
 
@@ -70,14 +71,14 @@ def test_title_strategy_handles_empty_titles():
 def test_edition_strategy_first_keeps_first():
     a = Work(title="x", media_type=MediaType.MOVIE, edition="Criterion")
     b = Work(title="x", media_type=MediaType.MOVIE, edition="Anniversary")
-    m = merge(a, b)
+    m = merge(a, b, strict=False)
     assert m.edition == "Criterion"   # first non-empty wins
 
 
 def test_edition_strategy_longest():
     a = Work(title="x", media_type=MediaType.MOVIE, edition="Criterion")
     b = Work(title="x", media_type=MediaType.MOVIE, edition="Anniversary Edition")
-    m = merge(a, b, strategy=MergeStrategy(edition_strategy="longest"))
+    m = merge(a, b, strategy=MergeStrategy(edition_strategy="longest"), strict=False)
     assert m.edition == "Anniversary Edition"
 
 
@@ -145,12 +146,30 @@ def test_strict_merge_passes_when_identity_agrees():
     assert set(m.content_genres) == {"sci_fi", "thriller"}
 
 
+def test_a_strategy_refuses_an_unknown_field():
+    with pytest.raises(ValueError, match="Extra inputs are not permitted"):
+        MergeStrategy(titel_strategy="first")
+
+
 def test_loose_merge_does_not_raise_on_year_conflict():
-    """Default `strict=False` — first non-empty year wins, no exception."""
     a = Work(title="Inception", media_type=MediaType.MOVIE, year=2010)
     b = Work(title="Inception", media_type=MediaType.MOVIE, year=1999)
-    m = merge(a, b)   # no IdentityConflict
-    assert m.year == 2010
+    assert merge(a, b, strict=False).year == 2010
+
+
+def _film(year):
+    return Work(title="Dune", media_type=MediaType.MOVIE, year=year)
+
+
+@pytest.mark.parametrize("merge_two, first, second", [
+    (merge, _film(1984), _film(2021)),
+    (lambda *works: merge_all(works), _film(1984), _film(2021)),
+    (merge_releases, Release(work=_film(1984), codec="h264"), Release(work=_film(1984), codec="hevc")),
+    (merge_releases, Release(work=_film(1984)), Release(work=_film(2021))),
+], ids=["works", "merge_all", "codecs", "releases of two works"])
+def test_a_merge_of_two_records_raises_by_default(merge_two, first, second):
+    with pytest.raises(IdentityConflict):
+        merge_two(first, second)
 
 
 def test_identity_conflict_message_is_informative():
@@ -186,28 +205,27 @@ def test_mergestrategy_importable_from_top_level():
 def test_country_slot_importable_from_text():
     from mediavocab.text import country_slot
     from mediavocab import MediaType, Work
-    w = Work(title="x", media_type=MediaType.MUSIC, publication_country="GB")
+    w = Work(title="x", media_type=MediaType.MUSIC, country="GB")
     assert country_slot(w) == "GB"
 
 
-def test_merge_never_fills_a_second_country_slot():
-    a = Work(title="A", media_type=MediaType.MOVIE, production_country="US")
-    b = Work(title="A", media_type=MediaType.MOVIE, publication_country="GB")
-    m = merge(a, b)
-    assert (m.production_country, m.publication_country, m.broadcaster_country) == ("US", "", "")
-    assert Work(**m.model_dump()).production_country == "US"
+def test_merge_keeps_the_first_country():
+    a = Work(title="A", media_type=MediaType.MOVIE, country="US")
+    b = Work(title="A", media_type=MediaType.MOVIE, country="GB")
+    assert merge(a, b, strict=False).country == "US"
 
 
 def test_merge_takes_a_country_when_the_base_has_none():
     a = Work(title="A", media_type=MediaType.MOVIE)
-    b = Work(title="A", media_type=MediaType.MOVIE, publication_country="GB")
-    c = Work(title="A", media_type=MediaType.MOVIE, production_country="US")
-    m = merge(a, b, c)
-    assert (m.production_country, m.publication_country) == ("", "GB")
+    b = Work(title="A", media_type=MediaType.MOVIE, country="GB")
+    c = Work(title="A", media_type=MediaType.MOVIE, country="US")
+    m = merge(a, b, c, strict=False)
+    assert m.country == "GB"
+
 
 
 def test_merge_all_passes_the_strategy_on_only_when_one_is_given():
     works = [Work(title="Inception", media_type=MediaType.MOVIE),
              Work(title="Inception: The Full Title", media_type=MediaType.MOVIE)]
-    assert merge_all(works).title == "Inception"
-    assert merge_all(works, strategy=DEFAULT_STRATEGY).title == "Inception: The Full Title"
+    assert merge_all(works, strict=False).title == "Inception"
+    assert merge_all(works, strategy=DEFAULT_STRATEGY, strict=False).title == "Inception: The Full Title"

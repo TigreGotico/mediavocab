@@ -232,7 +232,7 @@ def test_compare_signals_agrees_with_the_hash(ours, theirs):
 
 @pytest.mark.parametrize("ours, theirs", [
     ({"language": "eng"}, {"language": "en"}),
-    ({"production_country": "US"}, {"production_country": "USA"}),
+    ({"country": "US"}, {"country": "USA"}),
 ])
 def test_compare_works_agrees_with_the_hash(ours, theirs):
     from mediavocab import MediaType, Work
@@ -245,7 +245,7 @@ def test_compare_works_agrees_with_the_hash(ours, theirs):
 def test_compare_keeps_two_countries_apart():
     from mediavocab import Signals, compare_signals
     conflicts = compare_signals(Signals(country="USA"), Signals(country="GBR"))
-    assert [(c.signal, c.ours, c.theirs) for c in conflicts] == [("country", "USA", "GBR")]
+    assert [(c.signal, c.ours, c.theirs) for c in conflicts] == [("country", "US", "GB")]
 
 
 @pytest.mark.parametrize("spelling, code", [
@@ -257,7 +257,7 @@ def test_one_hash_for_one_country(spelling, code):
     from mediavocab import MediaType, Release, Signals, Work, signal_hash
     from mediavocab.text import release_hash, work_hash
     def hashes(country):
-        work = Work(title="Dune", media_type=MediaType.MOVIE, production_country=country)
+        work = Work(title="Dune", media_type=MediaType.MOVIE, country=country)
         return (work_hash(work), release_hash(Release(work=work, region=country)),
                 signal_hash(Signals(title="Dune", country=country, region=country)))
     assert hashes(spelling) == hashes(code)
@@ -269,7 +269,7 @@ def test_one_hash_for_one_country(spelling, code):
 def test_a_former_country_keeps_its_hash(country):
     from mediavocab import MediaType, Work
     from mediavocab.text import work_hash
-    work = Work(title="Dune", media_type=MediaType.MOVIE, production_country=country)
+    work = Work(title="Dune", media_type=MediaType.MOVIE, country=country)
     assert work_hash(work) == hashlib.sha256("\x1f".join(
         ["dune", "movie", "primary", "", country.upper()] + [""] * 8).encode()).hexdigest()
 
@@ -291,14 +291,15 @@ def test_one_hash_for_an_everyday_country_name(spelling, code):
     assert signal_hash(Signals(country=spelling)) == signal_hash(Signals(country=code))
 
 
-@pytest.mark.parametrize("name", [
-    "England", "Scotland", "Wales", "Northern Ireland", "Korea", "Europe", "Worldwide",
+@pytest.mark.parametrize("name, key", [
+    ("England", "GB"), ("Scotland", "GB"), ("Wales", "GB"), ("Northern Ireland", "GB"),
+    ("Korea", ""), ("Europe", ""), ("Worldwide", ""),
 ])
-def test_a_name_that_is_no_country_keeps_its_hash(name):
+def test_the_hash_of_a_name_that_is_no_iso_country(name, key):
     from mediavocab import Signals, signal_hash
     # 14 parts; the country is the fourth.
     assert signal_hash(Signals(country=name)) == hashlib.sha1(
-        ("|||" + name.upper() + "|" * 10).encode()).hexdigest()
+        ("|||" + key + "|" * 10).encode()).hexdigest()
 
 
 @pytest.mark.parametrize("field, first, second", [

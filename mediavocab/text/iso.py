@@ -1,7 +1,9 @@
 """ISO 639 / ISO 3166 helpers (spec: §6.7). Stdlib only."""
 from __future__ import annotations
 
+import logging
 import unicodedata
+from functools import lru_cache
 
 from mediavocab.text._iso_data import (
     LANGUAGES_639_1,
@@ -9,7 +11,48 @@ from mediavocab.text._iso_data import (
     COUNTRIES_3166_1,
     LANGUAGE_NAME_TO_CODE,
     COUNTRY_NAME_TO_CODE,
+    COUNTRY_KEYS,
 )
+
+_LOG = logging.getLogger(__name__)
+# States that no longer exist. A value that names one stays as written.
+_FORMER_COUNTRIES = frozenset({
+    "an", "bu", "cs", "dd", "su", "tp", "yd", "yu", "zr",
+    # The alpha-3 codes of ISO 3166-3, without ATF, which is a current code too.
+    "afi", "ant", "atb", "atn", "bur", "bys", "csk", "cte", "ddr", "dhy", "fxx", "gel", "hvo",
+    "jtn", "mid", "nhb", "ntz", "pci", "pcz", "pus", "rho", "scg", "skm", "sun", "tmp", "vdr",
+    "wak", "ymd", "yug", "zar",
+    "gdr", "ussr", "soviet union",
+    "yugoslavia", "socialist federal republic of yugoslavia", "czechoslovakia",
+    "east germany", "german democratic republic", "german democratic republic (gdr)",
+    "west germany", "serbia and montenegro", "netherlands antilles", "zaire",
+    "upper volta", "rhodesia", "south vietnam",
+})
+# What a model reads besides COUNTRY_KEYS. Kosovo has no ISO 3166-1 code; XK is
+# the user-assigned code in common use.
+_MORE_COUNTRIES = {
+    "kosovo": "XK", "xk": "XK", "xkx": "XK",
+    "england": "GB", "scotland": "GB", "wales": "GB", "northern ireland": "GB",
+    "britain": "GB",
+    # MusicBrainz codes of former states, read as their names.
+    "xc": "Czechoslovakia", "xg": "East Germany",
+}
+
+
+@lru_cache(maxsize=1024)
+def country_or_empty(value: str) -> str:
+    """The code of the country that ``value`` names, else ``""`` and a warning."""
+    key = unicodedata.normalize("NFC", value.strip().lower())
+    if key.upper() in COUNTRIES_3166_1:
+        return key.upper()
+    code = COUNTRY_KEYS.get(key) or _MORE_COUNTRIES.get(key)
+    if code:
+        return code
+    if key in _FORMER_COUNTRIES:
+        return value
+    if key:
+        _LOG.warning("%r is not a country: left empty", value)
+    return ""
 
 
 def validate_language(code: str) -> str:

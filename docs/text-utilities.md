@@ -45,7 +45,8 @@ read a value differently: two values can agree and give two hashes.
 | `artist` | each name of one side is a name of the other, or the fuzzy ratio is 0.90 or more |
 | `year` | they differ by 1 at most; always between two books |
 | `runtime` | see the table below |
-| `edition`, `source_format`, `fanedit_subtype` | they are equal when case is ignored |
+| `edition`, `source_format` | they are equal when case, accents, spaces and punctuation are ignored; a dot between two digits and a "+" after a digit count |
+| `fanedit_subtype` | they are equal when case is ignored |
 | `country`, `language` | they name the same ISO code |
 
 | Medium | Two runtimes agree when |
@@ -178,33 +179,32 @@ YEAR_WINDOW = 1
 # `QUANTUM_SKIP` (-1) excludes runtime from the hash entirely. Films and series
 # are compared by another rule.
 RUNTIME_HASH_QUANTUM_S: dict[MediaType, int]
-RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S   # not read; goes in the next major
 
 compare(a, b) -> List[Conflict]   # only overlapping disagreements
 score(query, candidate) -> float  # [0, 1] match quality
 match_keys(record) -> set[str]    # candidate keys of a Work or Signals
 merge(*works) -> Work             # longest agreeing title, else first value; lists joined
 merge_releases(*releases) -> Release
-work_hash(w) -> str               # stable SHA-256 over Work identity fields
+work_hash(w) -> str               # SHA-256 fingerprint of the Work identity fields
 release_hash(r) -> str            # stable SHA-256 over Release identity fields
 
 IDENTITY_FIELDS: frozenset[str]   # fields that trigger IdentityConflict on disagreement
 ```
 
-`IDENTITY_FIELDS` is the authoritative set of 15 field names whose disagreement
+`IDENTITY_FIELDS` is the authoritative set of 13 field names whose disagreement
 constitutes two different Works (and can raise `IdentityConflict` in strict merge):
-`title`, `media_type`, `content_form`, `year`, `production_country`,
-`publication_country`, `broadcaster_country`, `language`, `runtime`,
+`title`, `media_type`, `content_form`, `year`, `country`, `language`, `runtime`,
 `season`, `episode`, `series_title`, `variant_kind`, `edition`, `source_format`.
 Import via `from mediavocab.text import IDENTITY_FIELDS` or
 `from mediavocab.text.compare import IDENTITY_FIELDS`.
 
 `merge` and `merge_releases` compare each record with the result so far, by
-`compare`. A value that only one record has is no conflict. With
-`strict=True` a conflict raises `IdentityConflict`. `.fields` names the fields
-in conflict, `.field` is the first of them, and `.values` holds its two values.
-Without `strict`, the first value stays, and one warning names both titles and
-the field.
+`compare`. For music, two artists that share no name and no
+external ID are a conflict too. The `work_hash` still reads the names.
+A value that only one record has is no conflict. A conflict raises
+`IdentityConflict`. `.fields` names the fields in conflict, `.field` is the
+first of them, and `.values` holds its two values. With `strict=False`, the
+first value stays, and one warning names both titles and the field.
 
 Without a `strategy`, `merge` takes the longest of two titles that `compare`
 takes as equal, and keeps the first `title` and `edition` on a conflict. A
@@ -237,11 +237,12 @@ Two track lists are joined only when each slot (disc, position) that both fill
 holds the same works. A join of two filled lists sorts tracks by slot and
 chapters by offset. `merge_releases` keeps the `work` of the first release.
 
-`work_hash` deliberately excludes `credits`, `aka`, and
-`content_genres`: those are mutable, not part of canonical identity.
-The same Work record produced by two providers with different credit
-completeness hashes the same. It includes `series_title` to prevent
-S01E01 collisions across different shows.
+`work_hash` is a fingerprint, not an ID: it changes when a record learns a
+year, a runtime or another identity field. Do not use it as a stored key.
+It excludes `credits`, `aka` and `content_genres`, with one exception: for
+music it reads the artist, because two songs with one title by two artists are
+two works. It includes `series_title` to prevent S01E01 collisions across
+different shows.
 
 `release_hash` combines `work_hash(release.work)` with the
 manifestation-level identity (`region`, `container`, `codec`, `bitrate`,
@@ -254,7 +255,7 @@ cut on Blu-ray vs DVD does not. Use as a per-edition dedup seed.
 `MediaType` mismatch (with `GENERIC` permissive on either side),
 halves on `country` and `language` mismatch (when both sides specify
 them; codes and names are compared in the same form as `compare` uses, so
-`UK` and `GB` agree; a country is compared only with the same slot), and: for episodic media (`EPISODIC_SERIES` / `PODCAST` /
+`UK` and `GB` agree), and: for episodic media (`EPISODIC_SERIES` / `PODCAST` /
 `RADIO` / `AUDIO_DRAMA`): it also halves on `series_title`
 mismatch and on differing `season` / `episode`. It adds small bonuses
 for matching `variant_kind` and overlapping `content_genres`.
@@ -425,8 +426,9 @@ normalize_country(v)       # 'United States' → 'US'
 ```
 
 Validation is strict: these helpers raise `ValueError` on unknown
-input. Models do not auto-validate `language` / `country` fields. Call
-these helpers explicitly at consumer boundaries.
+input. `Work` and `Signals` keep `country` as a code, and leave a value that is
+no country empty. No model checks `language` or `region`. Call these helpers
+for those fields.
 
 The embedded ISO data was generated from `pycountry` once at build
 time. `pycountry` is **not** a runtime dependency.

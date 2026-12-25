@@ -10,7 +10,7 @@ from mediavocab import (
 )
 from mediavocab.models.signals import compare_signals, signal_hash
 from mediavocab.text import (
-    classify_video, compare, merge, merge_releases, normalise_title,
+    classify_video, compare, merge, merge_releases,
     parse_title, work_hash,
 )
 from mediavocab.text.compare import IdentityConflict
@@ -26,11 +26,6 @@ def release(**kwargs):
     return Release(work=kwargs.pop("work", movie()), **kwargs)
 
 
-def song(artist):
-    return Work(title="Intro", media_type=MediaType.MUSIC, credits=[
-        Credit(entity=EntityRef(name=artist, kind=EntityKind.PERSON), role="Performer")])
-
-
 def raises(error, call):
     with pytest.raises(error):
         call()
@@ -44,10 +39,6 @@ def one_hash(digest, record, field, first, second):
     assert digest(record(**{field: first})) == digest(record(**{field: second}))
 
 
-def assign_text_as_year():
-    movie().year = "abc"
-
-
 def classified(title, field, expected, **kwargs):
     assert getattr(classify_video(title, **kwargs), field) == expected
 
@@ -57,43 +48,7 @@ def parsed(raw, title, year=None):
     assert (result.title, result.year, result.episode) == (title, year, None)
 
 
-def normalised(raw, expected):
-    assert normalise_title(raw) == expected
-
-
 ROWS = {
-    "merge-identity": [
-        # The repair changes test_loose_merge_does_not_raise_on_year_conflict.
-        ("merge-two-years", raises,
-         (IdentityConflict, lambda: merge(movie(year=1984), movie(year=2021))), DID_NOT_RAISE),
-        ("merge-two-codecs", raises,
-         (IdentityConflict, lambda: merge_releases(release(codec="h264"), release(codec="hevc"))), DID_NOT_RAISE),
-        ("merge-releases-of-two-works", raises,
-         (IdentityConflict, lambda: merge_releases(release(work=movie(year=1984)), release(work=movie(year=2021)))),
-         DID_NOT_RAISE),
-    ],
-    "hash-compare": [
-        ("trailer-conflicts-with-film", equal,
-         (lambda: bool(compare_signals(Signals(title="Dune", medium=MediaType.MOVIE),
-                                       Signals(title="Dune", medium=MediaType.MOVIE,
-                                               content_form=ContentForm.TRAILER))), True)),
-        ("two-songs-named-intro", equal,
-         (lambda: work_hash(song("The xx")) == work_hash(song("M83")), False)),
-        ("edition-punctuation", equal,
-         (lambda: compare_signals(Signals(edition="Director's Cut"), Signals(edition="Directors Cut")), [])),
-        ("blu-ray-spelling", equal,
-         (lambda: compare(movie(source_format="Blu-ray"), movie(source_format="BluRay")), [])),
-        ("work-hash-edition", one_hash, (work_hash, movie, "edition", "Director's Cut", "Directors Cut")),
-        ("work-hash-blu-ray", one_hash, (work_hash, movie, "source_format", "Blu-ray", "BluRay")),
-        ("signal-hash-edition", one_hash, (signal_hash, Signals, "edition", "Director's Cut", "Directors Cut")),
-        ("signal-hash-blu-ray", one_hash, (signal_hash, Signals, "source_format", "Blu-ray", "BluRay")),
-    ],
-    "strict-models": [
-        ("unknown-field", raises, (ValidationError, lambda: movie(yaer=1984)), DID_NOT_RAISE),
-        ("negative-runtime", raises, (ValidationError, lambda: movie(runtime=-5)), DID_NOT_RAISE),
-        ("unknown-country", raises, (ValidationError, lambda: movie(production_country="Narnia")), DID_NOT_RAISE),
-        ("assigned-year", raises, (ValidationError, assign_text_as_year), DID_NOT_RAISE),
-    ],
     "classify": [
         ("trailer-park-boys-episode", classified,
          ("Trailer Park Boys episode 3", "media_type", MediaType.EPISODIC_SERIES)),
@@ -103,22 +58,11 @@ ROWS = {
     "#33": [
         ("dotted-release-name", parsed, ("Dune.Part.Two.2024.1080p.BluRay.x264-GROUP", "Dune Part Two", 2024)),
     ],
-    "norm-credits": [
-        ("fort-bragg", normalised, ("Hello, Ft. Bragg", "hello ft bragg")),
-        ("fort-lauderdale", normalised, ("Spring Break in Ft. Lauderdale", "spring break in ft lauderdale")),
-        # The repair changes the "levels 2 ft x" case in tests/text/test_normalize.py.
-        ("credit-after-number", normalised, ("Levels 2 ft. X", "levels 2")),
-        ("platform-tag", normalised, ("[PS2] 1917", "1917")),
-    ],
 }
 
 ISSUE = {
-    "merge-identity": "#39",
-    "hash-compare": "#41",
-    "strict-models": "#42",
     "classify": "#44",
     "#33": "#33",
-    "norm-credits": "#46",
 }
 
 CASES = [

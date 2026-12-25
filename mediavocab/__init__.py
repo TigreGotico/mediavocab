@@ -44,7 +44,6 @@ from mediavocab.models import (
     AccessibilityTrack,
     AvailabilityWindow,
     LocalizedTitle,
-    COUNTRY_SLOT_FOR,
     Entity,
     Conflict,
     ExternalIds,
@@ -72,7 +71,7 @@ from mediavocab.text import (
     extract_tags,
 )
 
-SPEC_VERSION: str = "1.4"
+SPEC_VERSION: str = "2.0"
 
 __all__ = [
     "__version__", "SPEC_VERSION",
@@ -93,7 +92,6 @@ __all__ = [
     "EntityRef", "Membership", "Credit",
     "Appearance", "Work", "Release", "WorkRelation", "ReleaseRelation",
     "Chapter", "AccessibilityTrack", "AvailabilityWindow", "LocalizedTitle",
-    "COUNTRY_SLOT_FOR",
     "Entity",
     "Conflict",
     "ExternalIds", "Stream", "KNOWN_EXTERNAL_IDS",

@@ -31,7 +31,7 @@ from mediavocab import (
 
 FROZEN_EXPORTS = {
     "AccessibilityKind", "AccessibilityTrack", "Appearance", "AvailabilityWindow",
-    "COUNTRY_SLOT_FOR", "Chapter", "ClassificationResult", "Conflict", "ContentForm",
+    "Chapter", "ClassificationResult", "Conflict", "ContentForm",
     "Credit", "CreditSection", "DEFAULT_STRATEGY", "Entity", "EntityKind", "EntityRef",
     "ExternalIds", "IdentityConflict", "KNOWN_EXTERNAL_IDS", "KNOWN_GENRES", "License",
     "LocalizedTitle", "MEDIA_TYPE_TO_PLAYBACK_TYPE", "MediaType", "Membership",
@@ -66,7 +66,7 @@ FROZEN_ENUMS = {
 }
 
 FROZEN_MODEL_FIELDS = {
-    "Work": {'aka', 'broadcaster_country', 'content_form', 'content_genres', 'credits', 'edition', 'episode', 'episode_orderings', 'external_ids', 'extra', 'language', 'localized_titles', 'media_type', 'original_languages', 'production_country', 'programme_format', 'publication_country', 'relations', 'release_status', 'runtime', 'season', 'series_title', 'source_format', 'title', 'tracklist', 'variant_kind', 'year'},
+    "Work": {'aka', 'content_form', 'content_genres', 'country', 'credits', 'edition', 'episode', 'episode_orderings', 'external_ids', 'extra', 'language', 'localized_titles', 'media_type', 'original_languages', 'programme_format', 'relations', 'release_status', 'runtime', 'season', 'series_title', 'source_format', 'title', 'tracklist', 'variant_kind', 'year'},
     "Release": {'accessibility', 'aspect_ratio', 'audio_channels', 'audio_language', 'audio_present', 'availability_windows', 'bitrate', 'chapters', 'codec', 'color', 'container', 'contents', 'distributor', 'edition', 'external_ids', 'extra', 'frame_rate', 'hdr', 'image', 'label', 'license', 'match_confidence', 'packaging', 'platform', 'region', 'region_locked', 'regions_available', 'relations', 'release_date', 'release_status', 'resolution', 'sample_rate', 'stream_mode', 'subtitle_languages', 'uri', 'work'},
     "Entity": {'aliases', 'birth_year', 'death_year', 'disbanded', 'external_ids', 'extra', 'formed', 'kind', 'memberships', 'name', 'org_kind', 'part_of', 'years_active'},
     "EntityRef": {'external_ids', 'kind', 'localized_names', 'name'},

@@ -25,7 +25,7 @@ class TestWorkHashPins:
     def test_master_of_puppets_album(self):
         w = Work(
             title="Master of Puppets", media_type=MediaType.MUSIC,
-            year=1986, runtime=3290.0, publication_country="US",
+            year=1986, runtime=3290.0, country="US",
         )
         assert work_hash(w) == "ce7f15b8776fb500c8efd49103c3796a5af017d822b6546f24d49012139b2a59"
 

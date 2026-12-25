@@ -26,7 +26,7 @@ lists every break a consumer must handle to move onto 1.0.
 
 | Was | Now |
 |---|---|
-| `Work.country` (method) | `Work.country` (**property**): `work.country`, no parens. The value lives in a per-`MediaType` slot (`production_country` / `publication_country` / `broadcaster_country`). Set via the slot or `COUNTRY_SLOT_FOR`. There is no flat `country=` kwarg. |
+| `Work.country` (method) | `work.country`, no parens. |
 | `Release.codec` / `container` hashed verbatim | Canonicalised before hashing (`normalise_codec` / `normalise_container`): `"audio/mpeg"` and `"mp3"` dedup to one `release_hash`. **This changes release identity** for records that stored MIME-form codec/container. |
 
 ## Never existed (use these instead)
@@ -38,10 +38,9 @@ lists every break a consumer must handle to move onto 1.0.
 
 ## Notes
 
-- Constructors are lenient (`extra="ignore"`): an unknown kwarg is dropped
-  silently, not rejected. Verify your objects carry what you set (`work.country`,
-  field values) rather than assuming a wrong kwarg raised.
+- In 1.x, an unknown argument of a constructor is dropped without an error.
+  From [4.0](migration-4.0.md), it raises.
 - `OrganisationKind` is British-spelled.
 
 ---
-[← Stability policy](stability.md) · [Home](README.md) · [Adult media →](patterns/adult-media.md)
+[← Migrating to 4.0](migration-4.0.md) · [Home](README.md) · [Adult media →](patterns/adult-media.md)

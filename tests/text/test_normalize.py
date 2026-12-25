@@ -172,7 +172,15 @@ def test_marks_stay_where_they_are_part_of_the_letter(title, expected):
     ("From Ft. Lauderdale with Love", "from ft lauderdale with love"),
     ("Little Feat - Willin'", "little feat willin"),
     ("A Feat of Strength", "a feat of strength"),
-    ("Levels 2 ft. X", "levels 2 ft x"),
+    ("Levels 2 ft. X", "levels 2"),
+    ("Route 66 Ft. Worth", "route 66 ft worth"),
+    ("The 12 ft Drop", "the 12 ft drop"),
+    ("Jump 10 ft in the Air", "jump 10 ft in the air"),
+    ("Hello, Ft. Bragg", "hello ft bragg"),
+    ("Song ft. Riley Green", "song"),
+    ("Song ft. Collins", "song"),
+    ("Song ft. Myers", "song"),
+    ("[PC] 1942", "1942"),
     ("Levels 2 feat. X", "levels 2"),
     ("Live at Ft. Worth (feat. Someone)", "live at ft worth"),
     ("A Feat of Strength ft. Someone", "a feat of strength"),
@@ -257,4 +265,31 @@ def test_normalize_time_grows_with_the_length_only(title):
     ("か!\u0301", "か"),
 ])
 def test_word_before_a_credit_in_decomposed_text(title, expected):
+    assert normalize(title) == expected
+
+
+@pytest.mark.parametrize("title, expected", [
+    # "ft" without a dot after a number is a length.
+    ("Surfing 60 ft Waves", "surfing 60 ft waves"),
+    ("Surfing 60 ft Barrels", "surfing 60 ft barrels"),
+    ("Building Tiny 20 ft Container Home", "building tiny 20 ft container home"),
+    ("Climbing 100 ft Trees", "climbing 100 ft trees"),
+    ("DIY 8 ft Fence", "diy 8 ft fence"),
+    ("Meet 7 ft Teenager", "meet 7 ft teenager"),
+    ("Vol. 2 ft X", "vol 2 ft x"),
+    # With the dot it is a credit after a one-digit number or a year.
+    ("Levels 2 ft. X", "levels 2"),
+    ("Part 2 ft. Beyoncé", "part 2"),
+    ("Summer 2019 ft. Bad Bunny", "summer 2019"),
+    ("Surfing 60 ft. Waves", "surfing 60 ft waves"),
+    ("Climbing 100 ft. Trees", "climbing 100 ft trees"),
+    # A fort stands at the start of a title or of a part of it, or after a
+    # preposition or an article.
+    ("All Night ft. Knox Fortune", "all night"),
+    ("All Night ft Knox Fortune", "all night"),
+    ("Live in Ft. Worth", "live in ft worth"),
+    ("Ft. Worth Blues", "ft worth blues"),
+    ("Hello, Ft. Bragg", "hello ft bragg"),
+])
+def test_ft_after_a_number_and_before_a_fort(title, expected):
     assert normalize(title) == expected

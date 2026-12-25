@@ -1,6 +1,6 @@
 # Match set
 
-`pairs.jsonl` and `hard.jsonl` hold pairs of records. The answer of each pair is `same`: the two
+`pairs.jsonl`, `hard.jsonl` and `hand.jsonl` hold pairs of records. The answer of each pair is `same`: the two
 records are the same work, or they are not. `results.json` holds the scores of
 `compare_signals` on these pairs.
 
@@ -193,6 +193,17 @@ The sources give fewer pairs than wanted for some kinds:
 - `article_position`: the 7 candidates, all books.
 - "Selected Poems" and alike, two works by one author: the local Open Library
   files give none, so the set does not hold the kind.
+
+## Hand-written pairs
+
+`hand.jsonl` holds titles that no source of the set has. A person wrote them, and
+their ids mean nothing outside the file. `run.py` scores them on their own, in
+the `hand` part of `results.json`. No other part counts them.
+
+| `kind` | `same` | The two titles |
+| :--- | :--- | :--- |
+| `ft_length` | no | two works with one length in feet, such as "DIY 8 ft Fence" and "DIY 8 ft Table" |
+| `ft_credit` | yes | a title with and without its "ft." credit |
 
 ## A fresh sample
 

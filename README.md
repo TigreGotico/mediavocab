@@ -35,7 +35,7 @@ from mediavocab.text import score, work_hash
 # Each cut is its own Work (spec §3.4).
 theatrical = Work(
     title="Blade Runner", media_type=MediaType.MOVIE,
-    year=1982, runtime=117 * 60.0, production_country="US",
+    year=1982, runtime=117 * 60.0, country="US",
     variant_kind=VariantKind.THEATRICAL,
     credits=[Credit(
         entity=EntityRef(name="Ridley Scott", kind=EntityKind.PERSON),

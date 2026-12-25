@@ -19,7 +19,7 @@ consumers query the relation index by `target.work_hash`).
    score = Work(
        title="Blade Runner (Original Motion Picture Soundtrack)",
        media_type=MediaType.MUSIC, year=1982,
-       publication_country="GB",
+       country="GB",
        relations=[WorkRelation(
            kind=WorkRelationKind.SOUNDTRACK_FOR,
            target=blade_runner,            # the MOVIE Work

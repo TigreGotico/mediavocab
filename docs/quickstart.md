@@ -22,7 +22,7 @@ w = Work(
     year=1986,
     runtime=515.0,
     language="en",
-    publication_country="US",
+    country="US",
 )
 ```
 
@@ -37,7 +37,7 @@ from mediavocab import Release, VariantKind, Work, WorkRelation, WorkRelationKin
 remaster_work = Work(
     title="Master of Puppets (Remastered)",
     media_type=MediaType.MUSIC, year=2017,
-    runtime=515.0, language="en", publication_country="US",
+    runtime=515.0, language="en", country="US",
     variant_kind=VariantKind.REMASTERED,
     relations=[WorkRelation(kind=WorkRelationKind.DERIVED_FROM, target=w)],
 )
@@ -70,7 +70,7 @@ from mediavocab.text import score, compare, work_hash
 other = Work(title="Master of Puppets", media_type=MediaType.MUSIC, year=1986)
 print(score(w, other))            # 1.0
 print(compare(w, other))          # []
-print(work_hash(w)[:16])          # 3a1e51599831199e
+print(work_hash(w)[:16])          # 8ec9f17d9a769ee0
 ```
 
 `compare` returns the list of conflicts, so `[]` means no conflict. `work_hash`
@@ -143,11 +143,11 @@ from mediavocab.helpers import is_available
 
 theatrical_work = Work(title="Alien", media_type=MediaType.MOVIE,
                        year=1979, runtime=117 * 60.0,
-                       production_country="US",
+                       country="US",
                        variant_kind=VariantKind.THEATRICAL)
 directors_work = Work(title="Alien", media_type=MediaType.MOVIE,
                       year=2003, runtime=116 * 60.0,
-                      production_country="US",
+                      country="US",
                       variant_kind=VariantKind.DIRECTORS)
 
 theatrical = Release(work=theatrical_work, container="Blu-ray",

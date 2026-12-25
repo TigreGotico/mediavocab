@@ -3,11 +3,11 @@
 covers: the axioms, theorems and operations that the code implements
 source: mediavocab/
 generated: no
-verify: python -c 'import enum, re, sys, mediavocab as m, mediavocab.text, mediavocab.models.work as w, mediavocab.taxonomy as x; t=open("docs/mediavocab_spec.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; c=sys.modules["mediavocab.text.compare"]; bad=[]; blocks=re.findall(r"^class (\w+)\(str, Enum\):\n((?:[ \n].*\n|\n)*)", t, re.M); bad+=[n for n, b in blocks if dict(re.findall(r"^    ([A-Z_0-9]+) *= \"(.*?)\"", b, re.M)) != {k: v.value for k, v in vars(m).get(n, vars(x).get(n)).__members__.items()}]; q=dict(re.findall(r"^    MediaType\.(\w+): +(\w+),", t, re.M)); bad+=[k.name for k, v in c.RUNTIME_HASH_QUANTUM_S.items() if q.get(k.name) != ("QUANTUM_SKIP" if v == -1 else str(v))]; bad+=[k for k, v in re.findall(r"^(GENRE_\w+) *= \"(.*?)\"", t, re.M) if getattr(x.genre, k, None) != v]; s=re.findall(r"^\| ([A-Z_, ]+) +\| `(\w+_country)`", t, re.M); bad+=[(k, f) for a, f in s for k in a.split(", ") if m.COUNTRY_SLOT_FOR[m.MediaType[k.strip()]] != f]; bad+=[(k, v) for f in (x.MEDIA_TYPE_TO_PLAYBACK_TYPE, x.MEDIA_TYPE_TO_STRUCTURE) for k, v in f.items() if k not in x.PIPELINE_SENTINELS and not re.search(r"^\| `%s` +\| .*`%s`" % (v.name, k.name), t, re.M)]; assert len(blocks) > 14 and len(s) == 3 and "**Version:** %s " % m.SPEC_VERSION in t and not bad, (len(blocks), bad)' && python -m pytest -q tests/test_spec_axioms.py tests/test_spec_citations.py
+verify: python -c 'import enum, re, sys, mediavocab as m, mediavocab.text, mediavocab.models.work as w, mediavocab.taxonomy as x; t=open("docs/mediavocab_spec.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; c=sys.modules["mediavocab.text.compare"]; bad=[]; blocks=re.findall(r"^class (\w+)\(str, Enum\):\n((?:[ \n].*\n|\n)*)", t, re.M); bad+=[n for n, b in blocks if dict(re.findall(r"^    ([A-Z_0-9]+) *= \"(.*?)\"", b, re.M)) != {k: v.value for k, v in vars(m).get(n, vars(x).get(n)).__members__.items()}]; q=dict(re.findall(r"^    MediaType\.(\w+): +(\w+),", t, re.M)); bad+=[k.name for k, v in c.RUNTIME_HASH_QUANTUM_S.items() if q.get(k.name) != ("QUANTUM_SKIP" if v == -1 else str(v))]; bad+=[k for k, v in re.findall(r"^(GENRE_\w+) *= \"(.*?)\"", t, re.M) if getattr(x.genre, k, None) != v]; bad+=[(k, v) for f in (x.MEDIA_TYPE_TO_PLAYBACK_TYPE, x.MEDIA_TYPE_TO_STRUCTURE) for k, v in f.items() if k not in x.PIPELINE_SENTINELS and not re.search(r"^\| `%s` +\| .*`%s`" % (v.name, k.name), t, re.M)]; assert len(blocks) > 14 and "**Version:** %s " % m.SPEC_VERSION in t and not bad, (len(blocks), bad)' && python -m pytest -q tests/test_spec_axioms.py tests/test_spec_citations.py
 see: quickstart.md
 -->
 
-**Version:** 1.4 (the `SPEC_VERSION` constant. The v1.x stability line: §8)
+**Version:** 2.0 (the `SPEC_VERSION` constant. Stability: §8)
 **Status:** Stable. See §8 for versioning policy.
 
 `SPEC_VERSION` numbers *this document*: it advances only when a normative
@@ -15,7 +15,7 @@ clause is added, changed, or removed, and its major tracks the §8 stability
 line (identity hashes, enum values, model fields). The package version on
 PyPI is independent: it follows semantic versioning derived from the API
 surface, so the package major may advance (e.g. for a breaking API rename)
-while the spec line stays 1.x, and a spec minor may land inside a package
+while the spec major stays, and a spec minor may land inside a package
 patch. Consumers pin behaviour by `SPEC_VERSION` and imports by the package
 version.
 **Scope:** Vocabulary and data-model library for any software that catalogues,
@@ -310,7 +310,7 @@ routing, description).
 | Release-packaging  | `ReleasePackaging`                                              | description |
 | Release-rights     | `license` (SPDX string)                                         | description |
 | Derived            | `PlaybackType`, `Structure` (functions of `MediaType`)          | routing     |
-| Signals-hint       | `content_form`, `playback_type`, `picture_format`, `programme_format`, `accessibility`, `include_variants` | routing |
+| Signals-hint       | `playback_type`, `picture_format`, `programme_format`, `accessibility`, `include_variants` | routing |
 
 Identity axes hash. Routing axes gate dispatch. Description axes accumulate.
 No axis appears in two layers.
@@ -1429,10 +1429,9 @@ class Work(BaseModel):
                                              # (Quebec FR+EN: language="fr", original_languages=["fr","en"]).
                                              # Empty for single-language Works.
 
-    # Geographic provenance (exactly one is non-empty per MediaType; validator enforced)
-    production_country:  str = ""            # MOVIE, SHORT_FILM, EPISODIC_SERIES, MUSIC_VIDEO, GAME, INTERACTIVE_FICTION
-    publication_country: str = ""            # BOOK, COMIC, MUSIC, AUDIOBOOK
-    broadcaster_country: str = ""            # RADIO, TV, PODCAST, AUDIO_DRAMA
+    # Geographic provenance
+    country: str = ""                        # where a film was produced, a book or a record published,
+                                             # a station broadcasts from; "" = unknown or several
 
     # Episode / series structure (uniform across all episodic media)
     season: Optional[int] = None
@@ -1471,33 +1470,13 @@ class Work(BaseModel):
                 "Work.media_type must be a concrete kind; "
                 "GENERIC, NOT_MEDIA, and CONTROL are pipeline sentinels (T8)"
             )
-        # Country-slot exclusivity: at most one of the three non-empty.
-        slots = [self.production_country, self.publication_country, self.broadcaster_country]
-        if sum(1 for s in slots if s) > 1:
-            raise ValueError("at most one country slot may be set")
         return self
 ```
 
-`country` is an input of the constructor, which puts it in the slot of the
-media type, and a read-only property of the slot that is set.
-
-**Country slots.** Per MediaType:
-
-| MediaType                                                      | Slot                  |
-|----------------------------------------------------------------|-----------------------|
-| MOVIE, SHORT_FILM, EPISODIC_SERIES, MUSIC_VIDEO, GAME, INTERACTIVE_FICTION | `production_country`  |
-| MUSIC, BOOK, COMIC, AUDIOBOOK                                  | `publication_country` |
-| RADIO, TV, PODCAST, AUDIO_DRAMA                                | `broadcaster_country` |
-| SOUND_EFFECT, PROCEDURAL_AMBIENT, PLAYLIST                     | none (all three `""`) |
-
-International co-productions and Works without a single origin leave all
-three empty.
-
-The model validator enforces *at most one slot non-empty*: it is valid for
-all three slots to be empty (international productions, PLAYLIST, SOUND_EFFECT).
-The validator does NOT enforce which slot matches the MediaType. The table
-is editorial guidance for canonical records. Ingestion code may populate
-the slot that best fits the source metadata.
+**Country.** A Work has one `country`. International co-productions and Works
+without a single origin leave it empty. `production_country`,
+`publication_country` and `broadcaster_country` are no fields: a filled one
+raises and names `country`.
 
 **Edition, packaging, and variant disambiguation.**
 
@@ -1858,7 +1837,7 @@ battery = Work(
     media_type=MediaType.MUSIC,
     year=1986,
     runtime=312.0,
-    publication_country="US",
+    country="US",
     language="en",
     content_genres=["metal", "thrash"],
     credits=[
@@ -1881,7 +1860,7 @@ master_of_puppets = Work(
     media_type=MediaType.MUSIC,
     year=1986,
     runtime=3290.0,
-    publication_country="US",
+    country="US",
     language="en",
     content_genres=["metal", "thrash"],
     credits=[
@@ -1928,7 +1907,7 @@ master_of_puppets_remastered = Work(
     media_type=MediaType.MUSIC,
     year=2017,
     runtime=3290.0,
-    publication_country="US",
+    country="US",
     language="en",
     variant_kind=VariantKind.REMASTERED,
     content_genres=["metal", "thrash"],
@@ -2004,7 +1983,14 @@ def normalize(text: str) -> str:
               Latin letter or a digit
             - for "ft", "ft." and "feat" without a dot: the word before it is
               not at, from, of, near, the, a or little
-            - for "ft" and "ft.": no number comes before it
+            - for "ft" and "ft.": the next word is no fort, or what comes
+              before the word is neither a comma nor one of an, around, for,
+              in, into, on, outside, to or via
+            - for "ft" after a number: never, it is a length
+            - for "ft." after a number: the number has one digit or is a year,
+              a word comes before the number, that word is not a, an, at, ft,
+              from, little, near, of or the, and no word of a length comes
+              next
        4. remove parenthetical and bracketed suffixes
        5. drop the combining marks of Latin, Greek, Cyrillic, Arabic and
           Hebrew; keep the marks that follow a letter of any other script
@@ -2033,7 +2019,10 @@ def normalise_title(s: str) -> str:
     """Full `normalize` pipeline. Empty input → empty output."""
 
 def normalise_edition(s: str) -> str:
-    """Same as normalise_title. Used for `edition`, `source_format`."""
+    """No case, marks, spaces or punctuation; the text in brackets, a dot
+       between two digits and a "+" after a digit stay.
+       "Director's Cut" → 'directorscut'. Used for `edition`, `source_format`,
+       by the hashes and by the comparisons."""
 
 def normalise_format(s: str) -> str:
     """Lowercase, ASCII-stripped, whitespace-collapsed, no punctuation.
@@ -2098,7 +2087,7 @@ def work_hash(w: Work) -> str:
         media_type.value                   # raises if GENERIC, NOT_MEDIA, CONTROL
         content_form.value                 # always set; defaults to PRIMARY
         year_or_empty(year)
-        country_slot(w)                    # the one non-empty country, normalised
+        normalise_country(country)         # "" when the Work has no country
         normalise_language(language)
         round_runtime(runtime, media_type) # per RUNTIME_HASH_QUANTUM_S; "" if QUANTUM_SKIP
         season_or_empty(season)
@@ -2107,9 +2096,18 @@ def work_hash(w: Work) -> str:
         variant_kind.value or ""
         normalise_edition(edition)
         normalise_edition(source_format)
+        normalise_title(artist)            # MUSIC only, and only when there is one
+
+    The hash is a fingerprint of what a record says. It is not an ID: it
+    changes when the record learns a field. Do not use it as a stored key.
+
+    The artist is the one that `signals_from` gives: the names of the director,
+    performer, author, host or creator credits (by `relation_role`), the first of these roles that
+    the Work has, or else `extra["signals_meta"]["artist"]`. The order of the
+    names has no effect. Two songs with one title by two artists differ.
 
     Excluded:
-        content_genres, programme_format, picture_format, credits, aka,
+        content_genres, programme_format, picture_format, other credits, aka,
         localized_titles, original_languages, episode_orderings, tracklist,
         relations, external_ids, extra, release_status.
 
@@ -2117,24 +2115,23 @@ def work_hash(w: Work) -> str:
     - a known language code (two or three letters) or English name is the
       ISO 639-1 code; another value is taken in lower case;
     - a known alpha-2 or alpha-3 code or English name of a current country,
-      or an everyday spelling of it in `COUNTRY_KEYS` ("UK", "Holland",
-      "St. Lucia") is the alpha-2 code; another value, such as "USSR" or
-      "England", is taken in upper case.
+      an everyday spelling of it in `COUNTRY_KEYS` ("UK", "Holland",
+      "St. Lucia"), or one of a closed list of own names ("Deutschland",
+      "España", "日本") is the alpha-2 code; another value, such as "USSR", is
+      taken in upper case. `Work` and `Signals` keep "England" as `GB`, so
+      only a release `region` "England" is taken in upper case.
 
     Notes:
     - `content_form` is included by A8: a trailer and the primary work share
       (title, year, media_type) and would otherwise collide.
-    - `country_slot(w)` reads whichever of production_country /
-      publication_country / broadcaster_country is non-empty (at most one,
-      enforced by the Work validator). Returns `""` when all three are empty
-      (international co-productions, SOUND_EFFECT, PROCEDURAL_AMBIENT, PLAYLIST).
+    - `country_slot(w)` is `w.country`.
     - `series_title` is included because two shows can share season+episode+title
       (S01E01 'Pilot' is a common collision).
 
     Stability: input list and `normalise_title()` behaviour are frozen for
     a major version line. `NORMALISE_TITLE_VERSION` (exported from
     `mediavocab.text.normalize`) pins the normalisation pipeline, and its
-    value is 2. Any semantic change to `normalise_title()` increments this
+    value is 3. Any semantic change to `normalise_title()` increments this
     constant and constitutes a breaking change requiring a major version bump.
     The function keeps its name across major versions, and
     `NORMALISE_TITLE_VERSION` gives the version of its output."""
@@ -2172,7 +2169,7 @@ def release_hash(r: Release) -> str:
     change its identity. `packaging` is excluded because deluxe / reissue / box-set
     labels are description-layer (A6).
 
-    Stability: input list is frozen for the v1.x line."""
+    Stability: input list is frozen for a major version line."""
 ```
 
 ### 6.5 `compare` and `score`
@@ -2190,7 +2187,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     Compared (only when both sides have a value):
         title, year, runtime (by medium),
         media_type, language, season, episode, series_title,
-        production_country, publication_country, broadcaster_country,
+        country,
         variant_kind, edition, source_format, content_form.
 
     Out of scope:
@@ -2217,7 +2214,7 @@ def score(query: Work, candidate: Work) -> float:
     - MediaType mismatch halves the score.
     - ContentForm mismatch halves the score (a trailer is not the film).
     - For episodic media: series_title mismatch halves; season/episode halves again.
-    - Country slot mismatch halves (when both sides have the same slot non-empty).
+    - country mismatch halves (when both sides specify it).
     - language mismatch halves (when both sides specify it).
 
     Bonuses (additive, capped at 1.0):
@@ -2238,7 +2235,8 @@ disagrees.
 | `runtime`, no medium on either side | they differ by 5 seconds at most |
 | `runtime`, series or playlist | always |
 | `runtime`, all other media | they differ by the quantum of §6.2 at most |
-| `edition`, `source_format` | they are equal when case is ignored |
+| `edition`, `source_format` | they are equal when case, accents, spaces and punctuation are ignored; a dot between two digits and a "+" after a digit count |
+| `fanedit_subtype` | they are equal when case is ignored |
 
 A sequel number is a number at the end of a title, in Arabic (1 to 999) or
 Roman (up to XXXIX, or C) form. Titles that are equal apart from one number at
@@ -2318,16 +2316,18 @@ DEFAULT_STRATEGY = MergeStrategy()
 
 
 def merge(*works: Work, strategy: MergeStrategy | None = None,
-          strict: bool = False) -> Work:
+          strict: bool = True) -> Work:
     """Combine partial records. Contract:
 
     1. Each input is compared with the result so far, by `compare()`, and two
-       countries in two slots are a conflict too. A value that only one side
-       has is no conflict. Two main titles that differ are no conflict when
-       nothing else differs, they carry no other live or remix mark, and one is
-       a known title of the other record; the title that loses goes into `aka`.
-       On a conflict, `strict=True` raises
-       `IdentityConflict(field, values, fields)`. The default keeps the first
+       artists (§6.3) of a piece of music that share no name and no external ID
+       are a conflict too. They share an external ID when both hold a filled
+       ID of one kind and no such ID differs. A value that only one side has is
+       no conflict. Two main titles that differ are no conflict when nothing
+       else differs, they carry no other live or remix mark, and one is a known
+       title of the other record; the title that loses goes into `aka`.
+       On a conflict, the default raises
+       `IdentityConflict(field, values, fields)`. `strict=False` keeps the first
        value and logs one warning for each different conflict.
 
     2. `title` and `edition` use the tie-breaker of the strategy. Without a
@@ -2364,7 +2364,7 @@ def merge(*works: Work, strategy: MergeStrategy | None = None,
 
 
 def merge_releases(*releases: Release, strategy: MergeStrategy = DEFAULT_STRATEGY,
-                   strict: bool = False) -> Release:
+                   strict: bool = True) -> Release:
     """The same contract for Release; the `work` of the first release stays.
     Identity is the work, and region,
     container, codec, bitrate, platform, resolution and audio_language, each
@@ -2446,7 +2446,7 @@ ALEXA_DEVICE_ID            = "alexa_device_id"
 
 Provider-namespaced keys (`bandcamp_album_id`) follow the
 `<provider>_<entity>_id` pattern. Well-known key spellings are frozen for
-the v1.x line: renames are a breaking change.
+a major version line: renames are a breaking change.
 
 Per A7, when a fact has a typed field (e.g. `Release.bitrate`), it lives
 there and not in `external_ids`. The dict is for *third-party identifiers*,
@@ -2526,8 +2526,8 @@ field is always `release.license = "<spdx>"`.
 - **`taxonomy/`**: stable from v1.0. Enum values are never removed. New
   values may be added in minor versions. Renaming a value is a breaking
   change.
-- **`models/`**: stable from v1.0. Fields are never removed. Optional
-  fields may be added in minor versions. Changing a field type is a
+- **`models/`**: stable from v1.0. Fields are removed only in a major
+  version. Optional fields may be added in minor versions. Changing a field type is a
   breaking change.
 - **`text/`**: function signatures are stable from v1.0. Tolerance
   defaults may be tuned in minor versions with changelog notes.
@@ -2548,9 +2548,8 @@ its fields fall into these two classes:
 **Immutable**: changing these produces a *different* Work:
 
 - `media_type`, `content_form`, `year`, `runtime` (except for PLAYLIST),
-  `production_country`, `publication_country`, `broadcaster_country`,
-  `language`, `season`, `episode`, `series_title`, `variant_kind`,
-  `edition`, `source_format`.
+  `country`, `language`, `season`, `episode`, `series_title`, `variant_kind`,
+  `edition`, `source_format`, and for `MUSIC` the artist (§6.3).
 
 (These are the inputs to `work_hash`. §6.3.)
 
@@ -2559,7 +2558,8 @@ supplying additional values is *enrichment*, not conflict:
 
 - `content_genres`, `programme_format`, `aka`, `localized_titles`,
   `credits`, `tracklist`, `relations`, `original_languages`,
-  `episode_orderings`, `external_ids`, `extra`, `release_status`.
+  `episode_orderings`, `external_ids`, `extra`, `release_status`. For
+  `MUSIC`, the credits that name the artist are identity (§6.3).
 
 **`tracklist` on a `PLAYLIST` Work** is mutable even though *what tracks
 are in the playlist* is the playlist's reason to exist. A reordered or
@@ -2590,19 +2590,20 @@ provider-specific values that have not yet earned a typed field.
    admits any JSON-serialisable value (int, bool, list, nested dict) so
    ingestion need not pay a stringify/parse tax on data it has not yet
    promoted. The tolerance is bounded by rule 5: mediavocab never *reads*
-   `extra`, so a non-string value can never change mediavocab behaviour:
-   it is inert until a consumer or a future typed field gives it meaning.
+   `extra`, but for `signals_meta.artist` (§6.3), so any other value is inert
+   until a consumer or a future typed field gives it meaning.
 2. **Promotion is the goal.** A key that appears across two or more
    providers, or that downstream consumers branch on, is a candidate for
    promotion to a typed field on the next minor release.
 3. **Identity-irrelevant.** No `extra` key participates in `work_hash` or
-   `release_hash`.
+   `release_hash`, but for `signals_meta.artist` (§6.3).
 4. **Provider-namespaced when ambiguous.** Two providers writing the same
    key (`url`, `image`, `source`) collide silently. Prefix with the
    provider when the key is not universally well-defined.
 5. **No mediavocab-internal use.** mediavocab never *reads* `extra`
-   values. Anything mediavocab ships normative behaviour around is a
-   typed field.
+   values, but for `signals_meta.artist` (§6.3). Anything else that
+   mediavocab ships normative behaviour around is a typed field.
+   `ExternalIds.extra` holds ID keys, which `ExternalIds` reads.
 
 ---
 

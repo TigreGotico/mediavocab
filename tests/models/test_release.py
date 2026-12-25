@@ -22,7 +22,7 @@ def test_packaging_independent_of_work(blade_runner):
 
 def test_radio_release_continuous():
     station = Work(title="BBC Radio 4", media_type=MediaType.RADIO,
-                   broadcaster_country="GB")
+                   country="GB")
     r = Release(work=station, uri="https://example/stream",
                 stream_mode=StreamMode.CONTINUOUS)
     assert r.stream_mode == StreamMode.CONTINUOUS

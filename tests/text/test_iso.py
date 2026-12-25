@@ -4,6 +4,7 @@ import unicodedata
 
 import pytest
 
+from mediavocab import MediaType, Signals, Work
 from mediavocab.text.iso import (
     validate_language, validate_country,
     normalize_language, normalize_country,
@@ -129,7 +130,7 @@ def test_the_tables_that_feed_the_hashes_are_frozen():
     assert digest(d.LANGUAGES_639_1, d.LANG_3_TO_1, d.LANGUAGE_NAME_TO_CODE) == (
         "31bbf0ed64af0f7bf45e40459f82790ba6d285138ab6ab6534b3f28ce8b6d9e4")
     assert digest(d.COUNTRIES_3166_1, d.COUNTRY_KEYS) == (
-        "53ff9d6d87c0fb2b8ee0b2fe1b9b5ac7e44964a327b6ba99599da7ae96bf7f38")
+        "60e29b28c125bcbb2349a835600951e6639f73a9c2e390df0bb851ce02d6c108")
 
 
 @pytest.mark.parametrize("name, code", [
@@ -164,3 +165,29 @@ def _or_none(lookup, value):
         return lookup(value)
     except ValueError:
         return None
+
+
+@pytest.mark.parametrize("name, code", [
+    ("UAE", "AE"), ("Vatican", "VA"), ("Deutschland", "DE"), ("España", "ES"), ("Brasil", "BR"),
+    ("Italia", "IT"), ("Österreich", "AT"), ("Schweiz", "CH"), ("Suisse", "CH"), ("Svizzera", "CH"),
+    ("Nederland", "NL"), ("België", "BE"), ("Belgique", "BE"), ("Polska", "PL"), ("Sverige", "SE"),
+    ("Norge", "NO"), ("Danmark", "DK"), ("Suomi", "FI"), ("Česko", "CZ"), ("Magyarország", "HU"),
+    ("România", "RO"), ("Ελλάδα", "GR"), ("Россия", "RU"), ("Україна", "UA"), ("日本", "JP"),
+    ("中国", "CN"), ("한국", "KR"),
+])
+def test_the_own_name_of_a_country_is_its_code(name, code):
+    assert Signals(country=name).country == code
+    assert Work(title="x", media_type=MediaType.MOVIE, country=unicodedata.normalize("NFD", name)).country == code
+
+
+# The alpha-3 codes of ISO 3166-3 (iso-codes 4.20.1), without ATF, which is a
+# current code too, and GDR, the sports code of East Germany.
+FORMER_ALPHA_3 = [
+    "AFI", "ANT", "ATB", "ATN", "BUR", "BYS", "CSK", "CTE", "DDR", "DHY", "FXX", "GEL", "HVO", "JTN", "MID",
+    "NHB", "NTZ", "PCI", "PCZ", "PUS", "RHO", "SCG", "SKM", "SUN", "TMP", "VDR", "WAK", "YMD", "YUG", "ZAR",
+]
+
+
+@pytest.mark.parametrize("name", [*FORMER_ALPHA_3, "GDR"])
+def test_the_code_of_a_former_state_stays_as_written(name):
+    assert Signals(country=name).country == name

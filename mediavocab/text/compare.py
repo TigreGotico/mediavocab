@@ -24,7 +24,7 @@ from mediavocab.models.entity import Credit, EntityRef
 from mediavocab.models.work import Work, Release, _window_fault
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
-    ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
+    ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S,
     TITLE_MIN, YEAR_WINDOW, any_title_agrees, best_ratio, compared_titles, disagree, other_version, says_a_title, shared_medium, two_numbers,
 )
 from mediavocab.text.normalize import (
@@ -63,7 +63,7 @@ class MergeStrategy(BaseModel):
         - "newest"  — first non-empty (no provenance timestamps in the bag yet)
     """
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="forbid")
 
     provider_priority: List[str] = Field(default_factory=list)
     title_strategy: str = "longest"
@@ -78,12 +78,10 @@ _EPISODIC_MEDIA = frozenset({
     MediaType.AUDIO_DRAMA, MediaType.TV,
 })
 
-_COUNTRY_SLOTS = ("production_country", "publication_country", "broadcaster_country")
-
 # (Work field, entry of identity.FIELDS), in the order of the reported conflicts.
 _COMPARED = (
     ("title", "title"), ("year", "year"), ("media_type", "media_type"), ("runtime", "runtime"),
-    *((slot, "country") for slot in _COUNTRY_SLOTS),
+    ("country", "country"),
     ("language", "language"), ("season", "season"), ("episode", "episode"),
     ("series_title", "series_title"), ("variant_kind", "variant_kind"), ("edition", "edition"),
     ("source_format", "source_format"), ("content_form", "content_form"),
@@ -94,7 +92,7 @@ IDENTITY_FIELDS: frozenset = frozenset(field for field, _ in _COMPARED)
 
 
 def country_slot(w: Work) -> str:
-    """Return the one non-empty country slot, or `""` (§6.3)."""
+    """The country of ``w``, or `""` (§6.3)."""
     return w.country
 
 
@@ -104,7 +102,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
 
     Compared (only when both sides have a value):
         title, year, runtime (by medium), media_type, language,
-        season, episode, series_title, country (one of the three slots),
+        season, episode, series_title, country,
         variant_kind, edition, source_format, content_form.
 
     Description / routing fields (aka, localized_titles, content_genres,
@@ -121,8 +119,6 @@ def compare(a: Work, b: Work) -> List[Conflict]:
         if ours is None or theirs is None or ours == theirs:
             continue
         medium = (shared_medium(a.media_type, b.media_type),) if rule in ("title", "year", "runtime") else ()
-        if rule == "country" and any(c.field in _COUNTRY_SLOTS for c in conflicts):
-            continue
         if (disagree(rule, *(titles if field == "title" else (ours, theirs)), *medium)
                 or field == "title" and other_version(a, b, medium[0])):
             conflicts.append(Conflict(field=field, ours=ours, theirs=theirs))
@@ -205,11 +201,7 @@ def _factors(query: Work, candidate: Work) -> tuple:
     year = _factor("year", query.year, candidate.year, shared_medium(query.media_type, candidate.media_type))
     media_type = _factor("media_type", query.media_type, candidate.media_type)
     content_form = _factor("content_form", query.content_form, candidate.content_form)
-    country = 1.0
-    for slot in _COUNTRY_SLOTS:
-        ours, theirs = getattr(query, slot), getattr(candidate, slot)
-        if ours and theirs:  # a Work fills one slot, so one pass at most gets here
-            country = _factor("country", ours, theirs)
+    country = _factor("country", query.country, candidate.country) if query.country and candidate.country else 1.0
     language = _factor("language", query.language, candidate.language)
     series = 1.0
     if query.media_type in _EPISODIC_MEDIA or candidate.media_type in _EPISODIC_MEDIA:
@@ -278,11 +270,15 @@ def _report(conflicts: List[Conflict], strict: bool, a: Work, b: Work) -> None:
 
 
 def _work_conflicts(a: Work, b: Work) -> List[Conflict]:
-    """``compare()``, and two countries that stand in different slots."""
+    """``compare()``, and two artists of a piece of music that share no name
+    and no person."""
     conflicts = compare(a, b)
-    if (disagree("country", a.country, b.country)
-            and not any(c.field in _COUNTRY_SLOTS for c in conflicts)):
-        conflicts.append(Conflict(field="country", ours=a.country, theirs=b.country))
+    if a.media_type is b.media_type is MediaType.MUSIC:
+        ours, theirs = a._artist_names(), b._artist_names()
+        if (ours and theirs and all(disagree("artist", x, y) for x in ours for y in theirs)
+                and not any(_same_person(x.entity, y.entity)
+                            for x in a._artist_credits() for y in b._artist_credits())):
+            conflicts.append(Conflict(field="artist", ours=" & ".join(ours), theirs=" & ".join(theirs)))
     return conflicts
 
 
@@ -301,6 +297,13 @@ def _release_conflicts(a: Release, b: Release) -> List[Conflict]:
         if ours and theirs and _release_key(f, ours) != _release_key(f, theirs):
             conflicts.append(Conflict(field=f, ours=ours, theirs=theirs))
     return conflicts
+
+
+def _put(record: BaseModel, name: str, value) -> None:
+    """Assign without ``validate_assignment``: each value comes from a validated
+    record, and ``merge`` itself keeps the rules that span fields."""
+    record.__dict__[name] = value
+    record.model_fields_set.add(name)
 
 
 def _join_windows(release: Release, windows: list) -> None:
@@ -332,7 +335,7 @@ def _join_windows(release: Release, windows: list) -> None:
         orders = [fit[:3] for fit in fits]
         added.append(window)
     if added:
-        release.availability_windows = [*old, *added]
+        _put(release, "availability_windows", [*old, *added])
 
 
 def _extend(record: BaseModel, field: str, added: list, order=None) -> None:
@@ -343,7 +346,7 @@ def _extend(record: BaseModel, field: str, added: list, order=None) -> None:
     joined = [*old, *added]
     if order and old:
         joined.sort(key=order)
-    setattr(record, field, joined)
+    _put(record, field, joined)
 
 
 def _join(record: BaseModel, field: str, items: list, key=lambda item: item, order=None) -> None:
@@ -358,10 +361,16 @@ def _words_of(text: str) -> str:
 
 def _same_person(a: EntityRef, b: EntityRef) -> bool:
     """External IDs of one kind decide; without them, the name does."""
-    shared = a.external_ids.keys() & b.external_ids.keys()
+    theirs = b.external_ids
+    shared = [k for k, v in a.external_ids.items() if v.strip() and theirs.get(k, "").strip()]
     if shared:
         return all(a.external_ids[k] == b.external_ids[k] for k in shared)
     return _words_of(a.name) == _words_of(b.name)
+
+
+def _join_ids(ours: Dict[str, str], theirs: Dict[str, str]) -> Dict[str, str]:
+    """``ours`` wins, but an empty ID never wins over a filled one."""
+    return {**theirs, **ours, **{k: v for k, v in theirs.items() if not ours.get(k, "").strip()}}
 
 
 def _same_role(a: Credit, b: Credit) -> bool:
@@ -380,12 +389,12 @@ def _join_credits(work: Work, credits: List[Credit]) -> None:
             added.append(credit)
             continue
         entity = old[at].entity
-        ids = {**credit.entity.external_ids, **entity.external_ids}
+        ids = _join_ids(entity.external_ids, credit.entity.external_ids)
         if ids != entity.external_ids:
             old[at] = old[at].model_copy(update={"entity": entity.model_copy(update={"external_ids": ids})})
             learned = True
     if added or learned:
-        work.credits = old + added
+        _put(work, "credits", old + added)
 
 
 def _slot_key(appearance) -> tuple:
@@ -403,11 +412,11 @@ def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> No
         theirs.setdefault(_slot_key(a), []).append(a.work)
     for slot in slots.keys() & theirs.keys():
         for ours, others in ((slots[slot], theirs[slot]), (theirs[slot], slots[slot])):
-            if not all(any(not compare(w, o) for o in others) for w in ours):
+            if not all(any(not _work_conflicts(w, o) for o in others) for w in ours):
                 _log_conflict(titles, field, f"differs at disc {slot[0]}, position {slot[1]}")
                 return
     _extend(record, field, [a for a in tracks if _slot_key(a) not in slots
-                            and all(compare(a.work, b.work) for b in old)], _slot_key)
+                            and all(_work_conflicts(a.work, b.work) for b in old)], _slot_key)
 
 
 def _join_relations(record: BaseModel, relations: list, conflicts) -> None:
@@ -418,15 +427,15 @@ def _join_relations(record: BaseModel, relations: list, conflicts) -> None:
 
 
 def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
-          strict: bool = False) -> Work:
+          strict: bool = True) -> Work:
     """Combine partial records (spec: §6.6, A7).
 
     Holds identity constant and unions description fields as enrichment (A7);
     disagreeing identity is a *different record*, never a merge.
 
     Each record is compared with the result so far, by `compare()`. A value
-    that only one side has is no conflict. On a conflict, `strict=True` raises
-    `IdentityConflict`. The default keeps the first value and logs a warning.
+    that only one side has is no conflict. A conflict raises
+    `IdentityConflict`; `strict=False` keeps the first value and logs a warning.
 
     Scalar fields use the `strategy` tie-breakers, else the first value wins.
     None and "" are no value; 0 and False are values. A `release_status` that a
@@ -463,40 +472,39 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
         for name in type(w).model_fields:
             if name in LIST_FIELDS:
                 continue
-            # A Work holds one country slot; a filled one closes the others.
-            if name in _COUNTRY_SLOTS and base.country:
-                continue
             cur = getattr(base, name)
             new = getattr(w, name)
             # Strategy-driven tie-breaker for two specific free-text fields.
             if name == "title":
                 order = "first" if conflicts and not named else strategy.title_strategy
-                setattr(base, name, _pick_title(cur, new, order))
+                _put(base, name, _pick_title(cur, new, order))
                 continue
             if name == "edition":
                 order = "first" if conflicts and not named else strategy.edition_strategy
-                setattr(base, name, _pick_title(cur, new, order))
+                _put(base, name, _pick_title(cur, new, order))
                 continue
             if name in _DEFAULTED:
                 if name not in w.model_fields_set:
                     continue
                 if name not in base.model_fields_set:
-                    setattr(base, name, new)
+                    _put(base, name, new)
                     continue
             # release_status collapse — highest-confidence rank wins (§6.6 rule 5).
             if name == "release_status":
                 if _RELEASE_STATUS_RANK.get(new, 0) > _RELEASE_STATUS_RANK.get(cur, 0):
-                    setattr(base, name, new)
+                    _put(base, name, new)
                 continue
             # Only None and "" count as "no opinion". 0 / 0.0 / False are real
             # values (e.g. season=0 for specials, episode=0 for pilots,
             # color=False on monochrome film).
             if cur in (None, "") and new not in (None, ""):
-                setattr(base, name, new)
+                _put(base, name, new)
+            elif name == "external_ids":
+                _put(base, name, _join_ids(cur, new))
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)  # current wins on key conflict
-                setattr(base, name, merged)
+                _put(base, name, merged)
 
         if conflicts:
             continue  # two works: the lists of the second are not of the first
@@ -510,13 +518,13 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
               lambda lt: (lt.language, normalize(lt.title)))
         _join_credits(base, w.credits)
         _join_tracks(base, "tracklist", w.tracklist, _titles(base, w))
-        _join_relations(base, w.relations, compare)
+        _join_relations(base, w.relations, _work_conflicts)
 
     return base
 
 
 def merge_all(works: List[Work], strategy: Optional[MergeStrategy] = None,
-              strict: bool = False) -> Work:
+              strict: bool = True) -> Work:
     """Reduce an iterable of Works into one via `merge()`.
 
     Convenience wrapper for ``functools.reduce(merge, works)`` with a
@@ -533,15 +541,14 @@ def merge_all(works: List[Work], strategy: Optional[MergeStrategy] = None,
 
 def merge_releases(*releases: Release,
                    strategy: MergeStrategy = DEFAULT_STRATEGY,
-                   strict: bool = False) -> Release:
+                   strict: bool = True) -> Release:
     """Combine partial Release records (spec: §6.6, A7). Same contract as
     `merge` scoped to Release identity.
 
     Identity is the work, as `compare()` reads it, and region, container,
     codec, bitrate, platform, resolution and audio_language, as `release_hash`
-    reads them. A value that only one side has is no conflict. On a conflict,
-    `strict=True` raises `IdentityConflict`. The default keeps the first value
-    and logs a warning.
+    reads them. A value that only one side has is no conflict. A conflict raises
+    `IdentityConflict`; `strict=False` keeps the first value and logs a warning.
 
     The ``work`` of the first record stays; it is not merged. Lists are joined
     only when the two records have no conflict.
@@ -577,20 +584,22 @@ def merge_releases(*releases: Release,
                 if name not in r.model_fields_set:
                     continue
                 if name not in base.model_fields_set:
-                    setattr(base, name, new)
+                    _put(base, name, new)
                     continue
             if name == "release_status":
                 if _RELEASE_STATUS_RANK[new] > _RELEASE_STATUS_RANK[cur]:
-                    setattr(base, name, new)
+                    _put(base, name, new)
                 continue
             if name == "region_locked" and new is False and base.regions_available:
                 continue  # §5.5: an unlocked release lists no regions
             if cur in (None, "") and new not in (None, ""):
-                setattr(base, name, new)
+                _put(base, name, new)
+            elif name == "external_ids":
+                _put(base, name, _join_ids(cur, new))
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)
-                setattr(base, name, merged)
+                _put(base, name, merged)
 
         if conflicts:
             continue
@@ -615,7 +624,7 @@ _HASHED = (
 
 
 def _hash_keys(w: Work) -> List[str]:
-    return [
+    keys = [
         FIELDS["title"].key(w.title),
         FIELDS["media_type"].key(w.media_type),
         FIELDS["content_form"].key(w.content_form),
@@ -630,10 +639,19 @@ def _hash_keys(w: Work) -> List[str]:
         FIELDS["edition"].key(w.edition),
         FIELDS["source_format"].key(w.source_format),
     ]
+    if w.media_type is MediaType.MUSIC:
+        names, key = w._artist_names(), FIELDS["artist"].key
+        # Sorted, so that the order of the credits has no effect.
+        artists = (key(names[0]) if len(names) == 1
+                   else " & ".join(sorted({key(name) for name in names} - {""})))
+        if artists:
+            keys.append(artists)
+    return keys
 
 
 def work_hash(w: Work) -> str:
     """Stable SHA-256 over identity fields. 64 hex chars (spec: §6.3, A6).
+    A fingerprint of what the record says, not an ID: it changes with the record.
 
     Digests exactly the §1.5 identity fields; routing and description fields are
     excluded by A6. ``content_form`` is included by A8b (a trailer would

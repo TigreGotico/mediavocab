@@ -9,7 +9,7 @@ class Conflict(BaseModel):
     Absence of a value on either side is NOT a conflict — it is unknown (A2).
     """
 
-    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
     field: str
     ours: Any = None

@@ -28,8 +28,8 @@ comparison needs identical comparable structure. The duplication is
 the reason the comparator can be written once. The orthogonality
 axiom (A6) keeps ``Signals``-only fields off ``Work``:
 ``include_variants``, ``fanedit_subtype``, ``playback_type``,
-``content_form``, ``picture_format``, ``programme_format`` and
-``accessibility`` are all routing hints, not identity claims.
+``picture_format``, ``programme_format`` and ``accessibility`` are all
+routing hints, not identity claims.
 
 Comparison rules (encoded in :func:`compare_signals`):
 
@@ -43,18 +43,19 @@ Comparison rules (encoded in :func:`compare_signals`):
 from __future__ import annotations
 
 import hashlib
+import logging
 from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from mediavocab.models.work import Work
 from mediavocab.taxonomy import (
-    RelationRole,
     MediaType, VariantKind, ContentForm, PictureFormat,
     ProgrammeFormat, AccessibilityKind, PIPELINE_SENTINELS,
 )
 from mediavocab.taxonomy.modality import PlaybackType
+from mediavocab.text.iso import country_or_empty
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
     FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, any_title_agrees, best_title_score,
     compared_titles, disagree,
@@ -90,8 +91,7 @@ class SignalsRole(str, Enum):
     RESULT = "result"
 
 
-_ARTIST_ROLES = (RelationRole.DIRECTOR, RelationRole.PERFORMER, RelationRole.AUTHOR,
-                 RelationRole.HOST, RelationRole.CREATOR)
+_LOG = logging.getLogger(__name__)
 
 
 class Signals(BaseModel):
@@ -100,8 +100,8 @@ class Signals(BaseModel):
 
     Field overlap with Work is deliberate (one comparator); A6 keeps
     Signals-only routing hints (``include_variants``, ``playback_type``,
-    ``content_form``, ``picture_format``, ``programme_format``,
-    ``accessibility``, ``fanedit_subtype``) off Work — they are routing claims,
+    ``picture_format``, ``programme_format``, ``accessibility``,
+    ``fanedit_subtype``) off Work — they are routing claims,
     not identity, so they never enter ``signal_hash`` or ``compare_signals``.
 
     Sub-classifications of ``VariantKind`` that the foundation
@@ -109,7 +109,7 @@ class Signals(BaseModel):
     live in ``edition`` / ``fanedit_subtype`` as free strings.
     """
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
     title: Optional[str] = None
     # Other titles of the same work. A title agrees when a main title agrees with
@@ -136,14 +136,28 @@ class Signals(BaseModel):
     # (e.g. "fanfix", "fanmix", "fanedit_short").
     fanedit_subtype: Optional[str] = None
 
+    @field_validator("runtime")
+    @classmethod
+    def _clean_runtime(cls, v):
+        # A source can give a negative one: it must not stop a stored file from loading.
+        if v is not None and v < 0:
+            _LOG.warning("%r is not a runtime: left empty", v)
+            return None
+        return v
+
+    @field_validator("country")
+    @classmethod
+    def _clean_country(cls, v):
+        return (country_or_empty(v) or None) if v else v
+
     # --- Routing hints: never conflict-eligible, never persisted ---
 
     # Resolver hint — should the cross-source resolver fan out to
     # variant-aware providers? Defaults to False.
     include_variants: bool = False
 
-    # ContentForm hint (§3.3) — primary vs trailer / supplement / reaction.
-    # Routing field; the consolidator filters providers when set.
+    # ContentForm (§3.3): primary, trailer, supplement, reaction. Identity: an
+    # unset one is the primary work.
     content_form: Optional[ContentForm] = None
 
     # Routing-axis hint, orthogonal to ``medium``. The resolver gate
@@ -268,6 +282,10 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
             if isinstance(a, Enum):
                 a, b = a.value, b.value
             conflicts.append(SignalConflict(signal=field, ours=a, theirs=b))
+    # An unset form is the work itself, as in signal_hash: a trailer is not the film.
+    a, b = ours.content_form or ContentForm.PRIMARY, theirs.content_form or ContentForm.PRIMARY
+    if a is not b:
+        conflicts.append(SignalConflict(signal="content_form", ours=a.value, theirs=b.value))
     return conflicts
 
 
@@ -307,21 +325,10 @@ def signals_from(work: Work) -> Signals:
     """The signals of a stored ``Work``, for ``compare_signals``, ``match_keys``
     and ``signal_hash``. ``artist`` is the first of the director, performer,
     author, host and creator credits that the Work has."""
-    artist = None
-    for role in _ARTIST_ROLES:
-        names = [c.entity.name for c in work.credits if c.relation_role is role]
-        if names:
-            artist = " & ".join(names)
-            break
-    # What Work.from_signals stored, for a Work with no such credit.
-    meta = work.extra.get("signals_meta")
-    stored = meta.get("artist") if isinstance(meta, dict) else None
-    if not artist and isinstance(stored, str):
-        artist = stored
     return Signals(
         title=work.title,
         aka=list(dict.fromkeys(t for t in work._known_titles()[1:] if t != work.title)),
-        artist=artist,
+        artist=" & ".join(work._artist_names()) or None,
         year=work.year,
         runtime=work.runtime,
         country=work.country or None,

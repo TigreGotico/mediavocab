@@ -1,3 +1,8 @@
+import pytest
+from pydantic import ValidationError
+
+from mediavocab import Credit, Entity, ExternalIds, Release
+from mediavocab.models.work import LocalizedTitle
 from mediavocab import MediaType, ReleaseStatus, Work
 
 
@@ -11,10 +16,18 @@ def test_defaults():
     assert w.external_ids == {}
 
 
-def test_extra_ignored():
-    w = Work.model_validate({"title": "x", "media_type": "movie", "bogus_field": 123})
-    assert w.title == "x"
-    assert not hasattr(w, "bogus_field")
+@pytest.mark.parametrize("model, data", [
+    (Work, {"title": "x", "media_type": "movie"}),
+    (Release, {"work": {"title": "x", "media_type": "movie"}}),
+    (Entity, {"name": "x", "kind": "person"}),
+    (Credit, {"entity": {"name": "x", "kind": "person"}}),
+    (LocalizedTitle, {"title": "x", "language": "en"}),
+    (ExternalIds, {}),
+])
+def test_an_unknown_field_raises(model, data):
+    model.model_validate(data)
+    with pytest.raises(ValidationError, match="bogus_field"):
+        model.model_validate({**data, "bogus_field": 123})
 
 
 def test_json_roundtrip(blade_runner):
@@ -37,19 +50,8 @@ def test_pipeline_sentinels_rejected():
             Work(title="x", media_type=sentinel)
 
 
-def test_country_slot_exclusivity():
-    import pytest
-    Work(title="x", media_type=MediaType.MOVIE, production_country="US")  # ok
-    Work(title="x", media_type=MediaType.MUSIC, publication_country="GB")  # ok
-    with pytest.raises(ValueError):
-        Work(
-            title="x", media_type=MediaType.MOVIE,
-            production_country="US", publication_country="GB",
-        )
-
-
 def test_country_slot_helper():
-    w = Work(title="x", media_type=MediaType.MUSIC, publication_country="GB")
+    w = Work(title="x", media_type=MediaType.MUSIC, country="GB")
     assert w.country == "GB"
     w = Work(title="x", media_type=MediaType.PLAYLIST)
     assert w.country == ""

@@ -16,7 +16,7 @@ from mediavocab.locale import voc_all
 from mediavocab.taxonomy import PIPELINE_SENTINELS, MediaType
 from mediavocab.text._iso_data import COUNTRY_KEYS
 from mediavocab.text.normalize import (
-    fuzzy_ratio, normalise_language, normalize, token_sort_ratio,
+    fuzzy_ratio, normalise_edition, normalise_language, normalize, token_sort_ratio,
 )
 
 TITLE_MIN = 0.92
@@ -49,8 +49,6 @@ RUNTIME_HASH_QUANTUM_S: Dict[MediaType, int] = {
     MediaType.PLAYLIST:              QUANTUM_SKIP,
 }
 
-# No comparison reads this one. It goes in the next major version.
-RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S
 # Without a medium on either side.
 SIGNAL_RUNTIME_TOLERANCE_S = 5.0
 
@@ -762,6 +760,10 @@ def _same_ignoring_case(a: str, b: str) -> bool:
     return a.lower() == b.lower()
 
 
+def _same_edition(a: str, b: str) -> bool:
+    return normalise_edition(a) == normalise_edition(b)
+
+
 class Rule(NamedTuple):
     key: Callable
     agree: Callable
@@ -782,8 +784,8 @@ FIELDS: Dict[str, Rule] = {
     "season":                Rule(_text, operator.eq),
     "episode":               Rule(_text, operator.eq),
     "series_title":          Rule(normalize, _same_title),
-    "edition":               Rule(normalize, _same_ignoring_case),
-    "source_format":         Rule(normalize, _same_ignoring_case),
+    "edition":               Rule(normalise_edition, _same_edition),
+    "source_format":         Rule(normalise_edition, _same_edition),
     "fanedit_subtype":       Rule(lambda v: (v or "").lower(), _same_ignoring_case),
 }
 

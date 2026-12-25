@@ -98,7 +98,7 @@ def _credit(name, role):
 
 def test_signals_from_a_stored_work():
     work = Work(title="Dune", media_type=MediaType.MOVIE, year=2021, runtime=9300.0,
-                production_country="US", language="en", aka=["Duna", "Dune"],
+                country="US", language="en", aka=["Duna", "Dune"],
                 localized_titles=[LocalizedTitle(language="de", title="Der Wüstenplanet")],
                 credits=[_credit("Timothée Chalamet", RelationRole.ACTOR),
                          _credit("Denis Villeneuve", RelationRole.DIRECTOR)])

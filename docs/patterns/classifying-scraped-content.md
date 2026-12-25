@@ -85,12 +85,11 @@ Or, if you have enough information, build a Work directly:
 ```python
 from mediavocab import Work
 
-work = Work.from_signals(query, production_country="US")
+work = Work.from_signals(query, country="US")
 ```
 
-`Work.from_signals()` maps Signals fields to Work fields and routes the
-`country` hint to the appropriate slot (production/publication/broadcaster)
-based on MediaType.
+`Work.from_signals()` maps Signals fields to Work fields. The `country` hint
+goes to `Work.country`.
 
 ## Classification heuristics without a resolver
 

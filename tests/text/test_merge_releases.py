@@ -11,7 +11,7 @@ from mediavocab.text import merge_releases
 
 def _movie():
     return Work(title="Blade Runner", media_type=MediaType.MOVIE,
-                year=1982, production_country="US")
+                year=1982, country="US")
 
 
 def test_merge_releases_zero_args_raises():

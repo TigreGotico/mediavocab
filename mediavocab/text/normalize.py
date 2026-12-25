@@ -21,7 +21,7 @@ from typing import List, Tuple
 #: Version pin for normalise_title() behaviour.
 #: Increment when the normalisation pipeline changes in a way that would
 #: alter existing work_hash values.
-NORMALISE_TITLE_VERSION: int = 2
+NORMALISE_TITLE_VERSION: int = 3
 
 _CREDIT_WORD_RE = re.compile(r"(?:feat\.?|ft\.?|featuring)\s+")
 _CREDIT_REST_RE = re.compile(r"[^\)\]]*[\)\]]?")
@@ -31,10 +31,23 @@ _CREDIT_REST_RE = re.compile(r"[^\)\]]*[\)\]]?")
 # Not \b: in decomposed text an accent would end "María" in the word "a".
 _NO_CREDIT_AFTER_RE = re.compile(
     r"(?<![\w\u0300-\u036f])(?:at|from|of|near|the|a|little)\Z")
+# "Ft." before one of these is Fort where a place can stand: at the start of a
+# title or after a comma, a preposition or an article.
+_BEFORE_A_PLACE = frozenset("an around for in into on outside to via".split())
+_FORTS = frozenset(
+    "benning bragg knox laramie lauderdale mchenry sumter ticonderoga worth".split())
+_NEXT_WORD_RE = re.compile(r"\s*([^\W\d_]*)")
+# After "<number> ft", these words make a length: "6 ft deep".
+_LENGTH_WORDS = frozenset(
+    "above apart away below deep down from high in into long man of off on over tall under up wide woman".split())
+# Before "<number> ft", these words make a length: "the 50 ft Woman".
+_NOT_A_TITLE_WORD = frozenset("a an at ft from little near of the".split())
 # A bracket that holds only these says nothing about which work it is.
 _QUALITY = (r"(?:2160p|1080[pi]|720p|576p|480p|4k|8k|uhd|fhd|hd|sd|hq|hdtv|"
             r"blu-?ray|bdrip|brrip|dvd(?:rip)?|web-?(?:dl|rip)|remastered|"
-            r"[xh]\.?26[45]|hevc)")
+            r"[xh]\.?26[45]|hevc|"
+            r"ps[1-5x]|psp|ps ?vita|xbox(?: ?360| one| series [xs])?|wii(?: ?u)?|s?nes|n64|gamecube|"
+            r"gb[ac]?|3?ds|nds|switch|pc|ms-?dos)")
 _QUALITY_TAG_RE = re.compile(
     rf"[\(\[\{{]\s*{_QUALITY}(?:[\s,_-]+{_QUALITY})*\s*[\)\]\}}]")
 _BRACKETED_RE = re.compile(r"[\(\[\{][^\)\]\}]*[\)\]\}]")
@@ -86,8 +99,23 @@ def _is_credit(text: str, word: re.Match) -> bool:
     if name in ("ft", "ft.", "feat") and _NO_CREDIT_AFTER_RE.search(
             text[max(0, last - 7):last + 1]):
         return False
-    # "12 ft" is a length.
-    return not (name.startswith("ft") and last >= 0 and text[last].isdigit())
+    if not name.startswith("ft"):
+        return True
+    next_word = _NEXT_WORD_RE.match(text, word.end())[1]
+    if next_word in _FORTS and (text[last] == "," or text[max(0, last - 20):last + 1].split()[-1] in _BEFORE_A_PLACE):
+        return False
+    if not text[last].isdigit():
+        return True
+    # After a number, "ft" is a length. "ft." is a credit after a number that
+    # ends a title, one digit or a year: "Levels 2 ft. X".
+    number = last
+    while number >= 0 and text[number].isdigit():
+        number -= 1
+    digits = text[number + 1:last + 1]
+    previous = text[max(0, number - 20):number].split()
+    return (name == "ft." and (len(digits) == 1 or len(digits) == 4 and digits[:2] in ("19", "20"))
+            and number >= 0 and text[number].isspace() and bool(previous) and previous[-1].rstrip(".").isalpha()
+            and previous[-1] not in _NOT_A_TITLE_WORD and next_word not in _LENGTH_WORDS)
 
 
 def _drop_credits(text: str) -> str:
@@ -235,11 +263,23 @@ def normalise_title(s: str) -> str:
     return normalize(s or "")
 
 
-def normalise_edition(s: str) -> str:
-    """Same as `normalise_title` — used for `edition`, `source_format`,
-    and any free-text identity tag where typos / spacing variants should
-    collide (§6.1)."""
-    return normalize(s or "")
+# The signs that are a part of a number: "v1.1" is not "v11", "HDR10+" not "HDR10".
+_NUMBER_SIGN_RE = re.compile(r"((?<=\d)\+|(?<=\d)\.(?=\d))")
+
+
+def normalise_edition(text: str) -> str:
+    """One form of an edition or a source format: no case, marks, spaces or
+    punctuation, so "Director's Cut" is "Directors Cut" and "Blu-ray" is
+    "BluRay". The text in brackets and the signs of a number stay."""
+    if not text:
+        return ""
+    s = text.lower() if text.isascii() else unicodedata.normalize("NFKD", text).lower()
+    if "." not in s and "+" not in s:
+        return _fold_marks_and_punctuation(s).replace(" ", "") or s.strip()
+    # split() puts the signs that it keeps at the odd places.
+    parts = _NUMBER_SIGN_RE.split(s)
+    return "".join(part if i % 2 else _fold_marks_and_punctuation(part).replace(" ", "")
+                   for i, part in enumerate(parts)) or s.strip()
 
 
 def normalise_format(s: str) -> str:

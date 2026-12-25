@@ -19,7 +19,7 @@ from mediavocab.models.work import AvailabilityWindow, WorkRelation, ReleaseRela
 from mediavocab.taxonomy import WorkRelationKind, ReleaseRelationKind
 from mediavocab.text import IDENTITY_FIELDS, NORMALISE_TITLE_VERSION
 from mediavocab.helpers import (
-    relations_of_kind, is_sequel_of, is_part_of_series, all_cuts,
+    relations_of_kind, is_sequel_of, is_part_of_series, derived_from,
     release_variants,
 )
 
@@ -211,13 +211,13 @@ def test_is_part_of_series():
     assert is_part_of_series(entry)
 
 
-def test_all_cuts_returns_derived_from():
+def test_derived_from_returns_derived_from():
     theatrical = _movie()
     directors = _movie("Blade Runner: Final Cut")
     directors = directors.model_copy(update={
         "relations": [WorkRelation(kind=WorkRelationKind.DERIVED_FROM, target=theatrical)]
     })
-    cuts = all_cuts(directors)
+    cuts = derived_from(directors)
     assert len(cuts) == 1
     assert cuts[0].kind == WorkRelationKind.DERIVED_FROM
 
@@ -278,7 +278,7 @@ def test_identity_fields_excludes_non_identity():
 
 def test_normalise_title_version_is_int():
     assert isinstance(NORMALISE_TITLE_VERSION, int)
-    assert NORMALISE_TITLE_VERSION == 2
+    assert NORMALISE_TITLE_VERSION == 3
 
 
 def test_token_sort_ratio_handles_article_reordering():
@@ -392,7 +392,7 @@ def test_work_from_signals():
 
 
 def test_normalise_title_golden_values():
-    """NORMALISE_TITLE_VERSION=2 golden values — changing any output is a breaking change."""
+    """NORMALISE_TITLE_VERSION=3 golden values — changing any output is a breaking change."""
     from mediavocab.text import normalise_title
     # ASCII + punctuation
     assert normalise_title("") == ""

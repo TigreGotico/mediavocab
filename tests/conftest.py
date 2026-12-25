@@ -22,7 +22,7 @@ def blade_runner() -> Work:
         media_type=MediaType.MOVIE,
         year=1982,
         runtime=117 * 60.0,
-        production_country="US",
+        country="US",
         language="en",
     )
 

@@ -7,9 +7,11 @@ verify: python -c 't=open("docs/models.md", encoding="utf-8").read().split("\n-"
 see: text-utilities.md
 -->
 
-All models are pydantic v2 with `ConfigDict(extra="ignore",
-populate_by_name=True)`. Unknown input fields are dropped silently:
-flexibility at consumer boundaries.
+All models are pydantic v2. An unknown field name raises a validation error.
+Data that has no field goes into `extra`. A negative `runtime` of a `Work`
+raises; `Signals` drops it and logs a warning, because it holds what a source
+says. `Work`,
+`Release`, `Entity`, `Credit` and `Signals` also check a later assignment.
 
 ## `Work`: the canonical creative work
 
@@ -22,9 +24,7 @@ flexibility at consumer boundaries.
 | `runtime` | `Optional[float]` | Seconds. `None` for stations / paged / interactive |
 | `language` | `str` | ISO 639-1 / 639-2. `""` = unknown |
 | `original_languages` | `List[str]` | For multi-lingual originals (e.g. Quebec FR+EN) |
-| `production_country` | `str` | MOVIE, SHORT_FILM, EPISODIC_SERIES, MUSIC_VIDEO, GAME, IF |
-| `publication_country` | `str` | MUSIC, BOOK, COMIC, AUDIOBOOK |
-| `broadcaster_country` | `str` | RADIO, TV, PODCAST, AUDIO_DRAMA |
+| `country` | `str` | Where a film was produced, a book or a record published, a station broadcasts from. `""` = unknown or several |
 | `season`, `episode` | `Optional[int]` | TV / episodic podcast / comic |
 | `series_title` | `Optional[str]` | Container series name (denormalised) |
 | `episode_orderings` | `Dict[str, int]` | Alternative orderings (`production`, `broadcast`, …) |
@@ -43,28 +43,28 @@ flexibility at consumer boundaries.
 | `external_ids` | `Dict[str, str]` | `{"imdb": "tt..."}` |
 | `extra` | `Dict[str, Any]` | Escape hatch for JSON-serialisable values |
 
-The model validator rejects pipeline sentinels and enforces at most one
-country slot non-empty.
+The model validator rejects pipeline sentinels.
 
-`country` is the value of the slot that is set, or `""`. The constructor takes
-it as an input and puts it in the slot of the media type. A value stays as
-written. When the input holds `country` and a slot name, the two values must be
-equal. An empty slot beside `country="PT"` raises.
+`Work` and `Signals` keep a country as its ISO 3166-1 alpha-2 code. A name, an
+alpha-3 code or an everyday spelling becomes the code. `England`, `Scotland`,
+`Wales`, `Britain` and `Northern Ireland` are `GB`. A closed list of own names,
+for example `Deutschland`, `España` or `日本`, is read too. Kosovo has no ISO code,
+and `XK` is its code here. A closed list of former states, for example `USSR`,
+`SU` or `DDR`, stays as written. The MusicBrainz codes `XC` and `XG` become `Czechoslovakia` and
+`East Germany`. Any other value, for example `Europe` or `XW`, becomes empty and
+logs one warning. `region` is a release region and stays as written.
 
-A dump holds the three slots and not `country`. To change the country of a
-dumped Work, set the slot. `country` also takes no assignment.
-
-`model_copy(update={"country": ...})` keeps the slot that is set. Pydantic does
-not check a `model_copy` update, so a value of any type stays as given. When one
-update holds `country` and a slot name, `country` can replace the slot value
-without an error.
+`Work` has no `production_country`,
+`publication_country` or `broadcaster_country`: a filled one raises, and the
+error names `country`. An empty one, or one that repeats `country`, is dropped.
+A dump of version 3 with a country raises:
+[move the value](migration-4.0.md#dumps-of-3x) before you load it.
 
 ```python
 from mediavocab import MediaType, Work
 
 work = Work(title="Battery", media_type=MediaType.MUSIC, country="US")
-work.country              # "US"
-work.publication_country  # "US"
+work.country  # "US"
 ```
 
 ## `Release`: a specific manifestation
@@ -209,7 +209,7 @@ filmography_of(entity_ref, all_works, relation_role=None) -> List[Work]
 relations_of_kind(work, kind: WorkRelationKind) -> List[WorkRelation]
 is_sequel_of(work) -> bool           # True if any SEQUEL_TO relation
 is_part_of_series(work) -> bool      # True if any PART_OF relation
-all_cuts(work) -> List[WorkRelation] # all DERIVED_FROM relations
+derived_from(work) -> List[WorkRelation] # all DERIVED_FROM relations
 release_variants(release) -> List[ReleaseRelation]  # all SUPERSEDES relations
 ```
 
@@ -310,9 +310,9 @@ ids.to_dict()     # plain Dict[str, str]
 `from_dict(data, media_type=None)` reads the dict form. A known key that names
 the ID of a typed field fills that field, if the field has no good value:
 `anilist`, `anidb`, `myanimelist`, `igdb`, `librivox`, `podcast_index`,
-`apple_podcasts`, `audible`, `openlibrary` and `isbn`. The key also stays in
-`extra`, so `to_dict` gives it back. Thus `anilist_id = None` does not clear the
-ID while `anilist` is in `extra`.
+`apple_podcasts`, `audible`, `openlibrary`, `tmdb` and `isbn`. The dict then
+holds the ID once: `to_dict` gives the field name and not the other key. The
+other key stays in `extra` when the field holds another ID or takes none.
 
 `media_type` is the type of the work that holds the dict. `anilist`,
 `myanimelist` and `openlibrary` can also name a person or a company, so they
@@ -385,7 +385,10 @@ Fields: `title`, `aka`, `artist`, `year`, `country`, `runtime`, `medium`,
 `programme_format`, `accessibility`, `role`.
 
 `Signals.country` is a single field (resolver-side hint). `Work.from_signals`
-puts it in the country slot of the media type.
+puts it in `Work.country`.
+
+`compare_signals` reads `content_form`: a trailer and the film conflict. Signals
+with no `content_form` are the primary work.
 
 Comparison helpers:
 
@@ -395,6 +398,10 @@ merge_signals(*bags)  -> Signals                # first-non-empty wins; genres, 
 match_quality(local, candidate) -> float        # [0, 1]; 0 for another sequel
 signal_hash(s) -> str                           # canonical-id seed
 ```
+
+`signal_hash` rounds `runtime` to a whole second, so two sources that differ by
+one second give two hashes. Only `compare_signals` judges whether two run times
+agree.
 
 ### Other titles, stored Works and candidate keys
 
