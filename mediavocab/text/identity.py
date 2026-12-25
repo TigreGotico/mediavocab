@@ -211,11 +211,18 @@ def _other_number(x: tuple, y: tuple) -> bool:
     return bool(year_a and year_b and year_a[1] == year_b[1] and year_a[2] != year_b[2])
 
 
+_VOLUME_MARK = r"volume|volumen|vol\.?|v\.|tome|band|n[º°]\.?|#"
+_PART_MARK = r"part|parte|partie|teil|pt\.?"
 # A title that ends in a numbered part: what stands before, the word, the number.
 _NUMBERED = re.compile(
     r"(.*?[^\s,:;\u2013\u2014-])[\s,:;\u2013\u2014-]*(?<![^\W_])"
-    r"(?:(volume|volumen|vol\.?|v\.|tome|band|n[º°]\.?|#)|(part|parte|partie|teil|pt\.?))"
+    rf"(?:({_VOLUME_MARK})|({_PART_MARK}))"
     r"\s*([0-9]{1,3}|[^\W\d_]+)$",
+    re.IGNORECASE)
+# The same mark and number in brackets, with no number in a later bracket.
+_BRACKETED_NUMBER = re.compile(
+    rf"(?<!\s)\s*[(\[]\s*((?:{_VOLUME_MARK}|{_PART_MARK})\s*(?:[0-9]{{1,3}}|[ivxl]+))\s*[)\]]"
+    r"(?:\s*[(\[][^()\[\]0-9]*[)\]])*$",
     re.IGNORECASE)
 
 
@@ -224,6 +231,8 @@ def _numbered(title: str) -> Optional[Tuple[str, bool, int]]:
     end = title.rstrip()
     if not end:
         return None
+    if end[-1] in ")]":
+        end = _BRACKETED_NUMBER.sub(r" \1", end)
     # The expression is costly, so ask first whether the title can end in a number.
     word = end.rsplit(None, 1)[-1].rsplit(".", 1)[-1].lower()
     if not (end[-1].isdigit() or word in _ROMAN or word in _NUMBER_WORDS or not word.isascii()):
@@ -240,11 +249,17 @@ def _numbered(title: str) -> Optional[Tuple[str, bool, int]]:
 
 
 def _one_form(a: str, b: str) -> Tuple[str, str]:
-    """When both titles end in one number of one kind, what stands before it:
-    "Vol. 3" and "Volume 3" are one, "Part 3" and "Volume 3" are not."""
+    """When both titles end in a number of one kind, one form of each: what
+    stands before an equal number, so "Vol. 3" and "(Volume 03)" are one, else
+    the title with a plain mark and number. "Part 3" and "Volume 3" are not one."""
     x = _numbered(a)
     y = _numbered(b) if x else None
-    return (x[0], y[0]) if y and x[1:] == y[1:] else (a, b)
+    if not y or x[1] != y[1]:
+        return a, b
+    if x[2] == y[2]:
+        return x[0], y[0]
+    mark = "Part" if x[1] else "Vol"
+    return f"{x[0]} {mark} {x[2]}", f"{y[0]} {mark} {y[2]}"
 
 
 def _numbers_differ(a: str, b: str, na: str, nb: str) -> Tuple[bool, Optional[tuple]]:
@@ -437,6 +452,8 @@ def _episode_forms(x: str, y: str, a: Any, b: Any) -> Tuple[str, str]:
 def _same_numbers(x: str, y: str) -> bool:
     """True when two titles of two words or more differ only in how they write
     numbers: "Three Kings" and "3 Kings", but not "Seven" and "7"."""
+    # First, because normalize() drops a bracket that holds a volume number.
+    x, y = _one_form(x, y)
     a, b = normalize(x).split(), normalize(y).split()
     if len(a) != len(b) or len(a) < 2:
         return False

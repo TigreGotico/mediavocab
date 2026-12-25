@@ -1,5 +1,5 @@
 {
- "mediavocab": "3.8.2a1",
+ "mediavocab": "4.0.0a1",
  "headline": {
   "positive": 1057,
   "negative": 1142,
@@ -555,28 +555,42 @@
   }
  },
  "hand": {
-  "positive": 4,
-  "negative": 6,
+  "positive": 7,
+  "negative": 9,
   "precision": 1.0,
   "recall": 1.0,
   "f1": 1.0,
-  "signal_hash_equal": 1.0,
-  "match_key_equal": 1.0,
-  "match_key_collision": 0.0,
+  "signal_hash_equal": 0.5714,
+  "match_key_equal": 0.5714,
+  "match_key_collision": 0.1111,
   "by_kind": {
    "negative/ft_length": {
     "pairs": 6,
-    "share_of_side": 1.0,
+    "share_of_side": 0.6667,
     "compare_signals_match": 0.0,
     "signal_hash_equal": 0.0,
     "match_key_equal": 0.0
    },
+   "negative/volume_mark": {
+    "pairs": 3,
+    "share_of_side": 0.3333,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 0.3333,
+    "match_key_equal": 0.3333
+   },
    "positive/ft_credit": {
     "pairs": 4,
-    "share_of_side": 1.0,
+    "share_of_side": 0.5714,
     "compare_signals_match": 1.0,
     "signal_hash_equal": 1.0,
     "match_key_equal": 1.0
+   },
+   "positive/volume_form": {
+    "pairs": 3,
+    "share_of_side": 0.4286,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
    }
   }
  }

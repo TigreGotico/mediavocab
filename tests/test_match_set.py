@@ -117,4 +117,4 @@ def test_the_hand_rows_have_a_score_of_their_own():
     results = run.run()
     headline = results["headline"]
     assert headline["positive"] + headline["negative"] == len(other)
-    assert results["hand"]["positive"] + results["hand"]["negative"] == len(hand) == 10
+    assert results["hand"]["positive"] + results["hand"]["negative"] == len(hand) > 0

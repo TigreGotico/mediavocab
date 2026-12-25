@@ -328,3 +328,30 @@ def test_two_media_give_one_answer_in_both_orders(titles):
     assert score(*works) == score(*works[::-1])
     assert score_breakdown(*works) == score_breakdown(*works[::-1])
     assert match_quality(*bags) == match_quality(*bags[::-1])
+
+
+# --- a volume number in brackets or with a zero in front -----------------------
+
+@pytest.mark.parametrize("a, b", [
+    ("Harbour Lights (Vol 2)", "Harbour Lights (Vol 1)"),
+    ("Harbour Lights [Vol. 2]", "Harbour Lights Vol 1"),
+    ("Harbour Lights-Vol 06", "Harbour Lights -Vol 02"),
+    ("Harbour Lights, Vol. 06", "Harbour Lights, Vol. 2"),
+    ("Harbour Lights (Volume 2) (Paperback)", "Harbour Lights (Volume 3)"),
+    ("Harbour Lights (Part II)", "Harbour Lights (Part 3)"),
+])
+def test_two_volume_numbers_are_two_titles(a, b):
+    for x, y in ((a, b), (b, a)):
+        assert _signals("title", x, y, MediaType.BOOK) == ["title"]
+        assert _works("title", x, y, MediaType.BOOK) == ["title"]
+
+
+@pytest.mark.parametrize("a, b", [
+    ("Harbour Lights (Vol 2)", "Harbour Lights Vol. 2"),
+    ("Harbour Lights [Vol 02]", "Harbour Lights, Volume 2"),
+    ("Harbour Lights-Vol 06", "Harbour Lights Vol. 6"),
+    ("Harbour Lights (Vol 2)", "Harbour Lights"),
+])
+def test_one_volume_number_in_two_forms_is_one_title(a, b):
+    assert _signals("title", a, b, MediaType.BOOK) == []
+    assert _signals("title", b, a, MediaType.BOOK) == []
