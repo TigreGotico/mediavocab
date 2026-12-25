@@ -1,7 +1,8 @@
-"""The python blocks of the README and docs pages run, and print what their comments say."""
+"""The python blocks of each page outside FRAGMENTS run. The two start pages print what their comments say."""
 import contextlib
 import io
 import re
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -13,27 +14,39 @@ FRAGMENTS = {
     "docs/mediavocab_spec.md", "docs/models.md", "docs/taxonomy.md", "docs/text-utilities.md",
     "docs/patterns/box-sets.md", "docs/patterns/playback-type.md",
     "docs/patterns/playlists-and-channels.md", "docs/patterns/quality-and-ranking.md",
-    "docs/patterns/writing-a-provider.md",
+    "docs/patterns/writing-a-provider.md", "docs/patterns/soundtracks.md",
 }
 
 
 def _blocks(page):
-    return re.findall(r"^```python\n(.*?)^```$", page.read_text(encoding="utf-8"), re.S | re.M)
+    found = re.findall(r"^( *)```python\n(.*?)^\1```$", page.read_text(encoding="utf-8"), re.S | re.M)
+    return [textwrap.dedent(code) for _, code in found]
 
 
 def _name(page):
     return page.relative_to(ROOT).as_posix()
 
 
-@pytest.mark.parametrize("page", [p for p in PAGES if _blocks(p) and _name(p) not in FRAGMENTS], ids=_name)
-def test_page_examples_run(page):
+def _run(page):
     namespace = {"__name__": "__doc_example__"}
     with contextlib.redirect_stdout(io.StringIO()):
         for block in _blocks(page):
             exec(compile(block, _name(page), "exec"), namespace)
 
 
-@pytest.mark.parametrize("name", ["README.md", "docs/index.md"])
+@pytest.mark.parametrize("page", [p for p in PAGES if _blocks(p) and _name(p) not in FRAGMENTS], ids=_name)
+def test_page_examples_run(page):
+    _run(page)
+
+
+@pytest.mark.parametrize("name", sorted(FRAGMENTS))
+def test_fragment_page_still_fails(name):
+    """A page whose blocks run leaves FRAGMENTS, so the list only gets shorter."""
+    with pytest.raises(Exception):
+        _run(ROOT / name)
+
+
+@pytest.mark.parametrize("name", ["README.md", "docs/index.md", "docs/quickstart.md"])
 def test_start_page_prints_what_it_says(name):
     code = "".join(_blocks(ROOT / name))
     said = re.findall(r"^print\(.*?\) +# (.*)$", code, re.M)
@@ -49,7 +62,14 @@ def test_index_lists_every_page():
     assert sorted(listed) == sorted(pages)
 
 
-def test_readme_and_index_show_one_figure():
-    figures = [re.findall(r"^```mermaid\n.*?^```$", (ROOT / name).read_text(encoding="utf-8"), re.S | re.M)
-               for name in ("README.md", "docs/index.md")]
-    assert len(figures[0]) == 1 and figures[0] == figures[1]
+def test_only_the_index_has_the_figure():
+    """PyPI shows a mermaid block as source text."""
+    assert "```mermaid" not in (ROOT / "README.md").read_text(encoding="utf-8")
+    assert (ROOT / "docs/index.md").read_text(encoding="utf-8").count("```mermaid") == 1
+
+
+def test_readme_links_work_outside_the_repo():
+    targets = re.findall(r"\]\(([^)]+)\)", (ROOT / "README.md").read_text(encoding="utf-8"))
+    repo = re.compile(r"https://github\.com/TigreGotico/mediavocab/(?:blob|tree)/dev/(.+)")
+    paths = [repo.fullmatch(t) for t in targets]
+    assert targets and all(paths) and all((ROOT / m[1]).exists() for m in paths)

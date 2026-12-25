@@ -48,12 +48,18 @@ film = Work(
 disc = Release(work=film, container="Blu-ray", region="US",
                uri="file:///films/blade-runner.mkv")
 
-# A record from another source, with other capitals and no credits.
+# A record from another source, with other capitals, no runtime and no credits.
 found = Work(title="blade runner", media_type=MediaType.MOVIE, year=1982)
 
 print(score(film, found))                      # 1.0
 print(compare(film, found))                    # []
 print(disc.work.title, "-", disc.container)    # Blade Runner - Blu-ray
+
+# Two films with one title are two records: the years disagree.
+old = Work(title="Dune", media_type=MediaType.MOVIE, year=1984)
+new = Work(title="Dune", media_type=MediaType.MOVIE, year=2021)
+print(score(new, old))                         # 0.5
+print(compare(new, old))                       # [Conflict(field='year', ours=2021, theirs=1984)]
 ```
 
 `score` gives the likeness of two records, from 0 to 1. `compare` gives the list of conflicts,
