@@ -69,6 +69,8 @@ Description-family (A6). Excluded from `release_hash`.
 `PRIMARY` (default), `TRAILER`, `TEASER`, `EXCERPT`, `BEHIND_SCENES`,
 `REACTION`, `SOCIAL_CLIP`, `SUPPLEMENT`, `OTHER`.
 
+`SUPPLEMENT` holds commentary tracks, audio descriptions and lyric videos.
+
 The one human-perception axis admitted to `work_hash` (A8b): a trailer
 for *Inception* and the film *Inception* would otherwise collide on
 `(title, year, media_type)`.
@@ -241,6 +243,129 @@ documentary) are NOT in `genre.py`: they live in `ProgrammeFormat`.
 Genre is a free `List[str]` on `Work.content_genres`. Adding new
 constants is non-breaking. Renaming an existing constant value is a
 breaking change.
+
+## Values in the code
+
+A script writes this section from the code.
+
+<!-- table: values:MediaType -->
+`MediaType`: `MOVIE` = `movie`, `SHORT_FILM` = `short_film`, `EPISODIC_SERIES` = `episodic_series`, `TV` = `tv`,
+`MUSIC` = `music`, `MUSIC_VIDEO` = `music_video`, `PODCAST` = `podcast`, `AUDIOBOOK` = `audiobook`, `AUDIO_DRAMA` =
+`audio_drama`, `RADIO` = `radio`, `BOOK` = `book`, `COMIC` = `comic`, `GAME` = `game`, `INTERACTIVE_FICTION` =
+`interactive_fiction`, `SOUND_EFFECT` = `sound_effect`, `PROCEDURAL_AMBIENT` = `procedural_ambient`, `PLAYLIST` =
+`playlist`, `GENERIC` = `generic`, `NOT_MEDIA` = `not_media`, `CONTROL` = `control`
+<!-- /table -->
+
+<!-- table: values:ContentForm -->
+`ContentForm`: `PRIMARY` = `primary`, `TRAILER` = `trailer`, `TEASER` = `teaser`, `EXCERPT` = `excerpt`,
+`BEHIND_SCENES` = `behind_scenes`, `REACTION` = `reaction`, `SOCIAL_CLIP` = `social_clip`, `SUPPLEMENT` =
+`supplement`, `OTHER` = `other`
+<!-- /table -->
+
+<!-- table: values:VariantKind -->
+`VariantKind`: `THEATRICAL` = `theatrical`, `DIRECTORS` = `directors`, `EXTENDED` = `extended`, `FANEDIT` =
+`fanedit`, `TV_TO_MOVIE` = `tv_to_movie`, `MOVIE_TO_TV` = `movie_to_tv`, `PRESERVATION` = `preservation`,
+`COLORIZED` = `colorized`, `REMASTERED` = `remastered`, `UPSCALED` = `upscaled`, `COMPILATION` = `compilation`,
+`OTHER` = `other`
+<!-- /table -->
+
+<!-- table: values:ReleasePackaging -->
+`ReleasePackaging`: `DELUXE` = `deluxe`, `REISSUE` = `reissue`, `REGIONAL` = `regional`, `BOOTLEG` = `bootleg`,
+`BOX_SET` = `box_set`, `PROMO` = `promo`, `OTHER` = `other`
+<!-- /table -->
+
+<!-- table: values:EntityKind -->
+`EntityKind`: `PERSON` = `person`, `GROUP` = `group`, `ORGANISATION` = `organisation`, `SERIES` = `series`, `DEVICE`
+= `device`, `OTHER` = `other`
+<!-- /table -->
+
+<!-- table: values:OrganisationKind -->
+`OrganisationKind`: `LABEL` = `label`, `PUBLISHER` = `publisher`, `STUDIO` = `studio`, `BROADCASTER` =
+`broadcaster`, `NETWORK` = `network`, `DEVELOPER` = `developer`, `STREAMING_SERVICE` = `streaming_service`,
+`DISTRIBUTOR` = `distributor`, `OTHER` = `other`
+<!-- /table -->
+
+<!-- table: values:RelationRole -->
+`RelationRole`: `CREATOR` = `creator`, `PERFORMER` = `performer`, `COMPOSER` = `composer`, `LYRICIST` = `lyricist`,
+`PRODUCER` = `producer`, `FEATURING` = `featuring`, `REMIXER` = `remixer`, `CONDUCTOR` = `conductor`, `ARRANGER` =
+`arranger`, `DJ` = `dj`, `DIRECTOR` = `director`, `SCREENWRITER` = `screenwriter`, `ACTOR` = `actor`,
+`CINEMATOGRAPHER` = `cinematographer`, `EDITOR` = `editor`, `AUTHOR` = `author`, `ILLUSTRATOR` = `illustrator`,
+`TRANSLATOR` = `translator`, `NARRATOR` = `narrator`, `HOST` = `host`, `GUEST` = `guest`, `CURATOR` = `curator`,
+`DEVELOPER` = `developer`, `PORTER` = `porter`, `PUBLISHER` = `publisher`, `LABEL` = `label`, `DISTRIBUTOR` =
+`distributor`, `OTHER` = `other`
+<!-- /table -->
+
+<!-- table: values:CreditSection -->
+`CreditSection`: `PRINCIPAL` = `principal`, `GUEST` = `guest`, `STAFF` = `staff`
+<!-- /table -->
+
+<!-- table: values:MembershipKind -->
+`MembershipKind`: `MEMBER` = `member`, `TOURING` = `touring`, `SESSION` = `session`
+<!-- /table -->
+
+<!-- table: values:TemporalState -->
+`TemporalState`: `ACTIVE` = `active`, `ENDED` = `ended`, `INACTIVE_GROUP` = `inactive_group`
+<!-- /table -->
+
+<!-- table: values:ReleaseStatus -->
+`ReleaseStatus`: `RELEASED` = `released`, `ANNOUNCED` = `announced`, `IN_PRODUCTION` = `in_production`, `CANCELLED`
+= `cancelled`, `WITHDRAWN` = `withdrawn`, `UNKNOWN` = `unknown`
+<!-- /table -->
+
+<!-- table: values:StreamMode -->
+`StreamMode`: `ON_DEMAND` = `on_demand`, `LIVE` = `live`, `CONTINUOUS` = `continuous`
+<!-- /table -->
+
+<!-- table: values:PlaybackType -->
+`PlaybackType`: `AUDIO` = `audio`, `VIDEO` = `video`, `PAGED` = `paged`, `INTERACTIVE` = `interactive`, `UNKNOWN` =
+`unknown`
+<!-- /table -->
+
+<!-- table: values:ProgrammeFormat -->
+`ProgrammeFormat`: `CONCERT` = `concert`, `STAND_UP` = `stand_up`, `TALK_SHOW` = `talk_show`, `REALITY` = `reality`,
+`NEWS` = `news`, `SPORTS` = `sports`, `QUIZ` = `quiz`, `DOCUMENTARY` = `documentary`, `OTHER` = `other`
+<!-- /table -->
+
+<!-- table: values:WorkRelationKind -->
+`WorkRelationKind`: `COVERS` = `covers`, `SAMPLES` = `samples`, `ADAPTED_FROM` = `adapted_from`, `SEQUEL_TO` =
+`sequel_to`, `PREQUEL_TO` = `prequel_to`, `PART_OF` = `part_of`, `LIVE_VERSION` = `live_version`, `REMIX_OF` =
+`remix_of`, `MIX_OF` = `mix_of`, `SOUNDTRACK_FOR` = `soundtrack_for`, `BONUS_FOR` = `bonus_for`, `TRAILER_FOR` =
+`trailer_for`, `REACTION_TO` = `reaction_to`, `CLIP_OF` = `clip_of`, `FANEDIT_OF` = `fanedit_of`, `DLC_FOR` =
+`dlc_for`, `EXPANSION_OF` = `expansion_of`, `DERIVED_FROM` = `derived_from`
+<!-- /table -->
+
+<!-- table: values:ReleaseRelationKind -->
+`ReleaseRelationKind`: `SUPERSEDES` = `supersedes`, `PORT_OF` = `port_of`, `MIRROR_OF` = `mirror_of`, `REMASTER_OF`
+= `remaster_of`, `REISSUE_OF` = `reissue_of`, `DERIVED_FROM` = `derived_from`
+<!-- /table -->
+
+<!-- table: genres -->
+`horror`, `comedy`, `drama`, `thriller`, `sci_fi`, `fantasy`, `romance`, `western`, `mystery`, `action`,
+`adventure`, `crime`, `war`, `historical`, `biography`, `musical`, `family`, `noir`, `animation`, `anime`,
+`radio_drama`, `asmr`, `ambient`, `soundscape`, `nature_sounds`, `white_noise`, `sfx_animal`, `sfx_nature`,
+`sfx_mechanical`, `sfx_human`, `sfx_ui`, `sfx_foley`, `manga`, `manhwa`, `manhua`, `webcomic`, `motion_comic`,
+`poetry`, `spoken_word`, `essay`, `short_story`, `educational`, `photo_book`, `slideshow`, `parser_if`, `choice_if`,
+`voice_game`, `branching`, `rock`, `pop`, `jazz`, `classical`, `electronic`, `metal`, `punk`, `folk`, `blues`,
+`country`, `indie`, `reggae`, `latin`, `hip_hop`, `rnb`, `soul`, `funk`, `disco`, `house`, `techno`, `trance`,
+`dubstep`, `drum_and_bass`, `adult`, `ai_generated`, `religious`, `gospel`, `variety`, `talk`, `compilation`,
+`instructional`, `nature`, `travel`, `cooking`, `fitness`, `true_crime`, `self_help`, `vocaloid`, `city_pop`
+<!-- /table -->
+
+<!-- table: values:PictureFormat -->
+`PictureFormat`: `BLACK_AND_WHITE` = `black_and_white`, `SILENT` = `silent`, `COLORIZED` = `colorized`, `COLOR` =
+`color`, `TWO_D` = `2d`, `THREE_D` = `3d`, `SD` = `sd`, `HD` = `hd`, `FOUR_K` = `4k`, `WIDESCREEN` = `widescreen`,
+`IMAX` = `imax`, `OTHER` = `other`
+<!-- /table -->
+
+<!-- table: values:Structure -->
+`Structure`: `SINGLE` = `single`, `EPISODIC` = `episodic`, `CONTINUOUS` = `continuous`, `COLLECTION` = `collection`,
+`UNKNOWN` = `unknown`
+<!-- /table -->
+
+<!-- table: values:AccessibilityKind -->
+`AccessibilityKind`: `SUBTITLES` = `subtitles`, `CAPTIONS` = `captions`, `AUDIO_DESCRIPTION` = `audio_description`,
+`SIGN_LANGUAGE` = `sign_language`, `TRANSCRIPT` = `transcript`, `LYRICS` = `lyrics`, `DUBBED` = `dubbed`
+<!-- /table -->
 
 ---
 [← Overview](overview.md) · [Home](index.md) · [Models reference →](models.md)

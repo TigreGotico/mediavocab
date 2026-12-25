@@ -282,10 +282,10 @@ def test_availability_windows_no_overlap():
         ])
 
 
-# -- Worked example smoke-test (spec §5.8) ----------------------------------
+# -- Worked example smoke-test -----------------------------------------------
 
 def test_master_of_puppets_worked_example():
-    """The §5.8 worked example: 1986 album + 2017 remaster as two Works."""
+    """A worked example: a 1986 album and its 2017 remaster are two Works."""
     metallica = EntityRef(name="Metallica", kind=EntityKind.GROUP)
     cliff = EntityRef(name="Cliff Burton", kind=EntityKind.PERSON)
 

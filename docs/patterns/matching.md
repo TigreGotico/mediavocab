@@ -62,8 +62,8 @@ print(compare_signals(signals_from(one), signals_from(two)), other_ids(one, two)
 | `score` | two `Work` | a likeness from 0 to 1, **without** the artist |
 | `match_quality` | two `Signals` | a likeness from 0 to 1 by title, year and media type |
 
-Use `compare_signals` to decide. `compare` reads the two main titles only. `score` reads the
-main title of the first record and all titles of the second. Both take two songs of one title
+Use `compare_signals` to decide. `compare` reads the two main titles only. `score` compares
+the main title of each record with all titles of the other. Both take two songs of one title
 by two artists as equal:
 
 ```python
@@ -85,7 +85,8 @@ print([c.signal for c in compare_signals(signals_from(a), signals_from(b))])    
 `merge` makes one `Work` from records of one work. It raises `IdentityConflict` for records
 that disagree. It also reads fields that `Signals` do not have, such as `series_title`, so it
 can raise after an empty list. With `strict=False` it keeps the first value and logs a warning.
-Of two titles that `compare` takes as equal, it keeps the longest.
+Of two titles that `compare` takes as equal, it keeps the longest. Of two titles of one work
+that differ, it keeps the longest, and `aka` keeps the other.
 
 ```python
 from mediavocab.text import IdentityConflict, merge
@@ -104,4 +105,4 @@ except IdentityConflict as error:
 [Quality and release ranking](quality-and-ranking.md) for `score_breakdown`.
 
 ---
-[← Text utilities](../text-utilities.md) · [Home](../index.md) · [Store records →](storing.md)
+[← Benchmarks](../benchmarks.md) · [Home](../index.md) · [Store records →](storing.md)
