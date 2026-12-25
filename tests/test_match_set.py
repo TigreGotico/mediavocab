@@ -110,6 +110,12 @@ def test_the_readme_counts_of_the_other_title_pairs():
         same = "yes" if side == "positive" else "no"
         assert f"| `{kind}` | {same} | {row['pairs']} | {matched} |" in readme
     assert f"`aka.jsonl` holds {part['positive'] + part['negative']} pairs" in readme
+    counts = json.loads((FOLDER / "aka_counts.json").read_text(encoding="utf-8"))
+    text = " ".join(readme.split())
+    for sentence in ("Of {candidate_true_pairs} candidate pairs, `aka.py` drops {dropped_by_folding} whose",
+                     "It drops {dropped_by_compare_signals} more", "{true_pairs_left} pairs are left",
+                     "`aka.py` dropped {dropped_films_that_can_be_one} pairs"):
+        assert sentence.format(**counts) in text
 
 
 def test_committed_scores_equal_a_fresh_run():

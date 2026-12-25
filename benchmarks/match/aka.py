@@ -19,8 +19,11 @@ from pathlib import Path
 from mediavocab import Signals, compare_signals
 
 HERE = Path(__file__).parent
-QUERY = """SELECT ?film ?filmLabel ?series ?seriesLabel ?year ?alias WHERE {
+# a film is an item of the class "film" (Q11424) or of a subclass, and not of "film series" (Q24856)
+QUERY = """SELECT DISTINCT ?film ?filmLabel ?series ?seriesLabel ?year ?alias WHERE {
   ?series wdt:P31 wd:Q24856 . ?film wdt:P179 ?series .
+  ?film wdt:P31 ?class . ?class wdt:P279* wd:Q11424 .
+  FILTER NOT EXISTS { ?film wdt:P31/wdt:P279* wd:Q24856 }
   ?series rdfs:label ?seriesLabel FILTER(lang(?seriesLabel)="en")
   ?film rdfs:label ?filmLabel FILTER(lang(?filmLabel)="en")
   OPTIONAL { ?film skos:altLabel ?alias FILTER(lang(?alias)="en") }
@@ -28,9 +31,8 @@ QUERY = """SELECT ?film ?filmLabel ?series ?seriesLabel ?year ?alias WHERE {
 }"""
 SEED = "aka-1"
 TRUE_PAIRS = 150
-# an issue of a newsreel with no number of its own, and an item that is a series of films
+# an issue of a newsreel with no number of its own
 PLACEHOLDER = re.compile(r"\?\?|\bNo\.? +001\b")
-SERIES = re.compile(r"(?i)\bfilm series\b|\bseries$")
 NUMERALS = {word: str(n) for words in ("i ii iii iv v vi vii viii ix x xi xii",
                                        "one two three four five six seven eight nine ten eleven twelve")
             for n, word in enumerate(words.split(), 1)}
@@ -117,8 +119,7 @@ def build() -> list:
     used = used_ids()
     names_of = {ident: (film["title"], *film["aka"]) for ident, film in films.items()}
     films = {ident: film for ident, film in films.items()
-             if ident not in used and ident not in series
-             and not any(PLACEHOLDER.search(name) or SERIES.search(name) for name in names_of[ident])}
+             if ident not in used and not any(PLACEHOLDER.search(name) for name in names_of[ident])}
     dropped = Counter()
     pairs, names = [], defaultdict(set)
     for ident, film in films.items():
@@ -131,7 +132,7 @@ def build() -> list:
         a, b = films[one], films[two]
         # Two titles that differ in signs only can be two items for one film.
         if letters(a["title"]) == letters(b["title"]) or headed(a["title"], b["title"]):
-            dropped["two films that can be one"] += 1
+            dropped["one film"] += 1
         else:
             pairs.append(pair("shared_other_title", False, side(one, a["title"], a["aka"], a["years"]),
                               side(two, b["title"], b["aka"], b["years"])))
@@ -156,12 +157,15 @@ def build() -> list:
             row = pair("only_the_other_title", True, side(ident, other, years=film["years"]),
                        side(ident, film["title"], film["aka"], film["years"]))
             if folded(other) == folded(film["title"]):
-                dropped["true pairs that differ in signs or numerals only"] += 1
+                dropped["folded"] += 1
             elif joined_without_aka(row):
-                dropped["true pairs that join with no aka"] += 1
+                dropped["joined"] += 1
             else:
                 true.append(row)
-    print(dict(dropped), "true pairs left:", len(true))
+    counts = {"candidate_true_pairs": dropped["folded"] + dropped["joined"] + len(true),
+              "dropped_by_folding": dropped["folded"], "dropped_by_compare_signals": dropped["joined"],
+              "true_pairs_left": len(true), "dropped_films_that_can_be_one": dropped["one film"]}
+    (HERE / "aka_counts.json").write_text(json.dumps(counts, indent=1) + "\n", encoding="utf-8")
     pairs += random.Random(SEED).sample(true, min(TRUE_PAIRS, len(true)))
     return pairs
 

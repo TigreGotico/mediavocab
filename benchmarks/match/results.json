@@ -638,25 +638,25 @@
  },
  "aka": {
   "positive": 150,
-  "negative": 50,
-  "precision": 0.8065,
+  "negative": 49,
+  "precision": 0.8108,
   "recall": 1.0,
-  "f1": 0.8929,
+  "f1": 0.8955,
   "signal_hash_equal": 0.0,
   "match_key_equal": 0.0,
   "match_key_collision": 0.0,
   "by_kind": {
    "negative/series_name": {
     "pairs": 33,
-    "share_of_side": 0.66,
+    "share_of_side": 0.6735,
     "compare_signals_match": 0.9394,
     "signal_hash_equal": 0.0,
     "match_key_equal": 0.0
    },
    "negative/shared_other_title": {
-    "pairs": 17,
-    "share_of_side": 0.34,
-    "compare_signals_match": 0.2941,
+    "pairs": 16,
+    "share_of_side": 0.3265,
+    "compare_signals_match": 0.25,
     "signal_hash_equal": 0.0,
     "match_key_equal": 0.0
    },
