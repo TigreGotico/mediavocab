@@ -135,9 +135,13 @@ They agree with each other, not with a name. "V & A" is a name.
 
 Two forms with different external IDs of one kind are two artists. `merge`
 holds one credit for two forms only when neither has an external ID, or when
-they have an equal one. Else it keeps both credits, so no ID moves. Two names with no script in common, such as "Katya Lel" and "Катя
-Лель", cannot be compared. `compare_signals` then lets the artist agree only
-when both records have a year or a runtime that agrees. Such a pair does not
+they have an equal one. Else it keeps both credits, so no ID moves. So `merge`
+of "Pink" with an ID and "P!nk" without one holds two credits, and its
+`work_hash` is not that of "Pink". An exact name joins its own credit before a
+form of it: "Lina" and "Li Na" stay two credits when one record has both and
+the other has one of them. Two names with no script in common, such as "Katya
+Lel" and "Катя Лель", cannot be compared. `compare_signals` then lets the artist
+agree only when both records have a year or a runtime that agrees. Such a pair does not
 vouch for a subtitle.
 
 ### Spellings of one title
@@ -169,14 +173,17 @@ A title with a part and a title without one are compared as they are.
 ### Live and remix marks
 
 For music, a title whose trailing bracket or " - " tail says "live" or "remix"
-does not agree with a title that has no such mark: "Lover" and "Lover (Live from
-Paris)" are two recordings. `compare`, `compare_signals`, `score` and
-`match_quality` all read the mark. "live" counts alone, at the end of the tail,
-or before a place or a year, so "(Live and Let Die)" is a name. "live" after
-"I", "we", "you", "they", "to" or "long" is part of a phrase, so "(The Place
-Where We Live)" is no mark. The record
-without the mark agrees when its `edition` says "live" or "remix". The words are
-in the `version_*.voc` files of each locale.
+does not agree with a title that has no such mark: "Lover" and "Lover (Live
+from Paris)" are two recordings. `compare`, `compare_signals`, `score` and
+`match_quality` all read the mark. "live" counts alone, at the end of the
+tail, or before a place or a year, so "(Live and Let Die)" is a name. "live"
+after "I", "we", "they", "to" or "long" is part of a phrase, so "(The Place
+Where We Live)" is no mark. "I" after a word such as "part" or "disc" is a
+number, so "(Part I Live)" is a mark; with "the", "every" or "this" before
+that word it is not. Only the last 8 brackets and tails of a title are read
+for a mark, and only the first 8 subtitle marks of a book title. The record
+without the mark agrees when its `edition` says "live" or "remix". The words
+are in the `version_*.voc` files of each locale.
 
 Two marked titles are compared as titles: "Live in Paris" and "Live in Tokyo"
 agree. `signal_hash` and `match_keys` do not read the mark.
@@ -214,6 +221,9 @@ release_hash(r) -> str            # stable SHA-256 over Release identity fields
 
 IDENTITY_FIELDS: frozenset[str]   # fields that trigger IdentityConflict on disagreement
 ```
+
+`score` compares the main title of each work with each title of the other, its
+`aka` and `localized_titles` included. It does not compare two other titles.
 
 `IDENTITY_FIELDS` is the authoritative set of 13 field names whose disagreement
 constitutes two different Works (and can raise `IdentityConflict` in strict merge):
@@ -396,6 +406,13 @@ via the optional `lang` parameter.
   "1ª Temporada".
 - An episode word without a season numbers an instalment of any medium, so
   "Folge 12" gives no medium. The English "episode 12" gives `podcast`.
+- "(Lyrics)" or "[Lyrics]" in the title gives `music_video`.
+- A title with a phrase of `talk_keywords.voc`, such as "how to play",
+  "drum cover" or "review", gets no answer from "(Lyrics)".
+- The reaction words of all locales are read in the title, not in the
+  description. Outside `lang="da-dk"`, only "første reaktion" and "blind
+  reaktion" count from the Danish words on their own. The other Danish words,
+  and "responds to", count beside a trailer word.
 - "Movie CLIP" and "Movieclips" in the title give the content form `excerpt`.
 - "FM" with a station frequency, or an AM station, gives `radio`. "Rádio" also
   needs a frequency or a station word such as "Web" or "Online".
@@ -458,4 +475,4 @@ The embedded ISO data was generated from `pycountry` once at build
 time. `pycountry` is **not** a runtime dependency.
 
 ---
-[← Models reference](models.md) · [Home](index.md) · [Match two records →](patterns/matching.md)
+[← Models reference](models.md) · [Home](index.md) · [Benchmarks →](benchmarks.md)

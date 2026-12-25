@@ -1,4 +1,4 @@
-# Writing a metadata provider
+# Write a metadata provider
 <!-- agent-hint
 covers: the provider contract
 source: mediavocab/models/protocols.py
