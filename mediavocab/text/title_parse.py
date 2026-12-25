@@ -80,12 +80,12 @@ _COMMA_YEAR_RE = re.compile(r",[^()]*?\b((?:18|19|20)\d\d)\b")
 _REMIX_RE = re.compile(r"\bremix(?:es)?\b", re.IGNORECASE)
 
 _RESOLUTION_RE = re.compile(
-    r"\b(?:\d{3,4}p|1080i|4K|HD(?:\s?(?:720|1080)p?)?|UHD|HDR10?\+?|Dolby\s+Vision)\b",
+    r"\b(?:\d{3,4}p|1080i|4K|8K|Full\s?HD|HD(?:\s?(?:720|1080)p?)?|UHD|HDR10?\+?|Dolby\s+Vision)\b",
     re.IGNORECASE,
 )
 
 _CODEC_RE = re.compile(
-    r"\b(?:HEVC|x264|x265|H\.?264|H\.?265|XVID|DIVX|AVC|AAC|FLAC|DTS|ATMOS|ProRes|MP\s?4)\b",
+    r"\b(?:HEVC|x264|x265|H\.?264|H\.?265|XVID|DIVX|AVC|AAC|FLAC|DTS|ATMOS|ProRes|MP\s?4|1[02][\s-]?bit)\b",
     re.IGNORECASE,
 )
 
@@ -232,6 +232,14 @@ def _trailer_mark(lang: Optional[str]) -> re.Pattern:
         re.IGNORECASE)
 
 
+def _names_the_work(text: str, year: re.Match, lang: Optional[str]) -> bool:
+    """True for the number of "Official Trailer 1917", which may name a service after a pipe."""
+    if not _trailer_mark(lang).fullmatch(text[:year.start()].strip()):
+        return False
+    rest = text[year.end():].strip()
+    return not rest or rest.startswith("|") and bool(_mark("marker_platform").fullmatch(rest[1:].strip()))
+
+
 @dataclass
 class _Mark:
     start: int
@@ -252,7 +260,7 @@ def _any_format(lang: Optional[str]) -> re.Pattern:
 def _any_mark(lang: Optional[str]) -> re.Pattern:
     """Matches a text that holds a mark. Most names hold none."""
     patterns = [rx.pattern for name, *_ in _CUT_LOCALE if (rx := _re(name, lang))]
-    patterns += [_mark(name, lang).pattern for name in ("marker_trailer", "marker_tail")]
+    patterns += [_trailer_mark(lang).pattern, _mark("marker_tail", lang).pattern]
     patterns += [_mark(name).pattern for name, _ in _LANG_LOCALE]
     patterns += [_RESOLUTION_RE.pattern, _CODEC_RE.pattern, _LANG_BRACKET_RE.pattern,
                  rf"\b\d+\s+(?:{_words('episode_count', lang)})"]
@@ -269,7 +277,10 @@ def _find_marks(text: str, lang: Optional[str]) -> List[_Mark]:
     for voc_name, *_ in _CUT_LOCALE:
         if rx := _re(voc_name, lang):
             marks += [_Mark(*m.span(), ends="") for m in rx.finditer(text)]
-    marks += [_Mark(*m.span(), always=True) for m in _trailer_mark(lang).finditer(text)]
+    for m in _trailer_mark(lang).finditer(text):
+        # "Trailer Dublado": the mark of the trailer also names the language.
+        hint = next((hint for name, hint in _LANG_LOCALE if _mark(name).search(m.group(0))), None)
+        marks.append(_Mark(*m.span(), hint=hint, always=True))
     for voc_name, hint in _LANG_LOCALE:
         marks += [_Mark(*m.span(), hint=hint) for m in _mark(voc_name).finditer(text)]
     for rx in (_mark("marker_tail", lang), _RESOLUTION_RE, _CODEC_RE):
@@ -410,7 +421,7 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         latest = date.today().year + 1
         for m in _YEAR_BARE_RE.finditer(text):
             y = int(m.group(1))
-            if 1888 <= y <= latest:
+            if 1888 <= y <= latest and not _names_the_work(text, m, lang):
                 year = y
                 text = text[:m.start()] + " " + text[m.end():]
                 break

@@ -314,7 +314,7 @@ What a bracket does depends on its content. The first row that fits counts:
 | a language mark, as in "(Spanish Dub)" | leaves | `language_hint` |
 | a format, as in "(DVD)" | leaves | `source_format` |
 | two or three letters in a square bracket, as in "[Foo]" or "[HD]" (which gives `hd`), but not "[REC]" | leaves | `language_hint`, none for "[ISO]" |
-| a picture size or a codec, as in "(1080p)", "[1080p]" or "[FLAC]"; "[Full HD]" is the exception, issue #123 | leaves | no field |
+| a picture size or a codec, as in "(1080p)", "[1080p]", "[8K]", "[Full HD]", "[10bit]" or "[FLAC]" | leaves | no field |
 | a season or an episode, as in "(Season 2)" or "(Episode 5)" | leaves | `season` or `episode` |
 | an edition that the lists know, as in "(Director's Cut)" | leaves | `edition` |
 | an upload mark, as in "(Official Video)"; "(Movie)" and "(Complete)" only in a round bracket | leaves | |
