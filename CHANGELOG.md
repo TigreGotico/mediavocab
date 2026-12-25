@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.0a2](https://github.com/TigreGotico/mediavocab/tree/4.0.0a2) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.0a1...4.0.0a2)
+
+**Merged pull requests:**
+
+- docs: a start page with one figure and one example, and a reading order [\#126](https://github.com/TigreGotico/mediavocab/pull/126) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.0a1](https://github.com/TigreGotico/mediavocab/tree/4.0.0a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.8.2a1...4.0.0a1)
