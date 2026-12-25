@@ -183,7 +183,7 @@ RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S   # not read; goes in the next majo
 compare(a, b) -> List[Conflict]   # only overlapping disagreements
 score(query, candidate) -> float  # [0, 1] match quality
 match_keys(record) -> set[str]    # candidate keys of a Work or Signals
-merge(*works) -> Work             # longest title, else first non-empty value; lists joined
+merge(*works) -> Work             # longest agreeing title, else first value; lists joined
 merge_releases(*releases) -> Release
 work_hash(w) -> str               # stable SHA-256 over Work identity fields
 release_hash(r) -> str            # stable SHA-256 over Release identity fields
@@ -205,6 +205,13 @@ Import via `from mediavocab.text import IDENTITY_FIELDS` or
 in conflict, `.field` is the first of them, and `.values` holds its two values.
 Without `strict`, the first value stays, and one warning names both titles and
 the field.
+
+On a conflict the first `title` and `edition` stay, so `MergeStrategy` picks
+between two values only when `compare` takes them as equal.
+
+Two main titles that differ are no conflict when nothing else differs, they
+carry no other live or remix mark, and one is a known title of the other
+record. Then `merge` keeps one title and puts the other into `aka`.
 
 The lists of two records are joined only when the records have no conflict.
 An item of the second record is added when the first has no equal item:

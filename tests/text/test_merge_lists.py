@@ -309,3 +309,79 @@ def test_merge_keeps_each_field(field):
 def test_merge_releases_keeps_each_field(field):
     given = release(**{field: RELEASE[field]})
     assert getattr(merge_releases(release(), given), field) == getattr(given, field)
+
+
+@pytest.mark.parametrize("merge_two", ["loose", "strict"])
+def test_a_translated_title_that_one_record_knows_is_one_work(merge_two, caplog):
+    first = movie(year=1984)
+    second = Work(title="Duna", aka=["Dune"], media_type=MediaType.MOVIE, year=1984,
+                  credits=[director("David Lynch")])
+    with caplog.at_level(logging.WARNING, logger="mediavocab.text.compare"):
+        merged = merge(first, second, strict=merge_two == "strict")
+    assert (merged.title, merged.aka) == ("Dune", ["Duna"])
+    assert [c.entity.name for c in merged.credits] == ["David Lynch"]
+    assert "differs" not in caplog.text
+    assert merge(merged, second) == merged
+    other = merge(second, first)
+    assert (other.title, other.aka, other.credits) == ("Duna", ["Dune"], second.credits)
+
+
+def test_releases_of_a_translated_work_join_their_lists():
+    second = release(work=Work(title="Duna", aka=["Dune"], media_type=MediaType.MOVIE),
+                     subtitle_languages=["pt"])
+    assert merge_releases(release(), second, strict=True).subtitle_languages == ["pt"]
+
+
+@pytest.mark.parametrize("first, second", [
+    (dict(), dict(title="Dune Messiah")),
+    (dict(year=1984), dict(year=2021)),
+    (dict(runtime=8000), dict(runtime=9999)),
+    (dict(), dict(media_type=MediaType.BOOK)),
+    (dict(language="en"), dict(language="pt")),
+    (dict(season=1), dict(season=2)),
+    (dict(episode=1), dict(episode=2)),
+    (dict(series_title="Dune"), dict(series_title="Emma")),
+    (dict(production_country="US"), dict(production_country="FR")),
+    (dict(production_country="US"), dict(publication_country="FR")),
+    (dict(variant_kind=list(VariantKind)[0]), dict(variant_kind=list(VariantKind)[1])),
+    (dict(edition="Theatrical"), dict(edition="Extended Director's Cut")),
+    (dict(source_format="BluRay"), dict(source_format="VHS")),
+    (dict(), dict(content_form=ContentForm.TRAILER)),
+])
+def test_a_conflict_keeps_the_first_title_and_edition_and_merges_one_time(first, second):
+    given = {"title": "Dune", "media_type": MediaType.MOVIE, **first}
+    a, b = Work(**given), Work(**{"title": "Dune", "media_type": MediaType.MOVIE, **second}, aka=["Arrakis"])
+    with pytest.raises(IdentityConflict):
+        merge(a, b, strict=True)
+    merged = merge(a, b)
+    assert (merged.title, merged.edition or None) == (a.title, a.edition or b.edition or None)
+    assert merge(merged, b) == merged
+
+
+@pytest.mark.parametrize("field", SIGNALS.keys() - {"role"})
+def test_merge_signals_keeps_each_field_of_the_first_bag(field):
+    given = Signals(**{field: SIGNALS[field]})
+    assert getattr(merge_signals(given, Signals()), field) == getattr(given, field)
+
+
+@pytest.mark.parametrize("field", WORK)
+def test_merge_keeps_each_field_of_the_first_work(field):
+    given = movie(**{field: WORK[field]} if field not in ("title", "media_type") else {})
+    assert getattr(merge(given, movie()), field) == getattr(given, field)
+
+
+@pytest.mark.parametrize("field", RELEASE)
+def test_merge_releases_keeps_each_field_of_the_first_release(field):
+    given = release(**{field: RELEASE[field]})
+    assert getattr(merge_releases(given, release()), field) == getattr(given, field)
+
+
+@pytest.mark.parametrize("field", [
+    "region", "container", "codec", "bitrate", "platform", "resolution", "audio_language",
+])
+def test_a_release_merge_with_a_conflict_happens_one_time(field):
+    a = release(**{field: "aa"})
+    b = release(**{field: "bb"}, subtitle_languages=["pt"])
+    merged = merge_releases(a, b)
+    assert (getattr(merged, field), merged.subtitle_languages) == ("aa", [])
+    assert merge_releases(merged, b) == merged

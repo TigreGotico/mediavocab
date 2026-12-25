@@ -27,11 +27,16 @@ def test_default_strategy_defaults():
 # ---------------------------------------------------------------------------
 
 def test_title_strategy_longest_picks_longer():
-    """Default ('longest') recovers the fuller title from abbreviated providers."""
+    """Default ('longest') takes the longer spelling of one title."""
+    a = Work(title="Tom & Jerry", media_type=MediaType.MOVIE)
+    b = Work(title="Tom and Jerry", media_type=MediaType.MOVIE)
+    assert merge(a, b).title == "Tom and Jerry"
+
+
+def test_title_strategy_does_not_act_on_a_conflict():
     a = Work(title="Inception", media_type=MediaType.MOVIE)
     b = Work(title="Inception: The Full Title", media_type=MediaType.MOVIE)
-    m = merge(a, b)
-    assert m.title == "Inception: The Full Title"
+    assert merge(a, b).title == "Inception"
 
 
 def test_title_strategy_first_keeps_first():
@@ -61,11 +66,11 @@ def test_edition_strategy_first_keeps_first():
     assert m.edition == "Criterion"   # first non-empty wins
 
 
-def test_edition_strategy_longest():
+def test_edition_strategy_does_not_act_on_a_conflict():
     a = Work(title="x", media_type=MediaType.MOVIE, edition="Criterion")
     b = Work(title="x", media_type=MediaType.MOVIE, edition="Anniversary Edition")
     m = merge(a, b, strategy=MergeStrategy(edition_strategy="longest"))
-    assert m.edition == "Anniversary Edition"
+    assert m.edition == "Criterion"
 
 
 # ---------------------------------------------------------------------------

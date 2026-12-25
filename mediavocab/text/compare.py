@@ -25,7 +25,7 @@ from mediavocab.models.work import Work, Release, _window_fault
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
-    TITLE_MIN, YEAR_WINDOW, best_ratio, compared_titles, disagree, other_version, says_a_title, shared_medium, two_numbers,
+    TITLE_MIN, YEAR_WINDOW, any_title_agrees, best_ratio, compared_titles, disagree, other_version, says_a_title, shared_medium, two_numbers,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -286,6 +286,14 @@ def _work_conflicts(a: Work, b: Work) -> List[Conflict]:
     return conflicts
 
 
+def _two_works(conflicts: List[Conflict], a: Work, b: Work) -> bool:
+    """False when only the main titles differ and one is an other title of the other work."""
+    medium = shared_medium(a.media_type, b.media_type)
+    return bool(conflicts) and (
+        any(c.field != "title" for c in conflicts) or other_version(a, b, medium)
+        or not any_title_agrees(a._known_titles(), b._known_titles(), medium, False))
+
+
 def _release_conflicts(a: Release, b: Release) -> List[Conflict]:
     conflicts = _work_conflicts(a.work, b.work)
     for f in _RELEASE_HASH_FIELDS:
@@ -424,7 +432,12 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
     None and "" are no value; 0 and False are values. A `release_status` that a
     record does not state is no value. Of two stated ones, the higher wins
     (RELEASED > WITHDRAWN > ANNOUNCED > IN_PRODUCTION > CANCELLED > UNKNOWN).
-    Lists are joined only when the two records have no conflict.
+    Lists are joined only when the two records have no conflict. On a conflict
+    the first `title` and `edition` stay.
+
+    Main titles that differ are no conflict when nothing else differs, they
+    carry no other live or remix mark, and one is a known title of the other
+    record. The title that loses goes into `aka`.
     """
     if not works:
         raise ValueError("merge() requires at least one Work")
@@ -437,7 +450,11 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
 
     for w in works[1:]:
         conflicts = _work_conflicts(base, w)
+        other_title = bool(conflicts) and not _two_works(conflicts, base, w)
+        if other_title:
+            conflicts = []  # one work under two main titles
         _report(conflicts, strict, base, w)
+        ours = base.title
         for name in type(w).model_fields:
             if name in LIST_FIELDS:
                 continue
@@ -448,10 +465,12 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
             new = getattr(w, name)
             # Strategy-driven tie-breaker for two specific free-text fields.
             if name == "title":
-                setattr(base, name, _pick_title(cur, new, strategy.title_strategy))
+                order = "first" if conflicts else strategy.title_strategy
+                setattr(base, name, _pick_title(cur, new, order))
                 continue
             if name == "edition":
-                setattr(base, name, _pick_title(cur, new, strategy.edition_strategy))
+                order = "first" if conflicts else strategy.edition_strategy
+                setattr(base, name, _pick_title(cur, new, order))
                 continue
             if name in _DEFAULTED:
                 if name not in w.model_fields_set:
@@ -476,7 +495,11 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
 
         if conflicts:
             continue  # two works: the lists of the second are not of the first
-        for list_field in ("aka", "content_genres", "original_languages"):
+        aka = w.aka
+        if other_title:
+            aka = [t for t in dict.fromkeys((ours, w.title, *aka)) if t != base.title]
+        _join(base, "aka", aka)
+        for list_field in ("content_genres", "original_languages"):
             _join(base, list_field, getattr(w, list_field))
         _join(base, "localized_titles", w.localized_titles,
               lambda lt: (lt.language, normalize(lt.title)))
@@ -537,6 +560,8 @@ def merge_releases(*releases: Release,
 
     for r in releases[1:]:
         conflicts = _release_conflicts(base, r)
+        if not _two_works(conflicts, base.work, r.work):
+            conflicts = []
         _report(conflicts, strict, base.work, r.work)
         for name in type(r).model_fields:
             if name in LIST_FIELDS or name == "work":
