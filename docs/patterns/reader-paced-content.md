@@ -52,4 +52,4 @@ The MediaType follows distribution channel (T7), not narrative structure:
 | Telltale, Detroit: Become Human | `GAME` | `GENRE_BRANCHING` |
 
 ---
-[← Classifying scraped content](classifying-scraped-content.md) · [Home](../README.md) · [Accessibility tracks and localisation →](accessibility.md)
+[← Adult media](adult-media.md) · [Home](../index.md) · [Accessibility tracks and localisation →](accessibility.md)

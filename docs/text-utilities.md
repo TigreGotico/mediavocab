@@ -69,7 +69,9 @@ When only one title has a number, the two differ by it only when the other title
 is the rest of the numbered one. Two titles that are equal apart from one number
 at the same place also differ: "Symphony No. 3 in D" and "Symphony No. 5 in D".
 A year and a tag such as "1080p" or "4K" are no number. An ordinal next to a
-word such as "part" is a number: "Deuxième partie" is "Partie 2".
+word such as "part" is a number: "Deuxième partie" is "Partie 2". An English
+ordinal in digits is a number wherever it stands: "Friday the 13th" and
+"Friday the 12th" do not agree.
 
 One to ten are numbers after a word such as "part", "volume", "chapter",
 "book" or "season", in English, Danish, Portuguese, Spanish, French, German and
@@ -80,7 +82,11 @@ numbers.
 
 One number can follow different words. "Vol. 3", "Volume 3", "v. 3", "Tome 3",
 "Band 3", "nº 3" and "#3" are one form, and so are "Part 2" and "Pt. 2". A
-volume and a part stay different.
+volume and a part stay different. When both titles have such a word and a
+number, 0 counts, and the number also counts with a leading zero or in
+brackets: "(Vol 02)" is "Vol. 2", "(Part One)" is "Part 1", and "(Vol 1)" is not
+"(Vol 2)". "(Book 2)", "(Vol 2.5)", "(Vol. 1-3)" and "(Volume 2 of 5)" are not
+read.
 
 Two titles that are equal apart from a different year at the end, such as
 "annual 2009" and "annual 2010", do not agree. `score` and `match_quality` give
@@ -113,7 +119,23 @@ One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
 "feat.". "A & B" agrees with "A". A leading "The", "Dr", "Sir" and such, and a
 trailing "CBE", "OBE" or "MBE", do not count. A name that
 is only a part of another name is another artist: "Prince" is not "Prince
-Royce". Two names with no script in common, such as "Katya Lel" and "Катя
+Royce".
+
+These forms of one name agree:
+
+- "P!nk" and "Pink": a "!" between two letters is an "i".
+- "AC/DC" and "ACDC": spaces and signs do not count, if each word has two
+  letters or more. "May-a" is not "Maya", and "H.O.S.T." is not "The Host".
+- "Bach, Johann Sebastian" and "Johann Sebastian Bach", word for word.
+
+An initial is not a form of a given name: "J. Smith" reaches too many people.
+
+"Various Artists", "Various Artist", "Various", "VA" and "V.A." name no artist.
+They agree with each other, not with a name. "V & A" is a name.
+
+Two forms with different external IDs of one kind are two artists. `merge`
+holds one credit for two forms only when neither has an external ID, or when
+they have an equal one. Else it keeps both credits, so no ID moves. Two names with no script in common, such as "Katya Lel" and "Катя
 Лель", cannot be compared. `compare_signals` then lets the artist agree only
 when both records have a year or a runtime that agrees. Such a pair does not
 vouch for a subtitle.
@@ -126,9 +148,9 @@ in `aka`. No hash reads these spellings.
 
 - "&" and "and" or "e", when the other title writes the word.
 - For a book, "A Novel" after ":" or "," at the end.
-- A number word and its digits, one to thirteen in English, when the two titles
-  have two words or more and are else equal: "Three Kings" and "3 Kings", but
-  not "Seven" and "7".
+- A number word and its digits, one to ninety-nine in English, when the two
+  titles have two words or more and are else equal: "Three Kings" and "3 Kings",
+  "The Thirty-Nine Steps" and "The 39 Steps", but not "Seven" and "7".
 
 `match_keys` does not read these spellings.
 
@@ -150,7 +172,9 @@ For music, a title whose trailing bracket or " - " tail says "live" or "remix"
 does not agree with a title that has no such mark: "Lover" and "Lover (Live from
 Paris)" are two recordings. `compare`, `compare_signals`, `score` and
 `match_quality` all read the mark. "live" counts alone, at the end of the tail,
-or before a place or a year, so "(Live and Let Die)" is a name. The record
+or before a place or a year, so "(Live and Let Die)" is a name. "live" after
+"I", "we", "you", "they", "to" or "long" is part of a phrase, so "(The Place
+Where We Live)" is no mark. The record
 without the mark agrees when its `edition` says "live" or "remix". The words are
 in the `version_*.voc` files of each locale.
 
@@ -310,7 +334,7 @@ What a bracket does depends on its content. The first row that fits counts:
 | a language mark, as in "(Spanish Dub)" | leaves | `language_hint` |
 | a format, as in "(DVD)" | leaves | `source_format` |
 | two or three letters in a square bracket, as in "[Foo]" or "[HD]" (which gives `hd`), but not "[REC]" | leaves | `language_hint`, none for "[ISO]" |
-| a picture size or a codec, as in "(1080p)", "[1080p]" or "[FLAC]"; "[Full HD]" is the exception, issue #123 | leaves | no field |
+| a picture size or a codec, as in "(1080p)", "[1080p]", "[8K]", "[Full HD]", "[10bit]" or "[FLAC]" | leaves | no field |
 | a season or an episode, as in "(Season 2)" or "(Episode 5)" | leaves | `season` or `episode` |
 | an edition that the lists know, as in "(Director's Cut)" | leaves | `edition` |
 | an upload mark, as in "(Official Video)"; "(Movie)" and "(Complete)" only in a round bracket | leaves | |
@@ -439,4 +463,4 @@ The embedded ISO data was generated from `pycountry` once at build
 time. `pycountry` is **not** a runtime dependency.
 
 ---
-[← Models reference](models.md) · [Home](README.md) · [Stability policy →](stability.md)
+[← Models reference](models.md) · [Home](index.md) · [Match two records →](patterns/matching.md)

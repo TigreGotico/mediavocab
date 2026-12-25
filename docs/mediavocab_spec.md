@@ -2240,7 +2240,8 @@ disagrees.
 
 A sequel number is a number at the end of a title, in Arabic (1 to 999) or
 Roman (up to XXXIX, or C) form. Titles that are equal apart from one number at
-the same place differ. An ordinal next to a word such as "part" is a number.
+the same place differ. An ordinal next to a word such as "part" is a number,
+and an English ordinal in digits ("13th") is a number wherever it stands.
 No number is the same as 1 only after a word such as "part"; for a bare 1 the
 title ratio alone decides. One Roman letter
 counts only when the rest of the two titles is equal. A year, a number with a
@@ -2251,25 +2252,37 @@ numbered one. One to ten are numbers after a word such as "part", "volume",
 equal without spaces and signs agree.
 
 Two titles that are equal apart from a different year at the end do not agree.
-Two titles that end in the same number after a word for a volume ("volume",
+Two titles that both end in a number after a word for a volume ("volume",
 "vol.", "v.", "tome", "band", "nº", "#"), or both after a word for a part
-("part", "pt."), agree when what stands before agrees. A part and a volume are
-not one.
+("part", "pt."), agree only when the numbers are equal and what stands before
+agrees. Here 0 and a number with a leading zero count, and so does the word and
+its number in brackets, if no later bracket holds a digit: "(Vol 02)" is
+"Vol. 2", and "(Part One)" is "Part 1". In brackets the number is digits, a
+Roman number, "zero", or one of the number words or ordinals below. "(Book 2)", "(Vol 2.5)",
+"(Vol. 1-3)" and "(Volume 2 of 5)" are not read. A part and a volume are not
+one.
 For a book, a title with a subtitle on one side only does not agree either,
 unless `compare_signals` has the year and the artist on both sides and these agree.
 Music, films and series have no subtitle rule: the title ratio and the sequel numbers decide, and for
 music also the live and remix marks.
 The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
 a name that is only a part of another name is another artist. A title of a
-person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that
+person ("Dr", "Sir") and letters after a name ("CBE") do not count. These are
+forms of one name: a "!" between two letters and an "i" ("P!nk"); two names
+that differ in spaces and signs only, if each word has two letters or more
+("AC/DC" and "ACDC", not "May-a" and "Maya"); and "Family, Given" and "Given
+Family", word for word. An initial is not a form of a given name. "Various
+Artists", "Various Artist", "Various", "VA" and "V.A." name no artist and agree
+with each other only; "V & A" is a name. Where both Works have credits, two
+forms with different external IDs of one kind are two artists. A tail that
 names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
 A tail that is no subtitle ("Educated: A Memoir") is left to the title ratio.
 `score` and `match_quality` do not know the subtitle rule. Two artist
 names with no script in common cannot be compared: the artist then agrees only
 when a year or a runtime agrees.
 
-"&" and "and", "A Novel" after a book title, and a number word and its digits
-in a title of two words or more are compared as one spelling, in the main
+"&" and "and", "A Novel" after a book title, and an English number word up to
+ninety-nine and its digits in a title of two words or more are compared as one spelling, in the main
 titles only and not in `aka`. A main title as it is given also agrees with
 the same text in `aka`.
 
@@ -2278,7 +2291,8 @@ dropped, and "(1)", ", Part I" and "(Part One)" at the end are one spelling.
 
 For music, a "live" or "remix" mark in a trailing bracket or " - " tail of one
 title only is a title conflict, unless the `edition` of the other record says
-the same. No other title removes this conflict.
+the same. "live" after "I", "we", "you", "they", "to" or "long" is part of a
+phrase, as in "(Where We Live)". No other title removes this conflict.
 
 `Signals.aka` holds the other titles of a work. In `compare_signals` the title
 agrees when a main title of one side agrees with any title of the other, by the
@@ -2632,4 +2646,4 @@ downstream. Patterns resolve to existing `MediaType`, `ContentForm`,
 - Multiple episode orderings → see `Work.episode_orderings` field docs in §5.3
 
 ---
-[← Overview](overview.md) · [Home](README.md) · [Quickstart →](quickstart.md)
+[← Playback type: the derived player-surface axis](patterns/playback-type.md) · [Home](index.md) · [Stability policy →](stability.md)

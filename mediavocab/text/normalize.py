@@ -192,7 +192,10 @@ def normalize(text: str) -> str:
     credited = _drop_credits(s)
     stripped = credited
     if "(" in stripped or "[" in stripped or "{" in stripped:
-        stripped = _BRACKETED_RE.sub(" ", stripped)
+        # No bracket opens a pair after the last one that closes. Without this
+        # bound, many open brackets cost quadratic time.
+        end = max(stripped.rfind(")"), stripped.rfind("]"), stripped.rfind("}")) + 1
+        stripped = _BRACKETED_RE.sub(" ", stripped[:end]) + stripped[end:]
     result = _fold_marks_and_punctuation(stripped)
     if not result:
         return (_fold_marks_and_punctuation(credited)

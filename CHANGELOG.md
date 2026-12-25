@@ -1,5 +1,53 @@
 # Changelog
 
+## [4.0.4a1](https://github.com/TigreGotico/mediavocab/tree/4.0.4a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.3a1...4.0.4a1)
+
+**Merged pull requests:**
+
+- fix: read the other forms of a version mark and of a number in a title [\#137](https://github.com/TigreGotico/mediavocab/pull/137) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.3a1](https://github.com/TigreGotico/mediavocab/tree/4.0.3a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.2a2...4.0.3a1)
+
+**Merged pull requests:**
+
+- fix: take the usual forms of one artist name as one name [\#129](https://github.com/TigreGotico/mediavocab/pull/129) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.2a2](https://github.com/TigreGotico/mediavocab/tree/4.0.2a2) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.2a1...4.0.2a2)
+
+**Merged pull requests:**
+
+- docs: guides to match and store records, and to write a provider [\#128](https://github.com/TigreGotico/mediavocab/pull/128) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.2a1](https://github.com/TigreGotico/mediavocab/tree/4.0.2a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.1a1...4.0.2a1)
+
+**Merged pull requests:**
+
+- fix: leave no part of a picture mark or a trailer mark in the title [\#130](https://github.com/TigreGotico/mediavocab/pull/130) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.1a1](https://github.com/TigreGotico/mediavocab/tree/4.0.1a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.0a2...4.0.1a1)
+
+**Merged pull requests:**
+
+- fix: read a volume number in brackets or with a leading zero [\#127](https://github.com/TigreGotico/mediavocab/pull/127) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.0a2](https://github.com/TigreGotico/mediavocab/tree/4.0.0a2) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.0a1...4.0.0a2)
+
+**Merged pull requests:**
+
+- docs: a start page with one figure and one example, and a reading order [\#126](https://github.com/TigreGotico/mediavocab/pull/126) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.0a1](https://github.com/TigreGotico/mediavocab/tree/4.0.0a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.8.2a1...4.0.0a1)

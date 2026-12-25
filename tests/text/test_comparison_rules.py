@@ -1,8 +1,12 @@
 """The rules that decide whether two values of a record agree (spec: §6.5)."""
+import itertools
+import time
+
 import pytest
 
-from mediavocab import MediaType, Signals, Work, compare_signals, signal_hash
-from mediavocab.models.signals import match_quality
+from mediavocab import (Credit, EntityKind, EntityRef, MediaType, RelationRole, Signals, Work, compare_signals,
+                        signal_hash)
+from mediavocab.models.signals import match_quality, signals_from
 from mediavocab.text import IdentityConflict, compare, merge, score, score_breakdown, work_hash
 
 
@@ -328,3 +332,187 @@ def test_two_media_give_one_answer_in_both_orders(titles):
     assert score(*works) == score(*works[::-1])
     assert score_breakdown(*works) == score_breakdown(*works[::-1])
     assert match_quality(*bags) == match_quality(*bags[::-1])
+
+
+# --- a volume number in brackets or with a zero in front -----------------------
+
+@pytest.mark.parametrize("a, b", [
+    ("Harbour Lights (Vol 2)", "Harbour Lights (Vol 1)"),
+    ("Harbour Lights [Vol. 2]", "Harbour Lights Vol 1"),
+    ("Harbour Lights-Vol 06", "Harbour Lights -Vol 02"),
+    ("Harbour Lights, Vol. 06", "Harbour Lights, Vol. 2"),
+    ("Harbour Lights (Volume 2) (Paperback)", "Harbour Lights (Volume 3)"),
+    ("Harbour Lights (Part II)", "Harbour Lights (Part 3)"),
+])
+def test_two_volume_numbers_are_two_titles(a, b):
+    for x, y in ((a, b), (b, a)):
+        assert _signals("title", x, y, MediaType.BOOK) == ["title"]
+        assert _works("title", x, y, MediaType.BOOK) == ["title"]
+
+
+@pytest.mark.parametrize("a, b", [
+    ("Harbour Lights (Vol 2)", "Harbour Lights Vol. 2"),
+    ("Harbour Lights [Vol 02]", "Harbour Lights, Volume 2"),
+    ("Harbour Lights-Vol 06", "Harbour Lights Vol. 6"),
+    ("Harbour Lights (Vol 2)", "Harbour Lights"),
+])
+def test_one_volume_number_in_two_forms_is_one_title(a, b):
+    assert _signals("title", a, b, MediaType.BOOK) == []
+    assert _signals("title", b, a, MediaType.BOOK) == []
+
+
+@pytest.mark.parametrize("a, b", [
+    ("Jujutsu Kaisen Volume 0", "Jujutsu Kaisen Vol. 2"),
+    ("Saga #0", "Saga Vol. 7"),
+    ("Harbour Lights Part 0", "Harbour Lights Pt. 2"),
+    ("Harbour Lights Vol. 0", "Harbour Lights Vol. 1"),
+    ("Harbour Lights (Vol 0)", "Harbour Lights (Vol 1)"),
+    ("Harbour Lights (Part One)", "Harbour Lights (Part Two)"),
+    ("Harbour Lights (Volume One)", "Harbour Lights (Volume Two)"),
+])
+def test_zero_and_number_words_are_volume_numbers(a, b):
+    for x, y in ((a, b), (b, a)):
+        assert _signals("title", x, y, MediaType.BOOK) == ["title"]
+        assert _works("title", x, y, MediaType.BOOK) == ["title"]
+
+
+@pytest.mark.parametrize("a, b", [
+    ("Harbour Lights (Vol 0)", "Harbour Lights Vol. 0"),
+    ("Harbour Lights (Volume Two)", "Harbour Lights Vol. 2"),
+    ("Harbour Lights (Part Time)", "Harbour Lights"),
+])
+def test_zero_and_number_words_in_two_forms_are_one_title(a, b):
+    assert _signals("title", a, b, MediaType.BOOK) == []
+    assert _signals("title", b, a, MediaType.BOOK) == []
+
+
+@pytest.mark.parametrize("main, aka", [("Harbour Lights (Vol 2)", "Luzes"), ("Luzes", "Harbour Lights (Vol 2)")])
+def test_another_volume_among_the_other_titles_does_not_score_in_either_order(main, aka):
+    one = Work(title="Harbour Lights (Vol 1)", media_type=MediaType.BOOK)
+    two = Work(title=main, media_type=MediaType.BOOK, aka=[aka])
+    assert max(score(one, two), score(two, one)) < 0.9
+    signals = [signals_from(w) for w in (one, two)]
+    assert match_quality(*signals) == match_quality(*signals[::-1]) < 0.9
+
+
+# --- usual forms of one artist name -------------------------------------------
+
+@pytest.mark.parametrize("a, b", [
+    ("P!nk", "Pink"),
+    ("AC/DC", "ACDC"),
+    ("Bach, Johann Sebastian", "Johann Sebastian Bach"),
+    ("Various Artist", "Various"),
+    ("Various Artists", "V.A."),
+    ("Various Artists", "Various"),
+])
+def test_usual_forms_of_one_artist_name_agree(a, b):
+    for x, y in ((a, b), (b, a)):
+        assert _signals("artist", x, y, MediaType.MUSIC) == []
+
+
+@pytest.mark.parametrize("a, b", [
+    ("J. R. R. Tolkien", "Christopher John Reuel Tolkien"),
+    ("J. R. R. Tolkien", "John Ronald Reuel Tolkien"),
+    ("M. Jackson", "Michael Jackson"),
+    ("Dan Gelo", "D'Angelo"),
+    ("The M", "Them"),
+    ("H.O.S.T.", "The Host"),
+    ("May-a", "Maya"),
+    ("C/A/T", "Cat"),
+    ("I, Robot", "Roboti"),
+    ("M.I.A.", "MIA"),
+    ("V & A", "Various Artists"),
+    ("J. Smith", "Jane Jones"),
+    ("J. Smith", "Smith"),
+    ("A Tribe", "Alpha Tribe"),
+    ("Plan B", "Plan Bee"),
+    ("Bach, Johann Sebastian", "Johann Christian Bach"),
+    ("Simon, Garfunkel", "Simon Smith"),
+    ("Various Artists", "Queen"),
+    ("Various Artists", "Various Cruelties"),
+    ("V. A.", "Victor Adams"),
+])
+def test_two_artists_stay_two(a, b):
+    for x, y in ((a, b), (b, a)):
+        assert _signals("artist", x, y, MediaType.MUSIC) == ["artist"]
+
+
+@pytest.mark.parametrize("a, b", [("P!nk", "Pink"), ("AC/DC", "ACDC")])
+def test_a_merge_of_two_forms_holds_one_credit(a, b):
+    def song(name):
+        return Work(title="Intro", media_type=MediaType.MUSIC, credits=[Credit(
+            entity=EntityRef(name=name, kind=EntityKind.PERSON), relation_role=RelationRole.PERFORMER)])
+
+    merged = merge(song(a), song(b))
+    assert [c.entity.name for c in merged.credits] == [a]
+    assert work_hash(merged) == work_hash(song(a))
+
+
+def _song(*credits, media_type=MediaType.MUSIC):
+    return Work(title="Intro", media_type=media_type, credits=[
+        Credit(entity=EntityRef(name=name, kind=EntityKind.PERSON, external_ids=ids),
+               relation_role=RelationRole.PERFORMER) for name, ids in credits])
+
+
+@pytest.mark.parametrize("a, b", [("AC/DC", "ACDC"), ("P!nk", "Pink")])
+def test_two_ids_of_one_kind_decide_over_a_form(a, b):
+    with pytest.raises(IdentityConflict):
+        merge(_song((a, {"mb": "1"})), _song((b, {"mb": "2"})))
+
+
+@pytest.mark.parametrize("credits", [
+    [("AC/DC", {"mb": "1"}), ("ACDC", {"mb": "2"}), ("AC DC", {})],
+    [("AC/DC", {"mb": "1"}), ("ACDC", {}), ("AC DC", {"dz": "5"})],
+    [("Pink", {"mb": "1"}), ("P!nk", {"mb": "2"}), ("Pink", {})],
+], ids=["two ids", "one name each", "one name twice"])
+def test_a_merge_moves_no_id_between_forms_in_any_order(credits):
+    results = []
+    for order in itertools.permutations(credits):
+        merged = merge(*[_song(c, media_type=MediaType.MOVIE) for c in order])
+        results.append({(c.entity.name, *sorted(c.entity.external_ids.items())) for c in merged.credits})
+    assert all(result == results[0] for result in results)
+    assert {name for name, *_ in results[0]} == {name for name, _ in credits}
+    assert {item for _, *ids in results[0] for item in ids} == {item for _, ids in credits for item in ids.items()}
+
+
+# --- forms of a version mark and of a number ----------------------------------
+
+@pytest.mark.parametrize("marked", ["Heroes (Live, 1994)", "Heroes (Live Session)", "Heroes (Remixed)"])
+def test_a_version_mark_is_another_recording(marked):
+    assert _signals("title", "Heroes", marked, MediaType.MUSIC) == ["title"]
+    assert _signals("title", marked, "Heroes", MediaType.MUSIC) == ["title"]
+
+
+@pytest.mark.parametrize("subtitle", ["The Place Where We Live", "Born to Live", "Long Live"])
+def test_a_subtitle_that_ends_in_live_is_no_mark(subtitle):
+    assert _signals("title", "Heaven", f"Heaven ({subtitle})", MediaType.MUSIC) == []
+
+
+@pytest.mark.parametrize("a, b, medium", [
+    ("Friday the 13th", "Friday the 12th", MediaType.MOVIE),
+    ("Harbour Lights (Part First)", "Harbour Lights (Part Second)", MediaType.BOOK),
+    ("Harbour Lights (Volume Zero)", "Harbour Lights (Volume One)", MediaType.BOOK),
+])
+def test_ordinals_and_zero_tell_two_titles_apart(a, b, medium):
+    assert _signals("title", a, b, medium) == ["title"]
+    assert _signals("title", b, a, medium) == ["title"]
+
+
+@pytest.mark.parametrize("a, b", [
+    ("The Thirty-Nine Steps", "The 39 Steps"),
+    ("Ninety Nine Red Balloons", "99 Red Balloons"),
+    ("Fifteen Men", "15 Men"),
+    ("Harbour Lights (Volume Zero)", "Harbour Lights Vol. 0"),
+    ("Harbour Lights (Part First)", "Harbour Lights Part 1"),
+])
+def test_one_number_in_words_and_digits_is_one_title(a, b):
+    assert _signals("title", a, b, MediaType.BOOK) == []
+    assert _signals("title", b, a, MediaType.BOOK) == []
+
+
+@pytest.mark.parametrize("mark", ["- ", ": "])
+def test_many_subtitle_marks_take_linear_time(mark):
+    title = "x " + mark * 3000
+    start = time.perf_counter()
+    _signals("title", title, title + "y", MediaType.BOOK)
+    assert time.perf_counter() - start < 1

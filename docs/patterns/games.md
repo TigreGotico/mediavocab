@@ -87,4 +87,4 @@ the same comparison tolerances. The platform is a *Release* axis (T6);
 MediaType stays as `GAME` across every port.
 
 ---
-[← Adult media](adult-media.md) · [Home](../README.md) · [Interactive fiction and voice games →](interactive-fiction.md)
+[← Soundtracks](soundtracks.md) · [Home](../index.md) · [Interactive fiction and voice games →](interactive-fiction.md)

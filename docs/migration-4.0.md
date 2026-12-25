@@ -120,4 +120,4 @@ gives an old country name, and `Work` raises.
 - A program that stores hashes must compute them again from the source fields.
 
 ---
-[← Stability policy](stability.md) · [Home](README.md) · [Migrating to 1.0 →](migration-1.0.md)
+[← Stability policy](stability.md) · [Home](index.md) · [Migrating to 1.0 →](migration-1.0.md)

@@ -1,11 +1,11 @@
 {
- "mediavocab": "3.8.2a1",
+ "mediavocab": "4.0.3a1",
  "headline": {
   "positive": 1057,
   "negative": 1142,
   "precision": 0.9906,
-  "recall": 0.8931,
-  "f1": 0.9393,
+  "recall": 0.894,
+  "f1": 0.9398,
   "signal_hash_equal": 0.0596,
   "match_key_equal": 0.8486,
   "match_key_collision": 0.4842
@@ -14,8 +14,8 @@
   "positive": 553,
   "negative": 1142,
   "precision": 0.9803,
-  "recall": 0.8101,
-  "f1": 0.8871,
+  "recall": 0.8119,
+  "f1": 0.8882,
   "signal_hash_equal": 0.1139,
   "match_key_equal": 0.7107,
   "match_key_collision": 0.4842
@@ -24,8 +24,8 @@
   "positive": 924,
   "negative": 868,
   "precision": 0.9891,
-  "recall": 0.8831,
-  "f1": 0.9331,
+  "recall": 0.8842,
+  "f1": 0.9337,
   "signal_hash_equal": 0.0292,
   "match_key_equal": 0.9026,
   "match_key_collision": 0.5276
@@ -33,9 +33,9 @@
  "headline_without_hard_or_one_side_lacks": {
   "positive": 420,
   "negative": 868,
-  "precision": 0.9726,
-  "recall": 0.7619,
-  "f1": 0.8545,
+  "precision": 0.9727,
+  "recall": 0.7643,
+  "f1": 0.856,
   "signal_hash_equal": 0.0643,
   "match_key_equal": 0.7857,
   "match_key_collision": 0.5276
@@ -44,8 +44,8 @@
   "positive": 1205,
   "negative": 1142,
   "precision": 0.9906,
-  "recall": 0.7842,
-  "f1": 0.8754,
+  "recall": 0.7851,
+  "f1": 0.8759,
   "signal_hash_equal": 0.0523,
   "match_key_equal": 0.7444,
   "match_key_collision": 0.4842
@@ -171,8 +171,8 @@
    "positive": 159,
    "negative": 217,
    "precision": 1.0,
-   "recall": 0.8616,
-   "f1": 0.9257,
+   "recall": 0.8679,
+   "f1": 0.9293,
    "signal_hash_equal": 0.0189,
    "match_key_equal": 0.6604,
    "match_key_collision": 0.5899
@@ -243,8 +243,8 @@
    "positive": 155,
    "negative": 217,
    "precision": 1.0,
-   "recall": 0.8581,
-   "f1": 0.9236,
+   "recall": 0.8645,
+   "f1": 0.9273,
    "signal_hash_equal": 0.0194,
    "match_key_equal": 0.6516,
    "match_key_collision": 0.5899
@@ -528,7 +528,7 @@
   "positive/title_variant": {
    "pairs": 59,
    "share_of_side": 0.049,
-   "compare_signals_match": 0.2712,
+   "compare_signals_match": 0.2881,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0339
   },
@@ -555,28 +555,84 @@
   }
  },
  "hand": {
-  "positive": 4,
-  "negative": 6,
+  "positive": 13,
+  "negative": 19,
   "precision": 1.0,
-  "recall": 1.0,
-  "f1": 1.0,
-  "signal_hash_equal": 1.0,
-  "match_key_equal": 1.0,
-  "match_key_collision": 0.0,
+  "recall": 0.9231,
+  "f1": 0.96,
+  "signal_hash_equal": 0.3846,
+  "match_key_equal": 0.6923,
+  "match_key_collision": 0.5263,
   "by_kind": {
    "negative/ft_length": {
     "pairs": 6,
-    "share_of_side": 1.0,
+    "share_of_side": 0.3158,
     "compare_signals_match": 0.0,
     "signal_hash_equal": 0.0,
     "match_key_equal": 0.0
    },
+   "negative/ordinal": {
+    "pairs": 1,
+    "share_of_side": 0.0526,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   },
+   "negative/other_artist": {
+    "pairs": 8,
+    "share_of_side": 0.4211,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 1.0
+   },
+   "negative/version_mark": {
+    "pairs": 1,
+    "share_of_side": 0.0526,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 1.0,
+    "match_key_equal": 1.0
+   },
+   "negative/volume_mark": {
+    "pairs": 3,
+    "share_of_side": 0.1579,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 0.3333,
+    "match_key_equal": 0.3333
+   },
+   "positive/artist_form": {
+    "pairs": 4,
+    "share_of_side": 0.3077,
+    "compare_signals_match": 0.75,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 1.0
+   },
    "positive/ft_credit": {
     "pairs": 4,
-    "share_of_side": 1.0,
+    "share_of_side": 0.3077,
     "compare_signals_match": 1.0,
     "signal_hash_equal": 1.0,
     "match_key_equal": 1.0
+   },
+   "positive/live_in_subtitle": {
+    "pairs": 1,
+    "share_of_side": 0.0769,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 1.0,
+    "match_key_equal": 1.0
+   },
+   "positive/number_words": {
+    "pairs": 1,
+    "share_of_side": 0.0769,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   },
+   "positive/volume_form": {
+    "pairs": 3,
+    "share_of_side": 0.2308,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
    }
   }
  }

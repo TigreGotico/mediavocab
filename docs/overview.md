@@ -22,6 +22,7 @@ dependencies.
 | `mediavocab.models` | `Work`, `Release`, `Appearance`, `Chapter`, `AccessibilityTrack`, `AvailabilityWindow`, `LocalizedTitle`, `WorkRelation`, `ReleaseRelation`, `Entity`, `EntityRef`, `Membership`, `Credit`, `ExternalIds`, `License`, `Signals`. Pydantic v2. |
 | `mediavocab.text` | Normalisation, fuzzy matching, work / release comparison and scoring, SHA-256 identity hashes (`work_hash` / `release_hash`), merge with `MergeStrategy` / `IdentityConflict`, title parser, content classifier, ISO 639 / 3166 / 8601 / ISBN helpers. |
 | `mediavocab.helpers` | Classifier predicates (`is_not_media`, `is_device_entity`, `is_continuous_release`), credit lookups (`director`, `author`, `performers`, `filmography_of`, `episodes_of`), and release availability / rights predicates (`is_available`, `release_is_open`, `release_allows_commercial`). Non-normative. |
+| `mediavocab.io` | `mediavocab.io.schema_org`: `work_to_schema_org` and `release_to_schema_org`, which give a schema.org JSON-LD dictionary. |
 
 ## Design highlights
 
@@ -101,4 +102,4 @@ governs a symbol, open it. To find the code for a clause, grep the clause id
   CLI / web server. Consumes metadatarr's resolver.
 
 ---
-[Home](README.md) · [mediavocab: Formal Specification →](mediavocab_spec.md)
+[← Quickstart](quickstart.md) · [Home](index.md) · [Taxonomy reference →](taxonomy.md)

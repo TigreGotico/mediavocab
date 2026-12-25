@@ -124,4 +124,4 @@ it becomes its own Work whose `series_title` is the channel name:
 exactly as a specific radio programme on a station is its own Work.
 
 ---
-[← Quality and release ranking](quality-and-ranking.md) · [Home](../README.md) · [IoT and device-mediated playback →](iot-devices.md)
+[← Model a radio station](radio.md) · [Home](../index.md) · [Soundtracks →](soundtracks.md)

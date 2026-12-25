@@ -10,7 +10,7 @@ mediavocab is the shared vocabulary and pydantic data model for media works. The
 | `mediavocab/models/` | the pydantic v2 models |
 | `mediavocab/text/` | normalisation, comparison, identity hashes, ISO helpers |
 | `mediavocab/helpers/` | classifier predicates and credit and release queries |
-| `docs/` | the specification, the reference pages and the pattern guides; start at `docs/README.md` |
+| `docs/` | the specification, the reference pages and the pattern guides; start at `docs/index.md` |
 | `examples/` | runnable examples |
 | `tests/` | the test suite |
 
