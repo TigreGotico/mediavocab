@@ -29,14 +29,14 @@ from mediavocab.taxonomy.genre import GENRE_MOTION_COMIC
 print_comic = Work(
     title="Watchmen",
     media_type=MediaType.COMIC, year=1986,
-    publication_country="US",
+    country="US",
     series_title="Watchmen", episode=1,
 )
 
 motion_comic = Work(
     title="Watchmen: Motion Comic",
     media_type=MediaType.EPISODIC_SERIES, year=2008,
-    production_country="US", language="en",
+    country="US", language="en",
     content_genres=[GENRE_MOTION_COMIC],
     series_title="Watchmen: Motion Comic", season=1, episode=1,
     relations=[WorkRelation(

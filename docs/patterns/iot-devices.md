@@ -63,7 +63,7 @@ kitchen_device = Entity(
 kitchen_work = Work(
     title="Kitchen Radio",
     media_type=MediaType.RADIO,
-    broadcaster_country="GB",
+    country="GB",
     external_ids={"home_assistant_entity_id": "media_player.kitchen_radio"},
 )
 

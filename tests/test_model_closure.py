@@ -44,9 +44,9 @@ def test_scheduled_broadcast_is_release_with_window():
     Work carrying an AvailabilityWindow whose [start, end) is the slot.
     The station is itself a Work (T4)."""
     station = Work(title="BBC Radio 4", media_type=MediaType.RADIO,
-                   broadcaster_country="GB")
+                   country="GB")
     programme = Work(title="The Archers", media_type=MediaType.AUDIO_DRAMA,
-                     broadcaster_country="GB", episode=1)
+                     country="GB", episode=1)
     airing = Release(
         work=programme,
         availability_windows=[AvailabilityWindow(

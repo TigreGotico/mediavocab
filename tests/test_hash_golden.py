@@ -20,18 +20,18 @@ from mediavocab.text import work_hash, release_hash
 def _works():
     return {
         "movie_full": Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982,
-                           production_country="US", language="en", runtime=117.0,
+                           country="US", language="en", runtime=117.0,
                            variant_kind=VariantKind.DIRECTORS, edition="Final Cut",
                            source_format="bluray"),
         "movie_trailer": Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982,
-                              production_country="US", content_form=ContentForm.TRAILER),
+                              country="US", content_form=ContentForm.TRAILER),
         "music": Work(title="Battery", media_type=MediaType.MUSIC, year=1986,
-                      publication_country="US", language="en", runtime=312.0),
+                      country="US", language="en", runtime=312.0),
         "radio": Work(title="BBC Radio 4", media_type=MediaType.RADIO,
-                      broadcaster_country="GB", language="en"),
+                      country="GB", language="en"),
         "episode": Work(title="Ozymandias", media_type=MediaType.EPISODIC_SERIES,
                         series_title="Breaking Bad", season=5, episode=14, year=2013),
-        "book": Work(title="Dune", media_type=MediaType.BOOK, publication_country="US",
+        "book": Work(title="Dune", media_type=MediaType.BOOK, country="US",
                      language="en", year=1965),
     }
 
@@ -46,8 +46,8 @@ WORK_HASH_GOLDEN = {
 }
 
 
-_MUSIC = Work(title="Battery", media_type=MediaType.MUSIC, year=1986, publication_country="US")
-_MOVIE = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982, production_country="US")
+_MUSIC = Work(title="Battery", media_type=MediaType.MUSIC, year=1986, country="US")
+_MOVIE = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982, country="US")
 
 
 def _releases():

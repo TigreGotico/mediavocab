@@ -231,7 +231,7 @@ def test_compare_signals_agrees_with_the_hash(ours, theirs):
 
 @pytest.mark.parametrize("ours, theirs", [
     ({"language": "eng"}, {"language": "en"}),
-    ({"production_country": "US"}, {"production_country": "USA"}),
+    ({"country": "US"}, {"country": "USA"}),
 ])
 def test_compare_works_agrees_with_the_hash(ours, theirs):
     from mediavocab import MediaType, Work
@@ -256,7 +256,7 @@ def test_one_hash_for_one_country(spelling, code):
     from mediavocab import MediaType, Release, Signals, Work, signal_hash
     from mediavocab.text import release_hash, work_hash
     def hashes(country):
-        work = Work(title="Dune", media_type=MediaType.MOVIE, production_country=country)
+        work = Work(title="Dune", media_type=MediaType.MOVIE, country=country)
         return (work_hash(work), release_hash(Release(work=work, region=country)),
                 signal_hash(Signals(title="Dune", country=country, region=country)))
     assert hashes(spelling) == hashes(code)
@@ -268,7 +268,7 @@ def test_one_hash_for_one_country(spelling, code):
 def test_a_former_country_keeps_its_hash(country):
     from mediavocab import MediaType, Work
     from mediavocab.text import work_hash
-    work = Work(title="Dune", media_type=MediaType.MOVIE, production_country=country)
+    work = Work(title="Dune", media_type=MediaType.MOVIE, country=country)
     assert work_hash(work) == hashlib.sha256("\x1f".join(
         ["dune", "movie", "primary", "", country.upper()] + [""] * 8).encode()).hexdigest()
 

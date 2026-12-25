@@ -172,7 +172,7 @@ def _build_provider_pyradios():
         "name": "Antena 1", "url": "https://stream.example.com/a1", "countrycode": "PT",
         "tags": "pop,news", "codec": "MP3", "bitrate": 128, "stationuuid": "x",
     })
-    assert release.work.broadcaster_country == "PT"
+    assert release.work.country == "PT"
     return release
 
 

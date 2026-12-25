@@ -189,10 +189,9 @@ release_hash(r) -> str            # stable SHA-256 over Release identity fields
 IDENTITY_FIELDS: frozenset[str]   # fields that trigger IdentityConflict on disagreement
 ```
 
-`IDENTITY_FIELDS` is the authoritative set of 15 field names whose disagreement
+`IDENTITY_FIELDS` is the authoritative set of 13 field names whose disagreement
 constitutes two different Works (and can raise `IdentityConflict` in strict merge):
-`title`, `media_type`, `content_form`, `year`, `production_country`,
-`publication_country`, `broadcaster_country`, `language`, `runtime`,
+`title`, `media_type`, `content_form`, `year`, `country`, `language`, `runtime`,
 `season`, `episode`, `series_title`, `variant_kind`, `edition`, `source_format`.
 Import via `from mediavocab.text import IDENTITY_FIELDS` or
 `from mediavocab.text.compare import IDENTITY_FIELDS`.

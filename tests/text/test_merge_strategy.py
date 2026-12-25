@@ -173,21 +173,19 @@ def test_mergestrategy_importable_from_top_level():
 def test_country_slot_importable_from_text():
     from mediavocab.text import country_slot
     from mediavocab import MediaType, Work
-    w = Work(title="x", media_type=MediaType.MUSIC, publication_country="GB")
+    w = Work(title="x", media_type=MediaType.MUSIC, country="GB")
     assert country_slot(w) == "GB"
 
 
-def test_merge_never_fills_a_second_country_slot():
-    a = Work(title="A", media_type=MediaType.MOVIE, production_country="US")
-    b = Work(title="A", media_type=MediaType.MOVIE, publication_country="GB")
-    m = merge(a, b)
-    assert (m.production_country, m.publication_country, m.broadcaster_country) == ("US", "", "")
-    assert Work(**m.model_dump()).production_country == "US"
+def test_merge_keeps_the_first_country():
+    a = Work(title="A", media_type=MediaType.MOVIE, country="US")
+    b = Work(title="A", media_type=MediaType.MOVIE, country="GB")
+    assert merge(a, b).country == "US"
 
 
 def test_merge_takes_a_country_when_the_base_has_none():
     a = Work(title="A", media_type=MediaType.MOVIE)
-    b = Work(title="A", media_type=MediaType.MOVIE, publication_country="GB")
-    c = Work(title="A", media_type=MediaType.MOVIE, production_country="US")
+    b = Work(title="A", media_type=MediaType.MOVIE, country="GB")
+    c = Work(title="A", media_type=MediaType.MOVIE, country="US")
     m = merge(a, b, c)
-    assert (m.production_country, m.publication_country) == ("", "GB")
+    assert m.country == "GB"

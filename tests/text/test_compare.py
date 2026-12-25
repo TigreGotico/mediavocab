@@ -48,9 +48,9 @@ def test_compare_runtime_exceeds_tolerance_music():
 
 def test_merge_first_non_empty_wins(blade_runner):
     partial = Work(title="Blade Runner", media_type=MediaType.MOVIE,
-                   production_country="GB", language="")
+                   country="GB", language="")
     merged = merge(blade_runner, partial)
-    assert merged.production_country == "US"   # base wins (non-empty)
+    assert merged.country == "US"   # base wins (non-empty)
     assert merged.language == "en"             # base wins
     assert merged.year == 1982
 
@@ -201,20 +201,20 @@ def test_compare_emits_media_type_conflict():
 def test_compare_emits_country_slot_conflict():
     """When both Works fill the same country slot with different values, compare fires."""
     a = Work(title="Office", media_type=MediaType.EPISODIC_SERIES,
-             production_country="US")
+             country="US")
     b = Work(title="Office", media_type=MediaType.EPISODIC_SERIES,
-             production_country="GB")
+             country="GB")
     fields = [c.field for c in compare(a, b)]
-    assert "production_country" in fields
+    assert "country" in fields
 
 
 def test_compare_does_not_emit_country_when_only_one_side_set():
     """If only one side has country, that's unknown, not a conflict."""
     a = Work(title="Office", media_type=MediaType.EPISODIC_SERIES,
-             production_country="US")
+             country="US")
     b = Work(title="Office", media_type=MediaType.EPISODIC_SERIES)
     fields = [c.field for c in compare(a, b)]
-    assert "production_country" not in fields
+    assert "country" not in fields
 
 
 # ---------------------------------------------------------------------------
@@ -287,9 +287,9 @@ def test_release_license_empty_when_unset():
 
 
 @pytest.mark.parametrize("field,a,b", [
-    ("production_country", "GB", "UK"),
-    ("production_country", "United Kingdom", "gb"),
-    ("production_country", "US", "USA"),
+    ("country", "GB", "UK"),
+    ("country", "United Kingdom", "gb"),
+    ("country", "US", "USA"),
     ("language", "en", "eng"),
     ("language", "en", "English"),
 ])
@@ -302,7 +302,7 @@ def test_score_reads_country_and_language_as_compare_does(field, a, b):
     assert (parts.country, parts.language, parts.total) == (1.0, 1.0, 1.0)
 
 
-@pytest.mark.parametrize("field,a,b", [("production_country", "GB", "US"), ("language", "eng", "pt")])
+@pytest.mark.parametrize("field,a,b", [("country", "GB", "US"), ("language", "eng", "pt")])
 def test_score_still_halves_on_another_country_or_language(field, a, b):
     x = Work(title="Heat", media_type=MediaType.MOVIE, **{field: a})
     y = Work(title="Heat", media_type=MediaType.MOVIE, **{field: b})

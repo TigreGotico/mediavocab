@@ -139,15 +139,6 @@ def test_a_series_title_is_compared_as_a_title(a, b, agrees):
     assert score(x, y) == (1.0 if agrees else 0.5)
 
 
-# --- country slot -------------------------------------------------------------
-
-def test_score_reads_two_country_slots_apart_as_compare_does():
-    x = Work(title="Heat", media_type=MediaType.MOVIE, production_country="GB")
-    y = Work(title="Heat", media_type=MediaType.MOVIE, publication_country="US")
-    assert compare(x, y) == []
-    assert score(x, y) == 1.0
-
-
 # --- the error of a strict merge ---------------------------------------------
 
 def _strict(**pairs):
@@ -173,9 +164,9 @@ def test_strict_merge_names_each_field_that_compare_reports():
 def test_strict_merge_names_the_hash_input_when_compare_reports_nothing():
     assert _strict(runtime=(6000.0, 6200.0)).fields == ["runtime"]
     assert _strict(year=(1995, 1996)).fields == ["year"]
-    assert _strict(production_country=("", "GB")).fields == ["production_country"]
-    a = Work(title="Heat", media_type=MediaType.MOVIE, production_country="GB")
-    b = Work(title="Heat", media_type=MediaType.MOVIE, publication_country="US")
+    assert _strict(country=("", "GB")).fields == ["country"]
+    a = Work(title="Heat", media_type=MediaType.MOVIE, country="GB")
+    b = Work(title="Heat", media_type=MediaType.MOVIE, country="US")
     with pytest.raises(IdentityConflict) as error:
         merge(a, b, strict=True)
     assert error.value.values == ["GB", "US"]

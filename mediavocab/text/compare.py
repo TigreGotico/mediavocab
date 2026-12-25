@@ -71,12 +71,10 @@ _EPISODIC_MEDIA = frozenset({
     MediaType.AUDIO_DRAMA, MediaType.TV,
 })
 
-_COUNTRY_SLOTS = ("production_country", "publication_country", "broadcaster_country")
-
 # (Work field, entry of identity.FIELDS), in the order of the reported conflicts.
 _COMPARED = (
     ("title", "title"), ("year", "year"), ("media_type", "media_type"), ("runtime", "runtime"),
-    *((slot, "country") for slot in _COUNTRY_SLOTS),
+    ("country", "country"),
     ("language", "language"), ("season", "season"), ("episode", "episode"),
     ("series_title", "series_title"), ("variant_kind", "variant_kind"), ("edition", "edition"),
     ("source_format", "source_format"), ("content_form", "content_form"),
@@ -87,7 +85,7 @@ IDENTITY_FIELDS: frozenset = frozenset(field for field, _ in _COMPARED)
 
 
 def country_slot(w: Work) -> str:
-    """Return the one non-empty country slot, or `""` (§6.3)."""
+    """The country of ``w``, or `""` (§6.3)."""
     return w.country
 
 
@@ -97,7 +95,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
 
     Compared (only when both sides have a value):
         title, year, runtime (by medium), media_type, language,
-        season, episode, series_title, country (one of the three slots),
+        season, episode, series_title, country,
         variant_kind, edition, source_format, content_form.
 
     Description / routing fields (aka, localized_titles, content_genres,
@@ -114,8 +112,6 @@ def compare(a: Work, b: Work) -> List[Conflict]:
         if ours is None or theirs is None or ours == theirs:
             continue
         medium = (shared_medium(a.media_type, b.media_type),) if rule in ("title", "year", "runtime") else ()
-        if rule == "country" and any(c.field in _COUNTRY_SLOTS for c in conflicts):
-            continue
         if (disagree(rule, *(titles if field == "title" else (ours, theirs)), *medium)
                 or field == "title" and other_version(a, b, medium[0])):
             conflicts.append(Conflict(field=field, ours=ours, theirs=theirs))
@@ -198,11 +194,7 @@ def _factors(query: Work, candidate: Work) -> tuple:
     year = _factor("year", query.year, candidate.year, shared_medium(query.media_type, candidate.media_type))
     media_type = _factor("media_type", query.media_type, candidate.media_type)
     content_form = _factor("content_form", query.content_form, candidate.content_form)
-    country = 1.0
-    for slot in _COUNTRY_SLOTS:
-        ours, theirs = getattr(query, slot), getattr(candidate, slot)
-        if ours and theirs:  # a Work fills one slot, so one pass at most gets here
-            country = _factor("country", ours, theirs)
+    country = _factor("country", query.country, candidate.country) if query.country and candidate.country else 1.0
     language = _factor("language", query.language, candidate.language)
     series = 1.0
     if query.media_type in _EPISODIC_MEDIA or candidate.media_type in _EPISODIC_MEDIA:
@@ -254,12 +246,8 @@ def _check_identity_agreement(works):
         if work_hash(w) == work_hash(base):
             continue
         fields = [c.field for c in compare(base, w)] or [
-            next(slot for x in (base, w) for slot in _COUNTRY_SLOTS if getattr(x, slot))
-            if name == "country" else name
-            for name, ours, theirs in zip(_HASHED, _hash_keys(base), _hash_keys(w))
-            if ours != theirs]
-        name = "country" if fields[0] in _COUNTRY_SLOTS else fields[0]
-        raise IdentityConflict(fields[0], [getattr(base, name), getattr(w, name)], fields)
+            name for name, ours, theirs in zip(_HASHED, _hash_keys(base), _hash_keys(w)) if ours != theirs]
+        raise IdentityConflict(fields[0], [getattr(base, fields[0]), getattr(w, fields[0])], fields)
 
 
 def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
@@ -294,9 +282,6 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
     for w in works[1:]:
         for name in type(w).model_fields:
             if name in LIST_FIELDS:
-                continue
-            # A Work holds one country slot; a filled one closes the others.
-            if name in _COUNTRY_SLOTS and base.country:
                 continue
             cur = getattr(base, name)
             new = getattr(w, name)

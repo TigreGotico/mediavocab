@@ -77,7 +77,7 @@ work = Work(
     year=1997,
     runtime=134 * 60.0,
     language="ja",
-    production_country="JP",
+    country="JP",
     content_genres=["anime", "fantasy"],
 )
 

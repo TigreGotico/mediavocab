@@ -3,7 +3,7 @@
 covers: the axioms, theorems and operations that the code implements
 source: mediavocab/
 generated: no
-verify: python -c 'import enum, re, sys, mediavocab as m, mediavocab.text, mediavocab.models.work as w, mediavocab.taxonomy as x; t=open("docs/mediavocab_spec.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; c=sys.modules["mediavocab.text.compare"]; bad=[]; blocks=re.findall(r"^class (\w+)\(str, Enum\):\n((?:[ \n].*\n|\n)*)", t, re.M); bad+=[n for n, b in blocks if dict(re.findall(r"^    ([A-Z_0-9]+) *= \"(.*?)\"", b, re.M)) != {k: v.value for k, v in vars(m).get(n, vars(x).get(n)).__members__.items()}]; q=dict(re.findall(r"^    MediaType\.(\w+): +(\w+),", t, re.M)); bad+=[k.name for k, v in c.RUNTIME_HASH_QUANTUM_S.items() if q.get(k.name) != ("QUANTUM_SKIP" if v == -1 else str(v))]; bad+=[k for k, v in re.findall(r"^(GENRE_\w+) *= \"(.*?)\"", t, re.M) if getattr(x.genre, k, None) != v]; s=re.findall(r"^\| ([A-Z_, ]+) +\| `(\w+_country)`", t, re.M); bad+=[(k, f) for a, f in s for k in a.split(", ") if m.COUNTRY_SLOT_FOR[m.MediaType[k.strip()]] != f]; bad+=[(k, v) for f in (x.MEDIA_TYPE_TO_PLAYBACK_TYPE, x.MEDIA_TYPE_TO_STRUCTURE) for k, v in f.items() if k not in x.PIPELINE_SENTINELS and not re.search(r"^\| `%s` +\| .*`%s`" % (v.name, k.name), t, re.M)]; assert len(blocks) > 14 and len(s) == 3 and "**Version:** %s " % m.SPEC_VERSION in t and not bad, (len(blocks), bad)' && python -m pytest -q tests/test_spec_axioms.py tests/test_spec_citations.py
+verify: python -c 'import enum, re, sys, mediavocab as m, mediavocab.text, mediavocab.models.work as w, mediavocab.taxonomy as x; t=open("docs/mediavocab_spec.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; c=sys.modules["mediavocab.text.compare"]; bad=[]; blocks=re.findall(r"^class (\w+)\(str, Enum\):\n((?:[ \n].*\n|\n)*)", t, re.M); bad+=[n for n, b in blocks if dict(re.findall(r"^    ([A-Z_0-9]+) *= \"(.*?)\"", b, re.M)) != {k: v.value for k, v in vars(m).get(n, vars(x).get(n)).__members__.items()}]; q=dict(re.findall(r"^    MediaType\.(\w+): +(\w+),", t, re.M)); bad+=[k.name for k, v in c.RUNTIME_HASH_QUANTUM_S.items() if q.get(k.name) != ("QUANTUM_SKIP" if v == -1 else str(v))]; bad+=[k for k, v in re.findall(r"^(GENRE_\w+) *= \"(.*?)\"", t, re.M) if getattr(x.genre, k, None) != v]; bad+=[(k, v) for f in (x.MEDIA_TYPE_TO_PLAYBACK_TYPE, x.MEDIA_TYPE_TO_STRUCTURE) for k, v in f.items() if k not in x.PIPELINE_SENTINELS and not re.search(r"^\| `%s` +\| .*`%s`" % (v.name, k.name), t, re.M)]; assert len(blocks) > 14 and "**Version:** %s " % m.SPEC_VERSION in t and not bad, (len(blocks), bad)' && python -m pytest -q tests/test_spec_axioms.py tests/test_spec_citations.py
 see: quickstart.md
 -->
 
@@ -1429,10 +1429,9 @@ class Work(BaseModel):
                                              # (Quebec FR+EN: language="fr", original_languages=["fr","en"]).
                                              # Empty for single-language Works.
 
-    # Geographic provenance (exactly one is non-empty per MediaType; validator enforced)
-    production_country:  str = ""            # MOVIE, SHORT_FILM, EPISODIC_SERIES, MUSIC_VIDEO, GAME, INTERACTIVE_FICTION
-    publication_country: str = ""            # BOOK, COMIC, MUSIC, AUDIOBOOK
-    broadcaster_country: str = ""            # RADIO, TV, PODCAST, AUDIO_DRAMA
+    # Geographic provenance
+    country: str = ""                        # where a film was produced, a book or a record published,
+                                             # a station broadcasts from; "" = unknown or several
 
     # Episode / series structure (uniform across all episodic media)
     season: Optional[int] = None
@@ -1471,33 +1470,13 @@ class Work(BaseModel):
                 "Work.media_type must be a concrete kind; "
                 "GENERIC, NOT_MEDIA, and CONTROL are pipeline sentinels (T8)"
             )
-        # Country-slot exclusivity: at most one of the three non-empty.
-        slots = [self.production_country, self.publication_country, self.broadcaster_country]
-        if sum(1 for s in slots if s) > 1:
-            raise ValueError("at most one country slot may be set")
         return self
 ```
 
-`country` is an input of the constructor, which puts it in the slot of the
-media type, and a read-only property of the slot that is set.
-
-**Country slots.** Per MediaType:
-
-| MediaType                                                      | Slot                  |
-|----------------------------------------------------------------|-----------------------|
-| MOVIE, SHORT_FILM, EPISODIC_SERIES, MUSIC_VIDEO, GAME, INTERACTIVE_FICTION | `production_country`  |
-| MUSIC, BOOK, COMIC, AUDIOBOOK                                  | `publication_country` |
-| RADIO, TV, PODCAST, AUDIO_DRAMA                                | `broadcaster_country` |
-| SOUND_EFFECT, PROCEDURAL_AMBIENT, PLAYLIST                     | none (all three `""`) |
-
-International co-productions and Works without a single origin leave all
-three empty.
-
-The model validator enforces *at most one slot non-empty*: it is valid for
-all three slots to be empty (international productions, PLAYLIST, SOUND_EFFECT).
-The validator does NOT enforce which slot matches the MediaType. The table
-is editorial guidance for canonical records. Ingestion code may populate
-the slot that best fits the source metadata.
+**Country.** A Work has one `country`. International co-productions and Works
+without a single origin leave it empty. `production_country`,
+`publication_country` and `broadcaster_country` are no fields: a filled one
+raises and names `country`.
 
 **Edition, packaging, and variant disambiguation.**
 
@@ -1858,7 +1837,7 @@ battery = Work(
     media_type=MediaType.MUSIC,
     year=1986,
     runtime=312.0,
-    publication_country="US",
+    country="US",
     language="en",
     content_genres=["metal", "thrash"],
     credits=[
@@ -1881,7 +1860,7 @@ master_of_puppets = Work(
     media_type=MediaType.MUSIC,
     year=1986,
     runtime=3290.0,
-    publication_country="US",
+    country="US",
     language="en",
     content_genres=["metal", "thrash"],
     credits=[
@@ -1928,7 +1907,7 @@ master_of_puppets_remastered = Work(
     media_type=MediaType.MUSIC,
     year=2017,
     runtime=3290.0,
-    publication_country="US",
+    country="US",
     language="en",
     variant_kind=VariantKind.REMASTERED,
     content_genres=["metal", "thrash"],
@@ -2124,10 +2103,7 @@ def work_hash(w: Work) -> str:
     Notes:
     - `content_form` is included by A8: a trailer and the primary work share
       (title, year, media_type) and would otherwise collide.
-    - `country_slot(w)` reads whichever of production_country /
-      publication_country / broadcaster_country is non-empty (at most one,
-      enforced by the Work validator). Returns `""` when all three are empty
-      (international co-productions, SOUND_EFFECT, PROCEDURAL_AMBIENT, PLAYLIST).
+    - `country_slot(w)` is `w.country`.
     - `series_title` is included because two shows can share season+episode+title
       (S01E01 'Pilot' is a common collision).
 
@@ -2190,7 +2166,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     Compared (only when both sides have a value):
         title, year, runtime (by medium),
         media_type, language, season, episode, series_title,
-        production_country, publication_country, broadcaster_country,
+        country,
         variant_kind, edition, source_format, content_form.
 
     Out of scope:
@@ -2520,8 +2496,7 @@ its fields fall into these two classes:
 **Immutable**: changing these produces a *different* Work:
 
 - `media_type`, `content_form`, `year`, `runtime` (except for PLAYLIST),
-  `production_country`, `publication_country`, `broadcaster_country`,
-  `language`, `season`, `episode`, `series_title`, `variant_kind`,
+  `country`, `language`, `season`, `episode`, `series_title`, `variant_kind`,
   `edition`, `source_format`.
 
 (These are the inputs to `work_hash`. §6.3.)

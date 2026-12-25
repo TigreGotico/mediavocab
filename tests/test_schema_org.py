@@ -9,7 +9,7 @@ from mediavocab.io import work_to_schema_org, release_to_schema_org
 
 def _movie():
     return Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982,
-                runtime=7020.0, language="en", production_country="US",
+                runtime=7020.0, language="en", country="US",
                 content_genres=["sci_fi", "noir"],
                 external_ids={"imdb": "tt0083658", "wikidata": "Q104878"})
 

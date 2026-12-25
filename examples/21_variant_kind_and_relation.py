@@ -24,7 +24,7 @@ def main() -> None:
         media_type=MediaType.MOVIE,
         year=1982,
         runtime=117 * 60.0,
-        production_country="US",
+        country="US",
         language="en",
         variant_kind=VariantKind.THEATRICAL,
     )
@@ -35,7 +35,7 @@ def main() -> None:
         media_type=MediaType.MOVIE,
         year=1992,                          # re-released year
         runtime=116 * 60.0,
-        production_country="US",
+        country="US",
         language="en",
         variant_kind=VariantKind.DIRECTORS, # what THIS record is
         relations=[
@@ -53,7 +53,7 @@ def main() -> None:
         media_type=MediaType.MOVIE,
         year=2007,
         runtime=117 * 60.0,
-        production_country="US",
+        country="US",
         language="en",
         variant_kind=VariantKind.DIRECTORS,
         edition="Final Cut",

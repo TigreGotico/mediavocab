@@ -44,7 +44,7 @@ smw = Work(
     title="Super Mario World",
     media_type=MediaType.GAME,
     year=1990,
-    production_country="JP",
+    country="JP",
     credits=[Credit(entity=nintendo, role="Developer",
                     relation_role=RelationRole.DEVELOPER,
                     section=CreditSection.STAFF)],
@@ -64,7 +64,7 @@ switch_online = Release(work=smw, platform="Switch", container="Online",
 yoshi_island = Work(
     title="Super Mario World 2: Yoshi's Island",
     media_type=MediaType.GAME, year=1995,
-    production_country="JP",
+    country="JP",
     relations=[WorkRelation(kind=WorkRelationKind.EXPANSION_OF, target=smw)],
     external_ids={"igdb": "1072"},
 )
@@ -73,7 +73,7 @@ yoshi_island = Work(
 smw_kaizo = Work(
     title="Kaizo Mario World",
     media_type=MediaType.GAME, year=2007,
-    production_country="JP",
+    country="JP",
     relations=[WorkRelation(kind=WorkRelationKind.ADAPTED_FROM, target=smw,
                             note="Fan-made difficulty-extreme romhack")],
 )

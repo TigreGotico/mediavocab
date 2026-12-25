@@ -79,7 +79,7 @@ def test_documentary_format_vs_genre():
 def test_concert_movie_with_format():
     """A concert film: MOVIE with ProgrammeFormat.CONCERT (§4.1 MOVIE entry)."""
     w = Work(title="Stop Making Sense", media_type=MediaType.MOVIE, year=1984,
-             production_country="US",
+             country="US",
              programme_format=ProgrammeFormat.CONCERT)
     assert w.media_type == MediaType.MOVIE
     assert w.programme_format == ProgrammeFormat.CONCERT

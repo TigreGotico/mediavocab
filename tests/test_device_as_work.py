@@ -36,7 +36,7 @@ def test_receiver_class_device_has_entity_and_work():
     invocable_work = Work(
         title="Kitchen Radio",
         media_type=MediaType.RADIO,
-        broadcaster_country="GB",
+        country="GB",
         external_ids=shared_id,
     )
 
@@ -50,7 +50,7 @@ def test_device_as_work_release_carries_tune_state():
     kitchen_work = Work(
         title="Kitchen Radio",
         media_type=MediaType.RADIO,
-        broadcaster_country="GB",
+        country="GB",
         external_ids={"home_assistant_entity_id": "media_player.kitchen_radio"},
     )
     bbc4_preset = Release(
@@ -71,7 +71,7 @@ def test_lookup_by_shared_external_id():
     routing = Entity(name="Kitchen Radio", kind=EntityKind.DEVICE,
                      external_ids={"home_assistant_entity_id": shared})
     work = Work(title="Kitchen Radio", media_type=MediaType.RADIO,
-                broadcaster_country="GB",
+                country="GB",
                 external_ids={"home_assistant_entity_id": shared})
 
     # Build a household scope
@@ -108,11 +108,11 @@ def test_device_as_work_media_types():
         # Each can host a device-as-Work
         kwargs = {"title": "Device", "media_type": mt}
         if mt == MediaType.RADIO:
-            kwargs["broadcaster_country"] = "GB"
+            kwargs["country"] = "GB"
         elif mt == MediaType.TV:
-            kwargs["broadcaster_country"] = "GB"
+            kwargs["country"] = "GB"
         elif mt == MediaType.GAME:
-            kwargs["production_country"] = "JP"
+            kwargs["country"] = "JP"
         # PROCEDURAL_AMBIENT has no country slot per §5.3 table
 
         w = Work(**kwargs)

@@ -22,9 +22,7 @@ flexibility at consumer boundaries.
 | `runtime` | `Optional[float]` | Seconds. `None` for stations / paged / interactive |
 | `language` | `str` | ISO 639-1 / 639-2. `""` = unknown |
 | `original_languages` | `List[str]` | For multi-lingual originals (e.g. Quebec FR+EN) |
-| `production_country` | `str` | MOVIE, SHORT_FILM, EPISODIC_SERIES, MUSIC_VIDEO, GAME, IF |
-| `publication_country` | `str` | MUSIC, BOOK, COMIC, AUDIOBOOK |
-| `broadcaster_country` | `str` | RADIO, TV, PODCAST, AUDIO_DRAMA |
+| `country` | `str` | Where a film was produced, a book or a record published, a station broadcasts from. `""` = unknown or several |
 | `season`, `episode` | `Optional[int]` | TV / episodic podcast / comic |
 | `series_title` | `Optional[str]` | Container series name (denormalised) |
 | `episode_orderings` | `Dict[str, int]` | Alternative orderings (`production`, `broadcast`, …) |
@@ -43,28 +41,18 @@ flexibility at consumer boundaries.
 | `external_ids` | `Dict[str, str]` | `{"imdb": "tt..."}` |
 | `extra` | `Dict[str, Any]` | Escape hatch for JSON-serialisable values |
 
-The model validator rejects pipeline sentinels and enforces at most one
-country slot non-empty.
+The model validator rejects pipeline sentinels.
 
-`country` is the value of the slot that is set, or `""`. The constructor takes
-it as an input and puts it in the slot of the media type. A value stays as
-written. When the input holds `country` and a slot name, the two values must be
-equal. An empty slot beside `country="PT"` raises.
-
-A dump holds the three slots and not `country`. To change the country of a
-dumped Work, set the slot. `country` also takes no assignment.
-
-`model_copy(update={"country": ...})` keeps the slot that is set. Pydantic does
-not check a `model_copy` update, so a value of any type stays as given. When one
-update holds `country` and a slot name, `country` can replace the slot value
-without an error.
+A value of `country` stays as written. `Work` has no `production_country`,
+`publication_country` or `broadcaster_country`: a filled one raises, and the
+error names `country`. An empty one, or one that repeats `country`, is dropped,
+so a dump of version 3 loads.
 
 ```python
 from mediavocab import MediaType, Work
 
 work = Work(title="Battery", media_type=MediaType.MUSIC, country="US")
-work.country              # "US"
-work.publication_country  # "US"
+work.country  # "US"
 ```
 
 ## `Release`: a specific manifestation
@@ -385,7 +373,7 @@ Fields: `title`, `aka`, `artist`, `year`, `country`, `runtime`, `medium`,
 `programme_format`, `accessibility`, `role`.
 
 `Signals.country` is a single field (resolver-side hint). `Work.from_signals`
-puts it in the country slot of the media type.
+puts it in `Work.country`.
 
 Comparison helpers:
 

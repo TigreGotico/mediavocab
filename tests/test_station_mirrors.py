@@ -15,7 +15,7 @@ from mediavocab.text import release_hash, work_hash
 def _bbc4():
     return Work(
         title="BBC Radio 4", media_type=MediaType.RADIO,
-        broadcaster_country="GB",
+        country="GB",
         external_ids={"tunein": "s17725"},
     )
 
