@@ -55,6 +55,16 @@ ROWS = {
         ("one-piece-episode", classified,
          ("One Piece episode 5", "media_type", MediaType.EPISODIC_SERIES)),
     ],
+    "#77": [
+        ("horse-trailer-for-sale", classified,
+         ("Horse trailer for sale", "content_form", ContentForm.PRIMARY)),
+        ("reaction-time-test", classified,
+         ("Reaction Time Test", "content_form", ContentForm.PRIMARY)),
+        ("boat-trailer", classified,
+         ("Boat Trailer Bearing Replacement", "content_form", ContentForm.PRIMARY)),
+        ("utility-trailer", classified,
+         ("Utility Trailer Build", "content_form", ContentForm.PRIMARY)),
+    ],
     "#33": [
         ("dotted-release-name", parsed, ("Dune.Part.Two.2024.1080p.BluRay.x264-GROUP", "Dune Part Two", 2024)),
     ],
@@ -62,6 +72,7 @@ ROWS = {
 
 ISSUE = {
     "classify": "#44",
+    "#77": "#77",
     "#33": "#33",
 }
 

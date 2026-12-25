@@ -524,6 +524,29 @@ def test_a_merge_gives_the_exact_name_its_own_credit(one, two):
     assert sorted(c.entity.name for c in merged.credits) == ["Li Na", "Lina"]
 
 
+# --- score reads the other titles of both records ------------------------------
+
+@pytest.mark.parametrize("one, two, expected", [
+    (("Luzes", ["Harbour Lights"]), ("Harbour Lights", []), 1.0),
+    (("Luzes", ["Harbour Lights"]), ("Harbour Lights", ["Fanale"]), 1.0),
+    # Two other titles are never compared with each other.
+    (("Luzes", ["Harbour Lights"]), ("Fanale", ["Harbour Lights"]), None),
+])
+def test_score_is_the_same_in_both_orders(one, two, expected):
+    a, b = (Work(title=title, aka=aka, media_type=MediaType.BOOK) for title, aka in (one, two))
+    assert score(a, b) == score(b, a)
+    assert score(a, b) == expected if expected else score(a, b) < 0.5
+
+
+@pytest.mark.parametrize("one, two", [
+    ("Alien 3", "Alien 2"), ("Rocky III", "Rocky II"), ("Dune Vol. 3", "Dune Vol. 2"),
+])
+def test_no_other_title_joins_two_numbered_main_titles(one, two):
+    a = Work(title=one, aka=[two], media_type=MediaType.BOOK)
+    b = Work(title=two, media_type=MediaType.BOOK)
+    assert score(a, b) == score(b, a) == 0.0
+
+
 # --- an external ID that a merge drops ------------------------------------------
 
 @pytest.mark.parametrize("kind", ["work", "release"])

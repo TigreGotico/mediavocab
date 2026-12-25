@@ -219,6 +219,9 @@ release_hash(r) -> str            # stable SHA-256 over Release identity fields
 IDENTITY_FIELDS: frozenset[str]   # fields that trigger IdentityConflict on disagreement
 ```
 
+`score` compares the main title of each work with each title of the other, its
+`aka` and `localized_titles` included. It does not compare two other titles.
+
 `IDENTITY_FIELDS` is the authoritative set of 13 field names whose disagreement
 constitutes two different Works (and can raise `IdentityConflict` in strict merge):
 `title`, `media_type`, `content_form`, `year`, `country`, `language`, `runtime`,
@@ -400,6 +403,13 @@ via the optional `lang` parameter.
   "1ª Temporada".
 - An episode word without a season numbers an instalment of any medium, so
   "Folge 12" gives no medium. The English "episode 12" gives `podcast`.
+- "(Lyrics)" or "[Lyrics]" in the title gives `music_video`.
+- A title with a phrase of `talk_keywords.voc`, such as "how to play",
+  "drum cover" or "review", gets no answer from "(Lyrics)".
+- The reaction words of all locales are read in the title, not in the
+  description. Outside `lang="da-dk"`, only "første reaktion" and "blind
+  reaktion" count from the Danish words on their own. The other Danish words,
+  and "responds to", count beside a trailer word.
 - "Movie CLIP" and "Movieclips" in the title give the content form `excerpt`.
 - "FM" with a station frequency, or an AM station, gives `radio`. "Rádio" also
   needs a frequency or a station word such as "Web" or "Online".
@@ -462,4 +472,4 @@ The embedded ISO data was generated from `pycountry` once at build
 time. `pycountry` is **not** a runtime dependency.
 
 ---
-[← Models reference](models.md) · [Home](index.md) · [Match two records →](patterns/matching.md)
+[← Models reference](models.md) · [Home](index.md) · [Benchmarks →](benchmarks.md)
