@@ -516,3 +516,17 @@ def test_many_subtitle_marks_take_linear_time(mark):
     start = time.perf_counter()
     _signals("title", title, title + "y", MediaType.BOOK)
     assert time.perf_counter() - start < 1
+
+
+# --- score reads the other titles of both records ------------------------------
+
+@pytest.mark.parametrize("one, two, expected", [
+    (("Luzes", ["Harbour Lights"]), ("Harbour Lights", []), 1.0),
+    (("Luzes", ["Harbour Lights"]), ("Harbour Lights", ["Fanale"]), 1.0),
+    # Two other titles are never compared with each other.
+    (("Luzes", ["Harbour Lights"]), ("Fanale", ["Harbour Lights"]), None),
+])
+def test_score_is_the_same_in_both_orders(one, two, expected):
+    a, b = (Work(title=title, aka=aka, media_type=MediaType.BOOK) for title, aka in (one, two))
+    assert score(a, b) == score(b, a)
+    assert score(a, b) == expected if expected else score(a, b) < 0.5

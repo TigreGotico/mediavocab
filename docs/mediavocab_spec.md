@@ -2208,7 +2208,8 @@ def score(query: Work, candidate: Work) -> float:
     """[0.0, 1.0] match quality.
 
     Hard penalties (multiplicative):
-    - Title fuzzy ratio is the primary driver; aka and localized_titles are fallbacks.
+    - Title fuzzy ratio is the primary driver. The main title of each work is
+      compared with each title of the other (title, aka, localized_titles).
     - A title with another sequel number counts as 0.
     - Year mismatch beyond YEAR_WINDOW halves the score.
     - MediaType mismatch halves the score.
