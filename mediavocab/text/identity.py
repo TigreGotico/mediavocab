@@ -15,7 +15,8 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from mediavocab.locale import voc_all
 from mediavocab.taxonomy import PIPELINE_SENTINELS, MediaType
-from mediavocab.text._iso_data import COUNTRY_KEYS
+from mediavocab.text._iso_data import COUNTRIES_3166_1, COUNTRY_KEYS
+from mediavocab.text.iso import _MORE_COUNTRIES
 from mediavocab.text.normalize import (
     fuzzy_ratio, normalise_edition, normalise_language, normalize, token_sort_ratio,
 )
@@ -397,10 +398,57 @@ def _tails(title: str) -> List[str]:
     return tails
 
 
+_BRACKET = re.compile(r"[(\[]\s*([^()\[\]]*?)\s*[)\]]")
+_BRACKET_YEAR = re.compile(r"(?:18|19|20)[0-9]{2}")
+
+
+def _bracketed(name: str) -> Tuple[set, set]:
+    """The years and the country codes that stand alone in the brackets of a name."""
+    years, countries = set(), set()
+    for text in _BRACKET.findall(name):
+        if _BRACKET_YEAR.fullmatch(text):
+            years.add(int(text))
+            continue
+        # "(us)" and "(And)" are words: two or three letters are a code in capitals.
+        if len(text) <= 3 and text.isascii() and not text.isupper():
+            continue
+        key = text.lower()
+        code = COUNTRY_KEYS.get(key) or _MORE_COUNTRIES.get(key) or (text if text in COUNTRIES_3166_1 else None)
+        if code:
+            countries.add(code)
+    return years, countries
+
+
+def _near(ours: set, theirs: set) -> bool:
+    return any(abs(x - y) <= YEAR_WINDOW for x in ours for y in theirs)
+
+
+def _two_brackets(a: str, b: str, year_a: Optional[int] = None, year_b: Optional[int] = None) -> bool:
+    """True when the brackets of two names hold different years or countries.
+    Years within ``YEAR_WINDOW`` are one, also against the year of the other record."""
+    if not ("(" in a or "[" in a) or not ("(" in b or "[" in b):
+        return False
+    (years_a, countries_a), (years_b, countries_b) = _bracketed(a), _bracketed(b)
+    if countries_a and countries_b and not countries_a & countries_b:
+        return True
+    if not (years_a and years_b) or _near(years_a, years_b):
+        return False
+    return not (year_a and _near({year_a}, years_b) or year_b and _near({year_b}, years_a))
+
+
+def _same_series(a: str, b: str) -> bool:
+    return not _two_brackets(a, b) and _same_title(a, b)
+
+
 def other_version(a: Any, b: Any, medium: Optional[MediaType]) -> bool:
-    """True when the title of one piece of music is marked as live or as a remix
-    and the other record says so neither in its title nor in its edition."""
-    if medium is not MediaType.MUSIC or not a.title or not b.title:
+    """True when two titles name two things that the title rule alone joins:
+    brackets with two years or two countries, or, for a piece of music, a live or
+    remix mark on one side that the edition of the other does not say."""
+    if not a.title or not b.title:
+        return False
+    if _two_brackets(a.title, b.title, a.year, b.year):
+        return True
+    if medium is not MediaType.MUSIC:
         return False
     tails_a, tails_b = _tails(a.title), _tails(b.title)
     if not (tails_a or tails_b):
@@ -899,7 +947,7 @@ FIELDS: Dict[str, Rule] = {
     "runtime_signals":       Rule(lambda v: "" if v is None else f"{round(v):d}", _runtime_agrees),
     "season":                Rule(_text, operator.eq),
     "episode":               Rule(_text, operator.eq),
-    "series_title":          Rule(normalize, _same_title),
+    "series_title":          Rule(normalize, _same_series),
     "edition":               Rule(normalise_edition, _same_edition),
     "source_format":         Rule(normalise_edition, _same_edition),
     "fanedit_subtype":       Rule(lambda v: (v or "").lower(), _same_ignoring_case),

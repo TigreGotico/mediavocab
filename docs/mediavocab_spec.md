@@ -660,6 +660,12 @@ bracket holds a digit: "(Vol 02)" is "Vol. 2", "(Part One)" is "Part 1". In brac
 number, "zero", a number word or an ordinal word ("(Part Second)"). "(Book 2)", "(Vol 2.5)", "(Vol. 1-3)" and
 "(Volume 2 of 5)" are not read. A part and a volume are not one.
 
+**Brackets.** A bracket that holds only a year or only a country is read when both titles, or both series titles,
+have one. Two countries that differ, or two years more than `YEAR_WINDOW` apart, are a conflict, and no other title
+joins the two titles. A year that agrees with the `year` of the other record is no difference. A country is what
+`Work.country` reads as one, and a code of two or three letters counts only in capitals. No hash and no key reads
+the rule.
+
 **Subtitles.** For a book, a subtitle on one side only disagrees, unless `compare_signals` has year and artist on both
 sides and they agree. Music, films and series have no subtitle rule: the title ratio and the sequel numbers decide, and
 for music also the live and remix marks. A tail that names a release or binding ("A Novel", "EP", "TB") is no subtitle,
