@@ -146,6 +146,11 @@ def test_strict_merge_passes_when_identity_agrees():
     assert set(m.content_genres) == {"sci_fi", "thriller"}
 
 
+def test_a_strategy_refuses_an_unknown_field():
+    with pytest.raises(ValueError, match="Extra inputs are not permitted"):
+        MergeStrategy(titel_strategy="first")
+
+
 def test_loose_merge_does_not_raise_on_year_conflict():
     a = Work(title="Inception", media_type=MediaType.MOVIE, year=2010)
     b = Work(title="Inception", media_type=MediaType.MOVIE, year=1999)

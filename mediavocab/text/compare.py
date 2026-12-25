@@ -63,7 +63,7 @@ class MergeStrategy(BaseModel):
         - "newest"  — first non-empty (no provenance timestamps in the bag yet)
     """
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="forbid")
 
     provider_priority: List[str] = Field(default_factory=list)
     title_strategy: str = "longest"
