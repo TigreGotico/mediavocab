@@ -26,6 +26,7 @@ def _run(page):
     with contextlib.redirect_stdout(io.StringIO()):
         for block in _blocks(page):
             exec(compile(block, _name(page), "exec"), namespace)
+    return namespace
 
 
 @pytest.mark.parametrize("page", [p for p in PAGES if _blocks(p)], ids=_name)
@@ -44,6 +45,16 @@ def test_start_page_prints_what_it_says(name):
     with contextlib.redirect_stdout(out):
         exec(compile(code, name, "exec"), {"__name__": "__doc_example__"})
     assert said and said == out.getvalue().splitlines()
+
+
+def test_the_store_keeps_the_pilot_of_each_series():
+    page = _run(ROOT / "docs/patterns/storing.md")
+    rows = []
+    said = [page["add"](rows, page["Work"](title="Pilot", media_type=page["MediaType"].EPISODIC_SERIES,
+                                          season=1, episode=1, series_title=name))
+            for name in ("The Office", "Lost", "Lost")]
+    assert said == ["added", "added", "merged"]
+    assert [row["work"]["series_title"] for row in rows] == ["The Office", "Lost"]
 
 
 def test_index_lists_every_page():

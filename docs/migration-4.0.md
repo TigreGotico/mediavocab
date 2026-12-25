@@ -47,7 +47,7 @@ def move_country(data):
         return [move_country(item) for item in data]
     if not isinstance(data, dict):
         return data
-    data = {key: move_country(value) for key, value in data.items()}
+    data = {key: value if key == "extra" else move_country(value) for key, value in data.items()}
     if "title" in data and "media_type" in data:
         for name in ("production_country", "publication_country", "broadcaster_country"):
             value = data.pop(name, "")
@@ -55,6 +55,10 @@ def move_country(data):
                 data["country"] = value
     return data
 ```
+
+The function leaves `extra` as it is. When a record has two of the old names with different values,
+the last of `production_country`, `publication_country` and `broadcaster_country` wins. Check such a
+record by hand.
 
 ## Hashes
 

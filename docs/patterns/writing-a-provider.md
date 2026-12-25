@@ -54,6 +54,9 @@ print(match.signals.year, match.confidence)     # 2005 1.0
 print(ShowProvider().lookup(Signals(title="The Office", medium=MediaType.MOVIE)))   # None
 ```
 
+`Signals` have no series name. For an episode, keep the series name beside the query and filter your
+source with it. A query with the series name as `title` finds the series record, not the episode.
+
 ## 1. Declare what you handle
 
 The three class variables say which queries your provider takes. An empty set takes all.

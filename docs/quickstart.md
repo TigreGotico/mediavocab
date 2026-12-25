@@ -56,7 +56,7 @@ from mediavocab import Credit, EntityKind, EntityRef, RelationRole, CreditSectio
 
 w.credits.append(Credit(
     entity=EntityRef(name="James Hetfield", kind=EntityKind.PERSON),
-    role="vocals",
+    role="performer",
     relation_role=RelationRole.PERFORMER,
     section=CreditSection.PRINCIPAL,
 ))

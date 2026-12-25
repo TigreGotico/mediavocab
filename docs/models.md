@@ -22,7 +22,7 @@ says. `Work`,
 | `content_form` | `ContentForm` | Default `PRIMARY`. Enters `work_hash` (A8b) |
 | `year` | `Optional[int]` | Original release/broadcast year of *this* Work |
 | `runtime` | `Optional[float]` | Seconds. `None` for stations / paged / interactive |
-| `language` | `str` | ISO 639-1 / 639-2. `""` = unknown |
+| `language` | `str` | The original language of the work, ISO 639-1 / 639-2. `""` = unknown. The language of a dub goes in `Release.audio_language` |
 | `original_languages` | `List[str]` | For multi-lingual originals (e.g. Quebec FR+EN) |
 | `country` | `str` | Where a film was produced, a book or a record published, a station broadcasts from. `""` = unknown or several |
 | `season`, `episode` | `Optional[int]` | TV / episodic podcast / comic |
@@ -390,6 +390,9 @@ Fields: `title`, `aka`, `artist`, `year`, `country`, `runtime`, `medium`,
 `edition`, `region`, `source_format`, `fanedit_subtype`,
 `include_variants`, `content_form`, `playback_type`, `picture_format`,
 `programme_format`, `accessibility`, `role`.
+
+`Signals` have no series name. A provider that answers for an episode filters its source by the
+series name itself. A query with the series name as `title` finds the series record, not the episode.
 
 `Signals.country` is a single field (resolver-side hint). `Work.from_signals`
 puts it in `Work.country`.

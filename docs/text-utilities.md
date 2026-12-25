@@ -264,6 +264,8 @@ An item of the second record is added when the first has no equal item:
 | `accessibility` | `kind`, `language`, `sdh` and `forced` are equal |
 | `aka`, `content_genres`, `original_languages`, `subtitle_languages`, `regions_available` | the strings are equal |
 
+`extra` is joined by key. On a key that both records have, the first value stays, without a warning.
+
 A person is equal by external ID. Two different IDs of one kind are two persons.
 Without an ID of one kind on both sides, the name decides, without case. A role
 is equal by `relation_role`, or by the `role` text when one side has none.
@@ -322,6 +324,8 @@ Pure regex + locale-vocab parser. Lifts `title`, `year`, `season`,
 like `"Blade Runner (1982) [Director's Cut] [4K UHD]"`. The
 `lang` parameter selects the locale vocabulary: see
 `mediavocab.locale` and `docs/patterns/...` for available languages.
+
+`parse_title` does not split an artist from a title: "Queen - Bohemian Rhapsody" stays one title.
 
 The input is a title as a person writes it: a search result, a page or an
 upload name. Names of files belong to [guessit](https://github.com/guessit-io/guessit),
