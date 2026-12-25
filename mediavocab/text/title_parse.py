@@ -73,7 +73,7 @@ _LAST_TAIL_RE = re.compile(
 # The year of "(2015 Reissue)" or "(Reissue 2015)".
 _TAG_YEAR_RE = re.compile(r"^(?:19|20)\d\d\s+|\s+(?:19|20)\d\d$")
 # What may follow the name of a language: "(Spanish Sub)".
-_LANGUAGE_TAIL_RE = re.compile(r"\s+(?:dub|dubbed|sub|subbed|version)$", re.IGNORECASE)
+_LANGUAGE_TAIL_RE = re.compile(r"\s+(?:dub|dubbed|sub|subbed|subtitles|subtitled|version)$", re.IGNORECASE)
 _ANY_YEAR_RE = re.compile(r"(?<!\d)(?:18|19|20)\d\d(?!\d)")
 _COMMA_YEAR_RE = re.compile(r",[^()]*?\b((?:18|19|20)\d\d)\b")
 # A remix is another recording, so "[HD Remix]" is not a mark.
@@ -188,6 +188,13 @@ def _words(voc_name: str, lang: Optional[str] = None) -> str:
 @lru_cache(maxsize=None)
 def _mark(voc_name: str, lang: Optional[str] = None) -> re.Pattern:
     return re.compile(rf"(?<!\w)(?:{_words(voc_name, lang)})(?!\w)", re.IGNORECASE)
+
+
+@lru_cache(maxsize=None)
+def _tag() -> re.Pattern:
+    """A tag of an upload or of a release, for the whole text of a bracket."""
+    lists = ("tag_bracket", "trailer_keywords", "marker_promo", "music_video_keywords")
+    return re.compile("|".join(_mark(name).pattern for name in lists), re.IGNORECASE)
 
 
 @lru_cache(maxsize=None)
@@ -504,7 +511,8 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         # in another script or in a line that carries tags of a release.
         rest = mo.string[:mo.start()] + mo.string[mo.end():]
         tagged = year is not None or source_format or language_hint
-        tag = (_mark("tag_bracket").fullmatch(_TAG_YEAR_RE.sub("", content))
+        words = _TAG_YEAR_RE.sub("", content)
+        tag = (_tag().fullmatch(words) and not _mark("tag_except").fullmatch(words)
                or _mark("tag_language").fullmatch(_LANGUAGE_TAIL_RE.sub("", content)))
         if (not tag and (leads or not tagged)
                 and bool(_NON_LATIN_LETTER_RE.search(content)) == bool(_NON_LATIN_LETTER_RE.search(rest))):

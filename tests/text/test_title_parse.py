@@ -1,10 +1,13 @@
 """Tests for `mediavocab.text.title_parse` — raw-title field extraction."""
 from dataclasses import fields
+from pathlib import Path
 
 import pytest
 
+import mediavocab.locale
 from mediavocab import ReleasePackaging, VariantKind
 from mediavocab import MediaType, Signals, compare_signals
+from mediavocab.locale import voc_set
 from mediavocab.text import TitleParseResult, parse_title
 
 
@@ -613,3 +616,32 @@ def test_a_date_after_live_and_a_comma_stays(raw):
 def test_a_tail_with_a_year_is_read_as_any_text(raw, title, year):
     r = parse_title(raw)
     assert (r.title, r.year) == (title, year)
+
+
+@pytest.mark.parametrize("tag", [
+    "Trailer Oficial", "Tráiler Oficial", "Bande-annonce", "Final Trailer", "Performance Video",
+    "Official Performance Video", "Movie Trailer", "video", "videoclip", "videoclipe", "clip",
+    "letra", "paroles", "testo", "áudio", "Official Lyrics", "Full Documentary",
+    "Karaoke Version", "Spanish Subtitles", "Spanish Subtitled",
+])
+def test_a_tag_of_the_lists_leaves_the_title(tag):
+    assert parse_title(f"Artista - Song ({tag})").title == "Artista - Song"
+
+
+@pytest.mark.parametrize("tag", ["Live Performance", "Acoustic Version", "Unplugged"])
+def test_the_name_of_another_recording_is_no_tag(tag):
+    assert parse_title(f"Artista - Song ({tag})").title == f"Artista - Song ({tag})"
+
+
+def _listed_tags():
+    locales = [path.name for path in Path(mediavocab.locale.__file__).parent.glob("*-*")]
+    lists = ("tag_bracket", "tag_language", "trailer_keywords", "marker_promo",
+             "music_video_keywords")
+    listed = set().union(*(voc_set(name, lang) for name in lists for lang in locales))
+    return sorted(listed - set().union(*(voc_set("tag_except", lang) for lang in locales)))
+
+
+@pytest.mark.parametrize("tag", _listed_tags())
+def test_each_entry_of_the_tag_lists_leaves_the_title(tag):
+    assert parse_title(f"Artista - Song ({tag})").title == "Artista - Song"
+
