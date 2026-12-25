@@ -134,6 +134,9 @@ ROWS = {
                    parse_title("Severance Season 2 | Official Trailer #1").season), ("Severance", 2))),
     ],
     "#104": [
+        ("season-in-words-of-another-title", equal,
+         (lambda: conflicts(MediaType.MUSIC, {"title": "Rocky Season 2"},
+                            {"title": "Harbour", "aka": ["Rockey Season Two"]}), [])),
         ("compound-number-after-part", equal,
          (lambda: titles(MediaType.BOOK, "Harbour Lights Part Twenty One", "Harbour Lights Part Twenty Two"),
           ["title"])),
@@ -161,6 +164,10 @@ ROWS = {
     ],
     "#170": [
         ("article-after-a-comma", equal, (lambda: share_a_key("Matrix, The", "The Matrix"), True)),
+    ],
+    "#195": [
+        ("two-parts-behind-a-guest-credit", equal,
+         (lambda: titles(MediaType.MUSIC, "Song feat. X Part 1", "Song feat. X Part 2"), ["title"])),
     ],
 }
 

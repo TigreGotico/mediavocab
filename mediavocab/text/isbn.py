@@ -11,7 +11,7 @@ from typing import Optional
 
 def _isbn_digits(value: str) -> str:
     """Strip hyphens and spaces; uppercase a trailing 'x' check digit."""
-    return "".join(ch for ch in value.upper() if ch.isdigit() or ch == "X")
+    return "".join(ch for ch in value.upper() if ch.isdecimal() or ch == "X")
 
 
 def normalize_isbn(value: str) -> Optional[str]:

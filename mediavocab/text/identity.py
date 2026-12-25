@@ -258,14 +258,14 @@ def _numbered(title: str) -> Optional[Tuple[str, bool, int]]:
         end = _BRACKETED_NUMBER.sub(r" \1", end)
     # The expression is costly, so ask first whether the title can end in a number.
     word = end.rsplit(None, 1)[-1].rsplit(".", 1)[-1].lower()
-    if not (end[-1].isdigit() or word in _ROMAN or word in _NUMBER_WORDS or word in _ORDINALS or word == "zero"
+    if not (end[-1].isdecimal() or word in _ROMAN or word in _NUMBER_WORDS or word in _ORDINALS or word == "zero"
             or not word.isascii()):
         return None
     found = _NUMBERED.match(end)
     if not found:
         return None
     before, _, part, last = found.groups()
-    if last.isdigit():
+    if last.isdecimal():
         return before, bool(part), int(last)
     word = normalize(last)
     number = 0 if word == "zero" else _ROMAN.get(word) or _NUMBER_WORDS.get(word) or _ORDINALS.get(word)
@@ -778,6 +778,7 @@ class Outline(NamedTuple):
     title: Optional[_Known]     # None when the title is compared in another form
     stem: int                   # before the sequel number, the word before it kept
     sequel: tuple               # ``_sequel`` of the normalized title
+    may_number: bool            # ``_may_number`` of the title as written
     part: Optional[tuple]       # (parts and not volumes, number) of ``_numbered``
     numbers: set
 
@@ -785,22 +786,26 @@ class Outline(NamedTuple):
 def outline(work: Any, places: dict) -> Outline:
     """``places`` is one dict for all the works that are compared with each other."""
     medium, title = work.media_type, work.title
-    known, stem, sequel, part, numbers = None, 0, ("", None, False), None, set()
+    known, stem, sequel, may, part, numbers = None, 0, ("", None, False), False, None, set()
     if not (medium is MediaType.BOOK or medium is MediaType.EPISODIC_SERIES or work.episode is not None
             or "&" in title):
         known = next(iter(_known([title], None, places)), None)
         if known:
             stem = known.whole
-            if _may_number(title, title):
+            may = _may_number(title, title)
+            if _may_number(known.text, known.text):
                 sequel = _sequel(known.text)
                 stem = _characters(sequel[0], places)
         # ``compared_titles`` makes one title of two that write a number in two ways.
         numbers.add(tuple(_in_digits(title)))
         volume = _numbered(title)
         if volume:
-            part = volume[1], volume[2]
-            numbers.add((*part, *_in_digits(volume[0])))
-    return Outline(medium, work.season, work.episode, known, stem, sequel, part, numbers)
+            before, parts, number = volume
+            numbers.add((parts, number, *_in_digits(before)))
+            # ``normalize`` drops a number that stands behind a guest credit.
+            if _sequel(normalize(f"{before} {'Part' if parts else 'Vol'} {number}"))[1] == number:
+                part = parts, number
+    return Outline(medium, work.season, work.episode, known, stem, sequel, may, part, numbers)
 
 
 def may_be_one_work(a: Outline, b: Outline) -> bool:
@@ -818,6 +823,7 @@ def may_be_one_work(a: Outline, b: Outline) -> bool:
         return a.part[1] == b.part[1]
     (rest_a, number_a, letter_a), (rest_b, number_b, letter_b) = a.sequel, b.sequel
     if (number_a is not None and number_b is not None and number_a != number_b
+            and (a.may_number or b.may_number)
             and (rest_a == rest_b or not (letter_a or letter_b))
             and a.title.text != b.title.text
             and not (a.title.shape == b.title.shape and _same_inner_number(a.title.text, b.title.text))

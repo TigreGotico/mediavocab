@@ -51,9 +51,10 @@ def test_the_comparisons_grow_with_the_length(monkeypatch, first, second):
 
 
 STEMS = ["Harbour Lights", "Harbor Lights", "Song", "Area 51", "Area51", "Rocky", "Three Kings", "3 Kings",
-         "Rock & Roll", "Rock and Roll", "Plan"]
+         "Rock & Roll", "Rock and Roll", "Plan", "Song feat. X", "Song ft. Beyoncé,", "Boss Chapter/", "Bos: Chapter"]
 TAILS = ["", " 1", " 2", " II", " two", " 01", " Part 1", " Part 2", " Part II", " Segunda Parte", " Vol 2", " Vol. III",
-         " (Vol 2)", " (Vol 3)", " (Part Two)", " Vol 3 III", " (Live)", " (Demo)", " HD", ": Part One", " 2001", " C"]
+         " (Vol 2)", " (Vol 3)", " (Part Two)", " Vol 3 III", " (Live)", " (Demo)", " HD", ": Part One", " 2001", " C",
+         " Pt. 1", " (Part 1)", " - Part I", " One", " Two", " 1 Part 2"]
 
 
 def test_a_rejected_pair_has_a_conflict():
@@ -92,3 +93,11 @@ def test_the_result_is_that_of_every_comparison(monkeypatch):
     filtered = joined()
     monkeypatch.setattr(compare_module, "may_be_one_work", lambda a, b: True)
     assert filtered == joined()
+
+
+@pytest.mark.parametrize("title", ["Live Vol.\u2461", "Suite Part \u00b2", "Suite (Part \u00b2)"])
+def test_a_digit_that_is_not_decimal_is_no_number(title):
+    record = music("Album", tracklist=[Appearance(work=music(title), position=1)])
+    assert compare_module.compare(music(title), music("Other")) != []
+    assert merge(record, record) == record
+    assert len(merge(record, album([title], disc=2)).tracklist) == 1
