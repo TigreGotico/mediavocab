@@ -289,6 +289,9 @@ class Work(BaseModel):
             return data
         data = dict(data)
         country = data.pop("country")
+        # A full dump holds all three slots. They decide, also after an edit.
+        if all(slot in data for slot in _COUNTRY_SLOTS):
+            return data
         slots = (data.get("production_country"), data.get("publication_country"),
                  data.get("broadcaster_country"))
         # A dump holds the value in its slot too. None and "" are no country.
@@ -296,7 +299,9 @@ class Work(BaseModel):
             return data
         if any(slots):
             raise ValueError(_TWO_COUNTRIES)
-        data[COUNTRY_SLOT_FOR.get(data.get("media_type"), "production_country")] = country
+        media_type = data.get("media_type")
+        slot = COUNTRY_SLOT_FOR.get(media_type) if isinstance(media_type, str) else None
+        data[slot or "production_country"] = country
         return data
 
     @model_validator(mode="after")
@@ -326,6 +331,7 @@ class Work(BaseModel):
             self.production_country
             or self.publication_country
             or self.broadcaster_country
+            or ""
         )
 
     def model_copy(self, *, update: Optional[Dict[str, Any]] = None, deep: bool = False) -> "Work":

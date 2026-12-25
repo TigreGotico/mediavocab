@@ -1,5 +1,6 @@
 """`country` is one input on Work beside the three country slots."""
 import pytest
+from pydantic import ValidationError
 
 from mediavocab import MediaType, Release, Signals, Work
 from mediavocab.text import release_hash, work_hash
@@ -83,6 +84,27 @@ def test_a_value_that_is_no_text_raises(name):
 def test_no_country_is_no_value():
     assert work(country=None).country == ""
     assert work(country="", production_country="PT").country == "PT"
+
+
+@pytest.mark.parametrize("edit, expected", [
+    ({"production_country": ""}, ("", "", "")),
+    ({"production_country": "ES"}, ("ES", "", "")),
+    ({"production_country": "", "publication_country": "ES"}, ("", "ES", "")),
+    ({"country": "ES"}, ("PT", "", "")),
+])
+def test_in_a_full_dump_the_slots_decide(edit, expected):
+    item = Work(**{**work(production_country="PT").model_dump(), **edit})
+    assert tuple(getattr(item, slot) for slot in SLOTS) == expected
+    assert item.country == "".join(expected)
+
+
+def test_country_stays_text_after_a_copy_with_none_slots():
+    assert work().model_copy(update=dict.fromkeys(SLOTS)).country == ""
+
+
+def test_a_media_type_that_is_no_text_raises_a_validation_error():
+    with pytest.raises(ValidationError):
+        Work(title="Dune", media_type=["movie"], country="PT")
 
 
 def test_model_copy_sets_country_as_given():

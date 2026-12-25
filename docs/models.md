@@ -54,6 +54,12 @@ given. `country` follows the slot, also after `media_type` changes. It takes no
 assignment. A dump holds `country` and the three slots. The validation JSON
 schema lists the slots, and the serialization schema also lists `country`.
 
+When the input holds all three slot names, as each full dump does, the slots
+decide and `country` has no effect. To change the country of a dumped Work,
+build the Work and use `model_copy(update={"country": ...})`, or build a Work
+from fields. When one `model_copy` update holds `country` and a slot name,
+`country` can replace the slot value without an error.
+
 ```python
 from mediavocab import MediaType, Work
 
