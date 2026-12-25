@@ -1,5 +1,29 @@
 # Changelog
 
+## [4.0.5a2](https://github.com/TigreGotico/mediavocab/tree/4.0.5a2) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.5a1...4.0.5a2)
+
+**Merged pull requests:**
+
+- docs: a benchmarks page with two figures drawn from the committed results [\#142](https://github.com/TigreGotico/mediavocab/pull/142) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.5a1](https://github.com/TigreGotico/mediavocab/tree/4.0.5a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.4a1...4.0.5a1)
+
+**Merged pull requests:**
+
+- fix: give an exact credit name its own credit in a merge [\#141](https://github.com/TigreGotico/mediavocab/pull/141) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.4a1](https://github.com/TigreGotico/mediavocab/tree/4.0.4a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.3a1...4.0.4a1)
+
+**Merged pull requests:**
+
+- fix: read the other forms of a version mark and of a number in a title [\#137](https://github.com/TigreGotico/mediavocab/pull/137) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.3a1](https://github.com/TigreGotico/mediavocab/tree/4.0.3a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.2a2...4.0.3a1)
@@ -367,18 +391,9 @@
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.0.1a1...1.1.0a1)
 
-**Merged pull requests:**
-
-- feat: resolve 2026-05 taxonomy audit \(relations, genres, external-id reconciliation\) [\#5](https://github.com/TigreGotico/mediavocab/pull/5) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [1.0.1a1](https://github.com/TigreGotico/mediavocab/tree/1.0.1a1) (2026-05-11)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/0.1.1...1.0.1a1)
-
-**Merged pull requests:**
-
-- Release 1.0.1a1 [\#4](https://github.com/TigreGotico/mediavocab/pull/4) ([github-actions[bot]](https://github.com/apps/github-actions))
-- Ground-up spec rewrite — 1.0.0 first release [\#3](https://github.com/TigreGotico/mediavocab/pull/3) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [0.1.1](https://github.com/TigreGotico/mediavocab/tree/0.1.1) (2026-05-07)
 

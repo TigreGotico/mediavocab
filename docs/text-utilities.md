@@ -135,9 +135,13 @@ They agree with each other, not with a name. "V & A" is a name.
 
 Two forms with different external IDs of one kind are two artists. `merge`
 holds one credit for two forms only when neither has an external ID, or when
-they have an equal one. Else it keeps both credits, so no ID moves. Two names with no script in common, such as "Katya Lel" and "Катя
-Лель", cannot be compared. `compare_signals` then lets the artist agree only
-when both records have a year or a runtime that agrees. Such a pair does not
+they have an equal one. Else it keeps both credits, so no ID moves. So `merge`
+of "Pink" with an ID and "P!nk" without one holds two credits, and its
+`work_hash` is not that of "Pink". An exact name joins its own credit before a
+form of it: "Lina" and "Li Na" stay two credits when one record has both and
+the other has one of them. Two names with no script in common, such as "Katya
+Lel" and "Катя Лель", cannot be compared. `compare_signals` then lets the artist
+agree only when both records have a year or a runtime that agrees. Such a pair does not
 vouch for a subtitle.
 
 ### Spellings of one title
@@ -458,4 +462,4 @@ The embedded ISO data was generated from `pycountry` once at build
 time. `pycountry` is **not** a runtime dependency.
 
 ---
-[← Models reference](models.md) · [Home](index.md) · [Match two records →](patterns/matching.md)
+[← Models reference](models.md) · [Home](index.md) · [Benchmarks →](benchmarks.md)

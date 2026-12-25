@@ -455,11 +455,204 @@ with `playback_type = {PlaybackType.AUDIO}` is skipped when
 on that axis. Genre strings in `genre_filter` should be values from
 `KNOWN_GENRES`. Unknown strings emit a `WARNING` at class-definition time.
 
-Full walkthrough: [Writing a metadata provider](./patterns/writing-a-provider.md).
+Full walkthrough: [Write a metadata provider](./patterns/writing-a-provider.md).
 
 ## Decision guide: Work vs Release
 
 See spec §5.7: the canonical table is maintained there.
+
+## Fields in the code
+
+A script writes this section from the code.
+
+<!-- table: fields:EntityRef -->
+**`EntityRef`** `name: str (required)`, `kind: EntityKind (required)`, `external_ids: Dict[str, str] = {}`,
+`localized_names: List[Tuple[str, str]] = []`
+<!-- /table -->
+
+<!-- table: fields:LocalizedTitle -->
+**`LocalizedTitle`** `language: str (required)`, `title: str (required)`, `is_original: bool = False`
+<!-- /table -->
+
+<!-- table: fields:WorkRelation -->
+**`WorkRelation`** `kind: WorkRelationKind (required)`, `target: Work (required)`, `note: Optional[str] = None`
+<!-- /table -->
+
+<!-- table: fields:ReleaseRelation -->
+**`ReleaseRelation`** `kind: ReleaseRelationKind (required)`, `target: Release (required)`,
+`note: Optional[str] = None`
+<!-- /table -->
+
+<!-- table: fields:Entity -->
+**`Entity`** `name: str (required)`, `kind: EntityKind (required)`, `org_kind: Optional[OrganisationKind] = None`,
+`aliases: List[str] = []`, `birth_year: Optional[int] = None`, `death_year: Optional[int] = None`,
+`memberships: List[Membership] = []`, `part_of: Optional[EntityRef] = None`, `years_active: List[str] = []`,
+`formed: Optional[str] = None`, `disbanded: Optional[str] = None`, `external_ids: Dict[str, str] = {}`,
+`extra: Dict[str, Any] = {}`
+<!-- /table -->
+
+<!-- table: fields:Membership -->
+**`Membership`** `entity: EntityRef (required)`, `roles: List[str] = []`, `kind: MembershipKind = MEMBER`,
+`temporal: TemporalState = ACTIVE`, `date_from: Optional[str] = None`, `date_to: Optional[str] = None`,
+`note: Optional[str] = None`
+<!-- /table -->
+
+<!-- table: fields:Credit -->
+**`Credit`** `entity: EntityRef (required)`, `role: str = ""`, `relation_role: Optional[RelationRole] = None`,
+`section: CreditSection = PRINCIPAL`, `note: Optional[str] = None`
+<!-- /table -->
+
+<!-- table: fields:Work -->
+**`Work`** `title: str (required)`, `media_type: MediaType (required)`, `content_form: ContentForm = PRIMARY`,
+`year: Optional[int] = None`, `runtime: Optional[float] = None`, `language: str = ""`,
+`original_languages: List[str] = []`, `country: str = ""`, `season: Optional[int] = None`,
+`episode: Optional[int] = None`, `series_title: Optional[str] = None`, `episode_orderings: Dict[str, int] = {}`,
+`variant_kind: Optional[VariantKind] = None`, `edition: str = ""`, `source_format: str = ""`,
+`content_genres: List[str] = []`, `programme_format: Optional[ProgrammeFormat] = None`,
+`picture_format: Optional[PictureFormat] = None`, `release_status: ReleaseStatus = RELEASED`, `aka: List[str] = []`,
+`localized_titles: List[LocalizedTitle] = []`, `credits: List[Credit] = []`, `tracklist: List[Appearance] = []`,
+`relations: List[WorkRelation] = []`, `external_ids: Dict[str, str] = {}`, `extra: Dict[str, Any] = {}`
+<!-- /table -->
+
+<!-- table: fields:Appearance -->
+**`Appearance`** `work: Work (required)`, `position: int (required)`, `disc: int = 1`,
+`offset: Optional[float] = None`, `title_override: Optional[str] = None`, `length_override: Optional[float] = None`,
+`is_bonus: bool = False`, `attributed_to: Optional[EntityRef] = None`
+<!-- /table -->
+
+<!-- table: fields:Release -->
+**`Release`** `work: Work (required)`, `packaging: Optional[ReleasePackaging] = None`, `edition: str = ""`,
+`region: str = ""`, `container: str = ""`, `codec: str = ""`, `bitrate: str = ""`, `platform: str = ""`,
+`resolution: str = ""`, `hdr: str = ""`, `audio_channels: str = ""`, `sample_rate: Optional[int] = None`,
+`frame_rate: Optional[float] = None`, `aspect_ratio: str = ""`, `color: Optional[bool] = None`,
+`audio_present: Optional[bool] = None`, `picture_format: Optional[PictureFormat] = None`,
+`stream_mode: StreamMode = ON_DEMAND`, `audio_language: str = ""`, `subtitle_languages: List[str] = []`,
+`release_status: ReleaseStatus = RELEASED`, `release_date: Optional[str] = None`, `license: str = ""`,
+`region_locked: Optional[bool] = None`, `regions_available: List[str] = []`,
+`availability_windows: List[AvailabilityWindow] = []`, `uri: str = ""`, `image: str = ""`,
+`chapters: List[Chapter] = []`, `accessibility: List[AccessibilityTrack] = []`, `contents: List[Appearance] = []`,
+`label: Optional[EntityRef] = None`, `distributor: Optional[EntityRef] = None`,
+`relations: List[ReleaseRelation] = []`, `match_confidence: float = 0.0`, `external_ids: Dict[str, str] = {}`,
+`extra: Dict[str, Any] = {}`
+<!-- /table -->
+
+<!-- table: fields:Chapter -->
+**`Chapter`** `offset: float (required)`, `title: str = ""`, `image: str = ""`, `end: Optional[float] = None`
+<!-- /table -->
+
+<!-- table: fields:AccessibilityTrack -->
+**`AccessibilityTrack`** `kind: AccessibilityKind (required)`, `language: str = ""`, `uri: str = ""`,
+`forced: bool = False`, `sdh: bool = False`, `note: Optional[str] = None`
+<!-- /table -->
+
+<!-- table: fields:AvailabilityWindow -->
+**`AvailabilityWindow`** `start: Optional[str] = None`, `end: Optional[str] = None`, `note: str = ""`
+<!-- /table -->
+
+<!-- table: fields:Conflict -->
+**`Conflict`** `field: str (required)`, `ours: Any = None`, `theirs: Any = None`
+<!-- /table -->
+
+<!-- table: fields:ExternalIds -->
+**`ExternalIds`** `musicbrainz_recording: Optional[str] = None`, `musicbrainz_release: Optional[str] = None`,
+`musicbrainz_release_group: Optional[str] = None`, `musicbrainz_work: Optional[str] = None`,
+`musicbrainz_artist: Optional[str] = None`, `musicbrainz_label: Optional[str] = None`, `imdb: Optional[str] = None`,
+`tmdb_movie: Optional[int] = None`, `tmdb_tv: Optional[int] = None`, `tvdb: Optional[int] = None`,
+`tvmaze: Optional[int] = None`, `trakt_id: Optional[int] = None`, `isbn_10: Optional[str] = None`,
+`isbn_13: Optional[str] = None`, `olid: Optional[str] = None`, `goodreads: Optional[str] = None`,
+`google_books_id: Optional[str] = None`, `wikidata: Optional[str] = None`, `tmdb_person: Optional[int] = None`,
+`imdb_person: Optional[str] = None`, `discogs_artist: Optional[int] = None`,
+`audiodb_artist_id: Optional[int] = None`, `audiodb_album_id: Optional[int] = None`,
+`audiodb_track_id: Optional[int] = None`, `bandcamp_band_id: Optional[int] = None`,
+`soundcloud_user_id: Optional[str] = None`, `youtube_channel_id: Optional[str] = None`,
+`youtube_music_artist_browse_id: Optional[str] = None`, `metal_archives_band: Optional[int] = None`,
+`metal_archives_release: Optional[int] = None`, `metal_archives_song: Optional[int] = None`,
+`metal_archives_label: Optional[int] = None`, `metal_archives_artist: Optional[int] = None`,
+`fanedit_id: Optional[int] = None`, `derived_from_imdb: Optional[str] = None`,
+`discogs_release: Optional[int] = None`, `bluray_com_id: Optional[int] = None`,
+`dvdcompare_id: Optional[str] = None`, `podcast_index_id: Optional[int] = None`,
+`audible_asin: Optional[str] = None`, `librivox_id: Optional[int] = None`, `apple_podcast_id: Optional[int] = None`,
+`listen_notes_id: Optional[str] = None`, `anilist_id: Optional[int] = None`, `mal_id: Optional[int] = None`,
+`anidb_id: Optional[int] = None`, `anilist_staff_id: Optional[int] = None`,
+`anilist_studio_id: Optional[int] = None`, `anilist_character_id: Optional[int] = None`,
+`mal_person_id: Optional[int] = None`, `mal_studio_id: Optional[int] = None`,
+`mal_character_id: Optional[int] = None`, `opencritic_id: Optional[int] = None`, `rawg_id: Optional[int] = None`,
+`igdb_id: Optional[int] = None`, `iheart_station_id: Optional[str] = None`,
+`iheart_podcast_id: Optional[str] = None`, `iheart_episode_id: Optional[str] = None`,
+`iheart_artist_id: Optional[str] = None`, `iheart_track_id: Optional[str] = None`,
+`iheart_playlist_id: Optional[str] = None`, `extra: Dict[str, Any] = {}`
+<!-- /table -->
+
+<!-- table: fields:Stream -->
+**`Stream`** `platform: str (required)`, `url: str (required)`, `kind: str (required)`, `id: Optional[str] = None`
+<!-- /table -->
+
+<!-- table: fields:License -->
+**`License`** `identifier: str = ""`, `name: str = ""`, `url: str = ""`, `attribution: bool = True`,
+`share_alike: bool = False`, `commercial: bool = True`, `derivatives: bool = True`, `is_public_domain: bool = False`
+<!-- /table -->
+
+<!-- table: fields:Signals -->
+**`Signals`** `title: Optional[str] = None`, `aka: List[str] = []`, `artist: Optional[str] = None`,
+`year: Optional[int] = None`, `country: Optional[str] = None`, `runtime: Optional[float] = None`,
+`medium: Optional[MediaType] = None`, `language: Optional[str] = None`, `season: Optional[int] = None`,
+`episode: Optional[int] = None`, `content_genres: List[str] = []`, `variant_kind: Optional[VariantKind] = None`,
+`edition: Optional[str] = None`, `region: Optional[str] = None`, `source_format: Optional[str] = None`,
+`fanedit_subtype: Optional[str] = None`, `include_variants: bool = False`,
+`content_form: Optional[ContentForm] = None`, `playback_type: Optional[PlaybackType] = None`,
+`picture_format: Optional[PictureFormat] = None`, `programme_format: Optional[ProgrammeFormat] = None`,
+`accessibility: List[AccessibilityKind] = []`, `role: SignalsRole = QUERY`
+<!-- /table -->
+
+<!-- table: fields:SignalConflict -->
+**`SignalConflict`** `signal: str (required)`, `ours: Any (required)`, `theirs: Any (required)`
+<!-- /table -->
+
+<!-- table: fields:ProviderMatch -->
+**`ProviderMatch`** `provider: str (required)`, `confidence: float (required)`, `signals: Signals = Signals()`,
+`external_ids: ExternalIds = ExternalIds()`
+<!-- /table -->
+
+<!-- table: fields:ResolutionConflict -->
+**`ResolutionConflict`** `provider: str (required)`, `against: str (required)`, `fields: List[SignalConflict] = []`
+<!-- /table -->
+
+<!-- table: fields:MergeStrategy -->
+**`MergeStrategy`** `provider_priority: List[str] = []`, `title_strategy: str = "longest"`,
+`edition_strategy: str = "first"`
+<!-- /table -->
+
+<!-- table: id-keys -->
+| Constant | Constant | Constant |
+| --- | --- | --- |
+| `IMDB` = `imdb` | `TMDB` = `tmdb` | `TVMAZE` = `tvmaze` |
+| `TVDB` = `tvdb` | `MUSICBRAINZ_ARTIST` = `musicbrainz_artist` | `MUSICBRAINZ_RECORDING` = `musicbrainz_recording` |
+| `MUSICBRAINZ_RELEASE` = `musicbrainz_release` | `MUSICBRAINZ_RELEASE_GROUP` = `musicbrainz_release_group` | `MUSICBRAINZ_LABEL` = `musicbrainz_label` |
+| `DISCOGS_ARTIST` = `discogs_artist` | `DISCOGS_RELEASE` = `discogs_release` | `SPOTIFY` = `spotify` |
+| `ISRC` = `isrc` | `LASTFM` = `lastfm` | `AUDIODB_ARTIST` = `audiodb_artist_id` |
+| `AUDIODB_ALBUM` = `audiodb_album_id` | `AUDIODB_TRACK` = `audiodb_track_id` | `BANDCAMP_ARTIST` = `bandcamp_band_id` |
+| `SOUNDCLOUD_USER` = `soundcloud_user_id` | `YOUTUBE_MUSIC_ARTIST_BROWSE` = `youtube_music_artist_browse_id` | `ISBN` = `isbn` |
+| `OPENLIBRARY` = `openlibrary` | `GOODREADS` = `goodreads` | `AUDIBLE` = `audible` |
+| `LIBRIVOX` = `librivox` | `PODCAST_INDEX` = `podcast_index` | `APPLE_PODCASTS` = `apple_podcasts` |
+| `TUNEIN` = `tunein` | `RADIO_BROWSER` = `radio_browser` | `RDS_PI` = `rds_pi` |
+| `BIG_FINISH` = `big_finish` | `IGDB` = `igdb` | `MOBYGAMES` = `mobygames` |
+| `STEAM` = `steam` | `GOG` = `gog` | `IFDB` = `ifdb` |
+| `FANEDIT_IFDB` = `fanedit_ifdb` | `FANEDIT_ORG` = `fanedit_org` | `IFICTION` = `ifiction` |
+| `ALEXA_SKILL` = `alexa_skill` | `GOOGLE_ACTION` = `google_action` | `MYCROFT_SKILL` = `mycroft_skill` |
+| `IAFD` = `iafd` | `ADULTFILMDATABASE` = `adultfilmdatabase` | `COMIXOLOGY` = `comixology` |
+| `ANILIST` = `anilist` | `MYANIMELIST` = `myanimelist` | `ANIDB` = `anidb` |
+| `LETTERBOXD` = `letterboxd` | `BANDCAMP` = `bandcamp` | `SOUNDCLOUD` = `soundcloud` |
+| `YOUTUBE_CHANNEL` = `youtube_channel` | `YOUTUBE_CHANNEL_ID` = `youtube_channel_id` | `YOUTUBE_VIDEO` = `youtube_video` |
+| `YOUTUBE_MUSIC_ARTIST` = `youtube_music_artist` | `HARDCOVER` = `hardcover` | `READING_GLASSES` = `reading_glasses` |
+| `PODCAST_INDEX_FEED` = `podcast_index_feed` | `RADIO_BROWSER_UUID` = `radio_browser_uuid` | `IHEART_STATION` = `iheart_station_id` |
+| `IHEART_PODCAST` = `iheart_podcast_id` | `IHEART_EPISODE` = `iheart_episode_id` | `IHEART_ARTIST` = `iheart_artist_id` |
+| `IHEART_TRACK` = `iheart_track_id` | `IHEART_PLAYLIST` = `iheart_playlist_id` | `SOUNDCLOUD_TRACK` = `soundcloud_track_id` |
+| `SOUNDCLOUD_PLAYLIST` = `soundcloud_playlist_id` | `BANDCAMP_TRACK` = `bandcamp_track_id` | `BANDCAMP_ALBUM` = `bandcamp_album_id` |
+| `YOUTUBE_PLAYLIST` = `youtube_playlist` | `YOUTUBE_BROWSE` = `youtube_browse` | `YOUTUBE_ALBUM_BROWSE` = `youtube_album_browse` |
+| `TUNEIN_STATION` = `tunein_station_id` | `SOMA_FM_CHANNEL` = `soma_fm_channel_id` | `AUDIOBOOKER_ID` = `audiobooker_id` |
+| `FANEDIT_SLUG` = `fanedit_slug` | `HOME_ASSISTANT` = `home_assistant` | `MQTT_TOPIC` = `mqtt_topic` |
+| `WIKIDATA` = `wikidata` | `YOUTUBE` = `youtube` |  |
+<!-- /table -->
 
 ---
 [← Taxonomy reference](taxonomy.md) · [Home](index.md) · [Text utilities →](text-utilities.md)
