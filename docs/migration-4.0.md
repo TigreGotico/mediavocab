@@ -31,7 +31,8 @@ existing database. Then update mediavocab.
 5 seconds: the tolerance for two runtimes with no medium. Do not use it in
 place of the removed name.
 
-An assignment takes about 1.4 µs more than without the check.
+An assignment takes about 1 µs more than without the check, and about 2 µs
+more on a `Release`.
 
 ## Dumps of 3.x
 
