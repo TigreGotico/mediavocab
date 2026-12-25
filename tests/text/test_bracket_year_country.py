@@ -87,3 +87,45 @@ def test_hash_and_keys_do_not_read_the_brackets():
     a, b = pilot("The Office (UK)"), pilot("The Office (US)")
     assert work_hash(a) == work_hash(b)
     assert match_keys(show("The Office (UK)")) == match_keys(show("The Office (US)"))
+
+
+@pytest.mark.parametrize("medium", [MediaType.GAME, MediaType.MOVIE, MediaType.MUSIC, MediaType.BOOK,
+                                    MediaType.TV, None])
+def test_two_regions_of_a_release_are_one_work(medium):
+    ours, theirs = "Sonic the Hedgehog (Japan)", "Sonic the Hedgehog (USA)"
+    a, b = Signals(title=ours, medium=medium), Signals(title=theirs, medium=medium)
+    assert compare_signals(a, b) == []
+    assert match_quality(a, b) > 0.5
+    if medium:
+        x, y = Work(title=ours, media_type=medium), Work(title=theirs, media_type=medium)
+        assert compare(x, y) == []
+        assert score(x, y) > 0.5
+
+
+def test_a_country_counts_only_when_both_records_are_series():
+    a = Signals(title="The Office (UK)", medium=MediaType.EPISODIC_SERIES)
+    for medium in (None, MediaType.MOVIE):
+        b = Signals(title="The Office (US)", medium=medium)
+        assert "title" not in [c.signal for c in compare_signals(a, b)]
+        assert "title" not in [c.signal for c in compare_signals(b, a)]
+
+
+@pytest.mark.parametrize("medium", [MediaType.EPISODIC_SERIES, MediaType.PODCAST, MediaType.AUDIO_DRAMA])
+def test_each_series_kind_reads_the_country(medium):
+    x, y = Work(title="The Office (UK)", media_type=medium), Work(title="The Office (US)", media_type=medium)
+    assert [c.field for c in compare(x, y)] == ["title"]
+
+
+@pytest.mark.parametrize("medium", [MediaType.GAME, MediaType.MOVIE, MediaType.MUSIC])
+def test_two_years_count_for_every_medium(medium):
+    x, y = Work(title="Doom (1993)", media_type=medium), Work(title="Doom (2016)", media_type=medium)
+    assert [c.field for c in compare(x, y)] == ["title"]
+
+
+@pytest.mark.parametrize("ours, theirs, conflicts", [
+    ("Fargo (TV)", "Fargo (US)", []),
+    ("Fargo (TV)", "Fargo (UK)", []),
+    ("Fargo (Tuvalu)", "Fargo (US)", ["series_title"]),
+])
+def test_tv_is_no_country_code(ours, theirs, conflicts):
+    assert [c.field for c in compare(pilot(ours), pilot(theirs))] == conflicts

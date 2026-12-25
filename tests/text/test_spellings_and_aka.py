@@ -43,7 +43,7 @@ def test_a_title_in_the_aka_of_the_other_side_agrees(medium, episode):
         x = Signals(title=a, medium=medium, episode=episode)
         y = Signals(title=b, aka=[a], medium=medium, episode=episode)
         # The two cases where no other title joins two main titles.
-        if (other_version(x, y, medium) or two_numbers(a, b)
+        if (other_version(x, y, medium, medium) or two_numbers(a, b)
                 or two_numbers(*compared_titles(x, y, medium))):
             continue
         query = Work(title=a, media_type=medium, episode=episode)

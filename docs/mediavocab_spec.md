@@ -661,10 +661,11 @@ number, "zero", a number word or an ordinal word ("(Part Second)"). "(Book 2)", 
 "(Volume 2 of 5)" are not read. A part and a volume are not one.
 
 **Brackets.** A bracket that holds only a year or only a country is read when both titles, or both series titles,
-have one. Two countries that differ, or two years more than `YEAR_WINDOW` apart, are a conflict, and no other title
-joins the two titles. A year that agrees with the `year` of the other record is no difference. A country is what
-`Work.country` reads as one, and a code of two or three letters counts only in capitals. No hash and no key reads
-the rule.
+have one. Two years more than `YEAR_WINDOW` apart are a conflict, and a year that agrees with the `year` of the other
+record is no difference. Two countries that differ are a conflict for series titles, and for titles only when both
+records are of a series kind (`Structure.EPISODIC`): elsewhere a country is the region of a release. No other title
+joins two titles that conflict. A country is what `Work.country` reads as one, a code of two or three letters counts
+only in capitals, and "TV" is no code of a country. No hash and no key reads the rule.
 
 **Subtitles.** For a book, a subtitle on one side only disagrees, unless `compare_signals` has year and artist on both
 sides and they agree. Music, films and series have no subtitle rule: the title ratio and the sequel numbers decide, and

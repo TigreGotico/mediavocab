@@ -14,7 +14,7 @@ from itertools import islice
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from mediavocab.locale import voc_all
-from mediavocab.taxonomy import PIPELINE_SENTINELS, MediaType
+from mediavocab.taxonomy import MEDIA_TYPE_TO_STRUCTURE, PIPELINE_SENTINELS, MediaType, Structure
 from mediavocab.text._iso_data import COUNTRIES_3166_1, COUNTRY_KEYS
 from mediavocab.text.iso import _MORE_COUNTRIES
 from mediavocab.text.normalize import (
@@ -402,6 +402,9 @@ _BRACKET = re.compile(r"[(\[]\s*([^()\[\]]*?)\s*[)\]]")
 _BRACKET_YEAR = re.compile(r"(?:18|19|20)[0-9]{2}")
 
 
+_SERIES = frozenset(m for m, s in MEDIA_TYPE_TO_STRUCTURE.items() if s is Structure.EPISODIC)
+
+
 def _bracketed(name: str) -> Tuple[set, set]:
     """The years and the country codes that stand alone in the brackets of a name."""
     years, countries = set(), set()
@@ -413,7 +416,10 @@ def _bracketed(name: str) -> Tuple[set, set]:
         if len(text) <= 3 and text.isascii() and not text.isupper():
             continue
         key = text.lower()
-        code = COUNTRY_KEYS.get(key) or _MORE_COUNTRIES.get(key) or (text if text in COUNTRIES_3166_1 else None)
+        code = COUNTRY_KEYS.get(key) or _MORE_COUNTRIES.get(key)
+        # "(TV)" marks a series and is not the code of Tuvalu.
+        if not code and text in COUNTRIES_3166_1 and text != "TV":
+            code = text
         if code:
             countries.add(code)
     return years, countries
@@ -423,13 +429,14 @@ def _near(ours: set, theirs: set) -> bool:
     return any(abs(x - y) <= YEAR_WINDOW for x in ours for y in theirs)
 
 
-def _two_brackets(a: str, b: str, year_a: Optional[int] = None, year_b: Optional[int] = None) -> bool:
-    """True when the brackets of two names hold different years or countries.
-    Years within ``YEAR_WINDOW`` are one, also against the year of the other record."""
+def _two_brackets(a: str, b: str, countries: bool, year_a: Optional[int] = None,
+                  year_b: Optional[int] = None) -> bool:
+    """True when the brackets of two names hold different years or, where
+    ``countries`` count, different countries. Years within ``YEAR_WINDOW`` are one, also against the year of the other record."""
     if not ("(" in a or "[" in a) or not ("(" in b or "[" in b):
         return False
     (years_a, countries_a), (years_b, countries_b) = _bracketed(a), _bracketed(b)
-    if countries_a and countries_b and not countries_a & countries_b:
+    if countries and countries_a and countries_b and not countries_a & countries_b:
         return True
     if not (years_a and years_b) or _near(years_a, years_b):
         return False
@@ -437,18 +444,19 @@ def _two_brackets(a: str, b: str, year_a: Optional[int] = None, year_b: Optional
 
 
 def _same_series(a: str, b: str) -> bool:
-    return not _two_brackets(a, b) and _same_title(a, b)
+    return not _two_brackets(a, b, True) and _same_title(a, b)
 
 
-def other_version(a: Any, b: Any, medium: Optional[MediaType]) -> bool:
+def other_version(a: Any, b: Any, medium_a: Optional[MediaType], medium_b: Optional[MediaType]) -> bool:
     """True when two titles name two things that the title rule alone joins:
-    brackets with two years or two countries, or, for a piece of music, a live or
-    remix mark on one side that the edition of the other does not say."""
+    brackets with two years, or with two countries for two series, or, for a piece
+    of music, a live or remix mark on one side that the edition of the other does
+    not say. A country in the title of another medium is the region of a release."""
     if not a.title or not b.title:
         return False
-    if _two_brackets(a.title, b.title, a.year, b.year):
+    if _two_brackets(a.title, b.title, medium_a in _SERIES and medium_b in _SERIES, a.year, b.year):
         return True
-    if medium is not MediaType.MUSIC:
+    if shared_medium(medium_a, medium_b) is not MediaType.MUSIC:
         return False
     tails_a, tails_b = _tails(a.title), _tails(b.title)
     if not (tails_a or tails_b):
