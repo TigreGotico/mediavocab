@@ -18,7 +18,7 @@ from mediavocab.models.license import (
 )
 from mediavocab.models.signals import (
     Signals, SignalConflict, SignalsRole,
-    compare_signals, merge_signals, match_quality, signal_hash,
+    compare_signals, merge_signals, match_quality, signal_hash, signals_from,
 )
 from mediavocab.models.protocols import (
     MetadataProvider, ProviderMatch, ResolutionConflict, provider_matches,
@@ -36,7 +36,7 @@ __all__ = [
     "license_allows_commercial", "license_allows_derivatives",
     "license_allows_share_alike",
     "Signals", "SignalConflict", "SignalsRole",
-    "compare_signals", "merge_signals", "match_quality", "signal_hash",
+    "compare_signals", "merge_signals", "match_quality", "signal_hash", "signals_from",
     "MetadataProvider", "ProviderMatch", "ResolutionConflict",
     "provider_matches",
 ]

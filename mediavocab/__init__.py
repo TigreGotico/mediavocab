@@ -58,6 +58,7 @@ from mediavocab.models import (
     merge_signals,
     match_quality,
     signal_hash,
+    signals_from,
     MetadataProvider,
     ProviderMatch,
     ResolutionConflict,
@@ -98,7 +99,7 @@ __all__ = [
     "ExternalIds", "Stream", "KNOWN_EXTERNAL_IDS",
     "License",
     "Signals", "SignalConflict", "SignalsRole",
-    "compare_signals", "merge_signals", "match_quality", "signal_hash",
+    "compare_signals", "merge_signals", "match_quality", "signal_hash", "signals_from",
     "MetadataProvider", "ProviderMatch", "ResolutionConflict",
     # Merge / identity-conflict surface
     "MergeStrategy", "DEFAULT_STRATEGY", "IdentityConflict",

@@ -69,6 +69,14 @@ def voc_regex(name: str, lang: Optional[str] = None) -> Optional[re.Pattern]:
     return _voc_regex(name, (lang or DEFAULT_LANG).lower())
 
 
+@lru_cache(maxsize=None)
+def voc_all(name: str) -> frozenset:
+    """The phrases of the given .voc file in every locale, lowercase. For a text
+    whose language is not known, such as a title."""
+    return frozenset(p for d in _LOCALE_DIR.iterdir() if (d / f"{name}.voc").is_file()
+                     for p in _voc_set(name, d.name))
+
+
 def voc_set(name: str, lang: Optional[str] = None) -> frozenset:
     """Frozenset of lowercase phrases from the given .voc file."""
     return _voc_set(name, (lang or DEFAULT_LANG).lower())

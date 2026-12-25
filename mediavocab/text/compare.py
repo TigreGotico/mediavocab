@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 from dataclasses import dataclass
 from functools import cmp_to_key, lru_cache
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -22,7 +23,7 @@ from mediavocab.models.work import Work, Release, _window_fault
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
-    TITLE_MIN, YEAR_WINDOW, disagree, shared_medium, title_score,
+    TITLE_MIN, YEAR_WINDOW, best_ratio, compared_titles, disagree, other_version, says_a_title, shared_medium, two_numbers,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -111,14 +112,36 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     Absence is NOT a conflict.
     """
     conflicts: List[Conflict] = []
+    titles = compared_titles(a, b, shared_medium(a.media_type, b.media_type))
     for field, rule in _COMPARED:
         ours, theirs = getattr(a, field), getattr(b, field)
+        # No rule reports two equal values.
+        if ours is None or theirs is None or ours == theirs:
+            continue
         medium = (shared_medium(a.media_type, b.media_type),) if rule in ("title", "year", "runtime") else ()
         if rule == "country" and any(c.field in _COUNTRY_SLOTS for c in conflicts):
             continue
-        if disagree(rule, ours, theirs, *medium):
+        if (disagree(rule, *(titles if field == "title" else (ours, theirs)), *medium)
+                or field == "title" and other_version(a, b, medium[0])):
             conflicts.append(Conflict(field=field, ours=ours, theirs=theirs))
     return conflicts
+
+
+_LEADING_ARTICLE = re.compile(r"^(?:the|an?) (?=.)")
+
+
+def match_keys(record: Any) -> Set[str]:
+    """Candidate keys of a ``Work`` or ``Signals``: the medium and the normalised
+    title without its leading article, one for each known title. Records of one
+    work share a key when they share a title; ``compare_signals`` then decides.
+    A missing shared key does not mean another work: fill ``aka`` first, and search
+    by an outside id or by the catalogue's title search too."""
+    if isinstance(record, Work):
+        medium, titles = record.media_type, record._known_titles()
+    else:
+        medium, titles = record.medium, [record.title or "", *record.aka]
+    prefix = medium.value if medium else ""
+    return {f"{prefix}:{_LEADING_ARTICLE.sub('', text)}" for text in map(normalize, titles) if text}
 
 
 def score(query: Work, candidate: Work) -> float:
@@ -166,8 +189,16 @@ def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
 def _factors(query: Work, candidate: Work) -> tuple:
     """(title, year, media_type, content_form, country, language, series, bonus,
     total): what `score` multiplies and adds."""
-    titles = [candidate.title, *candidate.aka, *(lt.title for lt in candidate.localized_titles)]
-    title = max((title_score(query.title, t) for t in titles if t), default=0.0)
+    mine, main = compared_titles(query, candidate, shared_medium(query.media_type, candidate.media_type))
+    others = [*candidate.aka, *(lt.title for lt in candidate.localized_titles)]
+    titles = [main, *filter(says_a_title, others)]
+    title = best_ratio([mine], [t for t in titles if t])
+    # An other title keeps the form of its source, so try the given main title too.
+    if (len(titles) > 1 and title < 1.0 and (mine, main) != (query.title, candidate.title)
+            and not two_numbers(mine, main)):
+        title = max(title, best_ratio([query.title], [t for t in (candidate.title, *titles[1:]) if t]))
+    if other_version(query, candidate, shared_medium(query.media_type, candidate.media_type)):
+        title = 0.0
 
     year = _factor("year", query.year, candidate.year, shared_medium(query.media_type, candidate.media_type))
     media_type = _factor("media_type", query.media_type, candidate.media_type)

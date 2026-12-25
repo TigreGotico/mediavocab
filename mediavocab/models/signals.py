@@ -44,18 +44,21 @@ from __future__ import annotations
 
 import hashlib
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from mediavocab.models.work import Work
 from mediavocab.taxonomy import (
+    RelationRole,
     MediaType, VariantKind, ContentForm, PictureFormat,
     ProgrammeFormat, AccessibilityKind, PIPELINE_SENTINELS,
 )
 from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
-    FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, disagree, one_sided_subtitle,
-    shared_medium, title_score,
+    FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, any_title_agrees, best_title_score,
+    compared_titles, disagree,
+    in_other_scripts, one_sided_subtitle, other_version, shared_medium, title_score, two_numbers, vouches_for_name,
 )
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
@@ -87,6 +90,10 @@ class SignalsRole(str, Enum):
     RESULT = "result"
 
 
+_ARTIST_ROLES = (RelationRole.DIRECTOR, RelationRole.PERFORMER, RelationRole.AUTHOR,
+                 RelationRole.HOST, RelationRole.CREATOR)
+
+
 class Signals(BaseModel):
     """Resolver-pipeline bag, normalised for cross-provider comparison
     (spec: A6/§1.7 — resolver-only, not a persisted model).
@@ -105,6 +112,10 @@ class Signals(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: Optional[str] = None
+    # Other titles of the same work. A title agrees when a main title agrees with
+    # one of them; no hash reads them.
+    # A dump without other titles stays readable for models with no such field.
+    aka: List[str] = Field(default_factory=list, exclude_if=lambda titles: not titles)
     artist: Optional[str] = None       # for music/podcast: artist; for video: director
     year: Optional[int] = None
     country: Optional[str] = None      # ISO 3166-1 alpha-2
@@ -192,14 +203,38 @@ class SignalConflict(BaseModel):
     theirs: Any
 
 
-def _vouched_subtitle(ours: Signals, theirs: Signals) -> bool:
-    """A subtitle on one side is the same title only when the year and the
-    creator are on both sides and agree."""
-    if not (ours.year and theirs.year and ours.artist and theirs.artist
-            and one_sided_subtitle(ours.title, theirs.title, shared_medium(ours.medium, theirs.medium))):
+def _as_compared(ours: Signals, theirs: Signals) -> Tuple[Signals, Signals]:
+    """Both records with the titles that are compared."""
+    titles = compared_titles(ours, theirs, shared_medium(ours.medium, theirs.medium))
+    if titles == (ours.title, theirs.title):
+        return ours, theirs
+    return (ours.model_copy(update={"title": titles[0]}),
+            theirs.model_copy(update={"title": titles[1]}))
+
+
+def _vouched(ours: Signals, theirs: Signals) -> bool:
+    """The year and the creator are on both sides and agree. Only then is a
+    subtitle on one side of a book no difference."""
+    if not (ours.year and theirs.year and ours.artist and theirs.artist):
         return False
     return (not disagree("year", ours.year, theirs.year)
-            and not disagree("artist", ours.artist, theirs.artist))
+            and not disagree("artist", ours.artist, theirs.artist)
+            and not in_other_scripts(ours.artist, theirs.artist))
+
+
+def _same_work_title(ours: Signals, theirs: Signals, given: Tuple[Optional[str], Optional[str]]) -> bool:
+    """For two main titles that disagree: a vouched subtitle, or another title."""
+    medium = shared_medium(ours.medium, theirs.medium)
+    if one_sided_subtitle(ours.title, theirs.title, medium) and _vouched(ours, theirs):
+        return True
+    if not ours.aka and not theirs.aka:
+        return False
+    vouched = _vouched(ours, theirs)
+    if any_title_agrees([ours.title, *ours.aka], [theirs.title, *theirs.aka], medium, vouched):
+        return True
+    # An other title keeps the form of its source, so try the given main titles too.
+    return (given != (ours.title, theirs.title) and not two_numbers(ours.title, theirs.title)
+            and any_title_agrees([given[0], *ours.aka], [given[1], *theirs.aka], medium, vouched))
 
 
 def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
@@ -209,15 +244,27 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     not contradictory).
     """
     conflicts: List[SignalConflict] = []
+    given = ours.title, theirs.title
     shared = shared_medium(ours.medium, theirs.medium)
+    # From the given titles: a compared title can lose the bracket with the mark.
+    marked = other_version(ours, theirs, shared)
+    ours, theirs = _as_compared(ours, theirs)
+    values, others = ours.__dict__, theirs.__dict__
     for field, rule in _COMPARED:
-        a, b = getattr(ours, field), getattr(theirs, field)
-        if a is None or b is None:
+        a, b = values[field], others[field]
+        # No rule reports two equal values.
+        if a is None or b is None or a == b and not (marked and field == "title"):
             continue
         medium = (shared,) if field in ("title", "year", "runtime") else ()
-        if disagree(rule, a, b, *medium):
-            if field == "title" and _vouched_subtitle(ours, theirs):
+        # Before the title rule: normalize drops the brackets that hold a mark.
+        version = marked and field == "title"
+        unsure = (field == "artist" and bool(a and b) and in_other_scripts(a, b)
+                  and not vouches_for_name(ours, theirs, shared))
+        if version or unsure or disagree(rule, a, b, *medium):
+            if not version and field == "title" and _same_work_title(ours, theirs, given):
                 continue
+            if field == "title":
+                a, b = given
             if isinstance(a, Enum):
                 a, b = a.value, b.value
             conflicts.append(SignalConflict(signal=field, ours=a, theirs=b))
@@ -225,7 +272,7 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
 
 
 def merge_signals(*bags: Signals) -> Signals:
-    """First non-empty value wins per field. ``content_genres`` and
+    """First non-empty value wins per field. ``content_genres``, ``aka`` and
     ``accessibility`` are unioned (insertion order preserved). ``role`` is excluded (metadata,
     not data) — the caller sets it via ``.as_result()``."""
     fields = ("title", "artist", "year", "country", "runtime", "medium",
@@ -248,23 +295,72 @@ def merge_signals(*bags: Signals) -> Signals:
                 seen.add(g)
                 genres.append(g)
     out["content_genres"] = genres
+    if any([b.aka for b in bags]):
+        out["aka"] = list(dict.fromkeys(title for b in bags for title in b.aka))
     out["include_variants"] = any(getattr(b, "include_variants", False) for b in bags)
     if any(b.accessibility for b in bags):
         out["accessibility"] = list(dict.fromkeys(kind for b in bags for kind in b.accessibility))
     return Signals(**out)
 
 
+def signals_from(work: Work) -> Signals:
+    """The signals of a stored ``Work``, for ``compare_signals``, ``match_keys``
+    and ``signal_hash``. ``artist`` is the first of the director, performer,
+    author, host and creator credits that the Work has."""
+    artist = None
+    for role in _ARTIST_ROLES:
+        names = [c.entity.name for c in work.credits if c.relation_role is role]
+        if names:
+            artist = " & ".join(names)
+            break
+    # What Work.from_signals stored, for a Work with no such credit.
+    meta = work.extra.get("signals_meta")
+    stored = meta.get("artist") if isinstance(meta, dict) else None
+    if not artist and isinstance(stored, str):
+        artist = stored
+    return Signals(
+        title=work.title,
+        aka=list(dict.fromkeys(t for t in work._known_titles()[1:] if t != work.title)),
+        artist=artist,
+        year=work.year,
+        runtime=work.runtime,
+        country=work.country or None,
+        medium=work.media_type,
+        language=work.language or None,
+        season=work.season,
+        episode=work.episode,
+        content_genres=list(work.content_genres),
+        content_form=work.content_form,
+        variant_kind=work.variant_kind,
+        edition=work.edition or None,
+        source_format=work.source_format or None,
+        picture_format=work.picture_format,
+        programme_format=work.programme_format,
+    )
+
+
 def match_quality(local: Signals, candidate: Signals) -> float:
     """Score how well ``candidate`` matches ``local`` on ``[0.0, 1.0]``.
 
-    Title fuzzy ratio drives the score, and another sequel number gives 0;
-    year and medium mismatches
+    The best fuzzy ratio of the titles and other titles drives the score.
+    Another sequel number of the main titles gives 0; year and medium mismatches
     halve it. Returns 1.0 when one side has no overlapping fields to
     compare against.
     """
     score = 1.0
+    marked = other_version(local, candidate, shared_medium(local.medium, candidate.medium))
+    given = local.title, candidate.title
+    local, candidate = _as_compared(local, candidate)
     if local.title and candidate.title:
-        score *= title_score(local.title, candidate.title)
+        if marked:
+            score = 0.0
+        elif local.aka or candidate.aka:
+            best = best_title_score([local.title, *local.aka], [candidate.title, *candidate.aka])
+            if given != (local.title, candidate.title) and not two_numbers(local.title, candidate.title):
+                best = max(best, best_title_score([given[0], *local.aka], [given[1], *candidate.aka]))
+            score *= best
+        else:
+            score *= title_score(local.title, candidate.title)
     if disagree("year", local.year, candidate.year, shared_medium(local.medium, candidate.medium)):
         score *= 0.5
     if disagree("media_type", local.medium, candidate.medium):

@@ -1,31 +1,31 @@
 {
- "mediavocab": "3.2.0a1",
+ "mediavocab": "3.6.0a1",
  "headline": {
-  "positive": 937,
+  "positive": 1057,
   "negative": 1142,
-  "precision": 0.9804,
-  "recall": 0.8559,
-  "f1": 0.914,
-  "signal_hash_equal": 0.0288,
-  "match_key_equal": 0.8901,
+  "precision": 0.9906,
+  "recall": 0.8931,
+  "f1": 0.9393,
+  "signal_hash_equal": 0.0596,
+  "match_key_equal": 0.8486,
   "match_key_collision": 0.4842
  },
  "headline_without_one_side_lacks": {
-  "positive": 433,
+  "positive": 553,
   "negative": 1142,
-  "precision": 0.9506,
-  "recall": 0.7113,
-  "f1": 0.8137,
-  "signal_hash_equal": 0.0624,
-  "match_key_equal": 0.7621,
+  "precision": 0.9803,
+  "recall": 0.8101,
+  "f1": 0.8871,
+  "signal_hash_equal": 0.1139,
+  "match_key_equal": 0.7107,
   "match_key_collision": 0.4842
  },
  "headline_without_hard": {
   "positive": 924,
   "negative": 868,
-  "precision": 0.9804,
-  "recall": 0.8658,
-  "f1": 0.9195,
+  "precision": 0.9891,
+  "recall": 0.8831,
+  "f1": 0.9331,
   "signal_hash_equal": 0.0292,
   "match_key_equal": 0.9026,
   "match_key_collision": 0.5276
@@ -33,21 +33,21 @@
  "headline_without_hard_or_one_side_lacks": {
   "positive": 420,
   "negative": 868,
-  "precision": 0.9503,
-  "recall": 0.7286,
-  "f1": 0.8248,
+  "precision": 0.9726,
+  "recall": 0.7619,
+  "f1": 0.8545,
   "signal_hash_equal": 0.0643,
   "match_key_equal": 0.7857,
   "match_key_collision": 0.5276
  },
  "all_pairs": {
-  "positive": 1085,
+  "positive": 1205,
   "negative": 1142,
-  "precision": 0.9805,
-  "recall": 0.7401,
-  "f1": 0.8435,
-  "signal_hash_equal": 0.0249,
-  "match_key_equal": 0.7687,
+  "precision": 0.9906,
+  "recall": 0.7842,
+  "f1": 0.8754,
+  "signal_hash_equal": 0.0523,
+  "match_key_equal": 0.7444,
   "match_key_collision": 0.4842
  },
  "false_matches": {
@@ -125,7 +125,7 @@
   },
   "music/edition_or_namesake": {
    "pairs": 60,
-   "false_matches": 13
+   "false_matches": 6
   },
   "music/name_inside_name": {
    "pairs": 6,
@@ -158,125 +158,145 @@
  },
  "by_medium": {
   "anime": {
-   "positive": 116,
+   "positive": 125,
    "negative": 89,
    "precision": 1.0,
-   "recall": 0.7759,
-   "f1": 0.8738,
-   "signal_hash_equal": 0.0345,
-   "match_key_equal": 0.7414,
+   "recall": 0.792,
+   "f1": 0.8839,
+   "signal_hash_equal": 0.032,
+   "match_key_equal": 0.72,
    "match_key_collision": 0.1236
   },
   "book": {
-   "positive": 130,
+   "positive": 159,
    "negative": 217,
    "precision": 1.0,
-   "recall": 0.7692,
-   "f1": 0.8696,
-   "signal_hash_equal": 0.0231,
-   "match_key_equal": 0.7692,
+   "recall": 0.8616,
+   "f1": 0.9257,
+   "signal_hash_equal": 0.0189,
+   "match_key_equal": 0.6604,
    "match_key_collision": 0.5899
   },
   "episode": {
    "positive": 82,
    "negative": 124,
    "precision": 1.0,
-   "recall": 0.939,
-   "f1": 0.9686,
+   "recall": 0.9878,
+   "f1": 0.9939,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.9268,
    "match_key_collision": 0.5806
   },
   "film": {
-   "positive": 372,
+   "positive": 380,
    "negative": 363,
    "precision": 0.9971,
-   "recall": 0.914,
-   "f1": 0.9537,
+   "recall": 0.9158,
+   "f1": 0.9547,
    "signal_hash_equal": 0.0,
-   "match_key_equal": 0.9516,
+   "match_key_equal": 0.9474,
    "match_key_collision": 0.4077
   },
+  "game": {
+   "positive": 21,
+   "negative": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "signal_hash_equal": 0.2381,
+   "match_key_equal": 0.2381,
+   "match_key_collision": null
+  },
   "music": {
-   "positive": 110,
+   "positive": 148,
    "negative": 171,
-   "precision": 0.8632,
-   "recall": 0.7455,
-   "f1": 0.8,
-   "signal_hash_equal": 0.1091,
-   "match_key_equal": 0.9273,
+   "precision": 0.9562,
+   "recall": 0.8851,
+   "f1": 0.9193,
+   "signal_hash_equal": 0.2905,
+   "match_key_equal": 0.9459,
    "match_key_collision": 0.6784
   },
   "series": {
-   "positive": 127,
+   "positive": 142,
    "negative": 178,
-   "precision": 0.9826,
-   "recall": 0.8898,
-   "f1": 0.9339,
-   "signal_hash_equal": 0.063,
-   "match_key_equal": 0.9134,
+   "precision": 0.9845,
+   "recall": 0.8944,
+   "f1": 0.9373,
+   "signal_hash_equal": 0.0563,
+   "match_key_equal": 0.8521,
    "match_key_collision": 0.4382
   }
  },
  "by_medium_without_one_side_lacks": {
   "anime": {
-   "positive": 43,
+   "positive": 52,
    "negative": 89,
    "precision": 1.0,
-   "recall": 0.4186,
-   "f1": 0.5902,
-   "signal_hash_equal": 0.093,
-   "match_key_equal": 0.3023,
+   "recall": 0.5192,
+   "f1": 0.6835,
+   "signal_hash_equal": 0.0769,
+   "match_key_equal": 0.3269,
    "match_key_collision": 0.1236
   },
   "book": {
-   "positive": 126,
+   "positive": 155,
    "negative": 217,
    "precision": 1.0,
-   "recall": 0.7619,
-   "f1": 0.8649,
-   "signal_hash_equal": 0.0238,
-   "match_key_equal": 0.7619,
+   "recall": 0.8581,
+   "f1": 0.9236,
+   "signal_hash_equal": 0.0194,
+   "match_key_equal": 0.6516,
    "match_key_collision": 0.5899
   },
   "episode": {
    "positive": 15,
    "negative": 124,
    "precision": 1.0,
-   "recall": 0.6667,
-   "f1": 0.8,
+   "recall": 0.9333,
+   "f1": 0.9655,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.6,
    "match_key_collision": 0.5806
   },
   "film": {
-   "positive": 131,
+   "positive": 139,
    "negative": 363,
-   "precision": 0.9903,
-   "recall": 0.7786,
-   "f1": 0.8718,
+   "precision": 0.991,
+   "recall": 0.7914,
+   "f1": 0.88,
    "signal_hash_equal": 0.0,
-   "match_key_equal": 0.8626,
+   "match_key_equal": 0.8561,
    "match_key_collision": 0.4077
   },
+  "game": {
+   "positive": 21,
+   "negative": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "signal_hash_equal": 0.2381,
+   "match_key_equal": 0.2381,
+   "match_key_collision": null
+  },
   "music": {
-   "positive": 76,
+   "positive": 114,
    "negative": 171,
-   "precision": 0.803,
-   "recall": 0.6974,
-   "f1": 0.7465,
-   "signal_hash_equal": 0.1579,
-   "match_key_equal": 0.8947,
+   "precision": 0.9434,
+   "recall": 0.8772,
+   "f1": 0.9091,
+   "signal_hash_equal": 0.3772,
+   "match_key_equal": 0.9298,
    "match_key_collision": 0.6784
   },
   "series": {
-   "positive": 42,
+   "positive": 57,
    "negative": 178,
-   "precision": 0.9355,
-   "recall": 0.6905,
-   "f1": 0.7945,
-   "signal_hash_equal": 0.1905,
-   "match_key_equal": 0.7381,
+   "precision": 0.9556,
+   "recall": 0.7544,
+   "f1": 0.8431,
+   "signal_hash_equal": 0.1404,
+   "match_key_equal": 0.6316,
    "match_key_collision": 0.4382
   }
  },
@@ -298,7 +318,7 @@
   "negative/edition_or_namesake": {
    "pairs": 60,
    "share_of_side": 0.0525,
-   "compare_signals_match": 0.2167,
+   "compare_signals_match": 0.1,
    "signal_hash_equal": 0.0833,
    "match_key_equal": 0.4167
   },
@@ -414,72 +434,121 @@
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.7
   },
+  "positive/accent": {
+   "pairs": 9,
+   "share_of_side": 0.0075,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 0.1111,
+   "match_key_equal": 1.0
+  },
+  "positive/and_sign": {
+   "pairs": 6,
+   "share_of_side": 0.005,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "positive/apostrophe": {
+   "pairs": 5,
+   "share_of_side": 0.0041,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 0.2,
+   "match_key_equal": 0.8
+  },
+  "positive/article_position": {
+   "pairs": 7,
+   "share_of_side": 0.0058,
+   "compare_signals_match": 0.8571,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
   "positive/different_title": {
    "pairs": 148,
-   "share_of_side": 0.1364,
+   "share_of_side": 0.1228,
    "compare_signals_match": 0.0068,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "positive/digits_and_signs": {
+   "pairs": 15,
+   "share_of_side": 0.0124,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 0.2,
+   "match_key_equal": 0.8
+  },
+  "positive/number_spelling": {
+   "pairs": 31,
+   "share_of_side": 0.0257,
+   "compare_signals_match": 0.9355,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "positive/one_side_lacks": {
    "pairs": 504,
-   "share_of_side": 0.4645,
-   "compare_signals_match": 0.9802,
+   "share_of_side": 0.4183,
+   "compare_signals_match": 0.9841,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "positive/other_language": {
    "pairs": 80,
-   "share_of_side": 0.0737,
+   "share_of_side": 0.0664,
    "compare_signals_match": 0.8,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.9
   },
+  "positive/packaging_word": {
+   "pairs": 48,
+   "share_of_side": 0.0398,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 0.6458,
+   "match_key_equal": 0.7917
+  },
   "positive/runtime_differs": {
    "pairs": 52,
-   "share_of_side": 0.0479,
+   "share_of_side": 0.0432,
    "compare_signals_match": 0.8846,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "positive/same_title": {
    "pairs": 158,
-   "share_of_side": 0.1456,
-   "compare_signals_match": 0.9051,
+   "share_of_side": 0.1311,
+   "compare_signals_match": 0.9557,
    "signal_hash_equal": 0.1646,
    "match_key_equal": 1.0
   },
   "positive/subtitle_or_article": {
    "pairs": 32,
-   "share_of_side": 0.0295,
+   "share_of_side": 0.0266,
    "compare_signals_match": 0.3438,
    "signal_hash_equal": 0.0312,
    "match_key_equal": 0.2188
   },
   "positive/title_variant": {
    "pairs": 59,
-   "share_of_side": 0.0544,
-   "compare_signals_match": 0.1695,
+   "share_of_side": 0.049,
+   "compare_signals_match": 0.2712,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0339
   },
   "positive/volume_spelling": {
-   "pairs": 13,
-   "share_of_side": 0.012,
-   "compare_signals_match": 0.1538,
+   "pairs": 12,
+   "share_of_side": 0.01,
+   "compare_signals_match": 0.8333,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "positive/year_differs_more": {
    "pairs": 21,
-   "share_of_side": 0.0194,
+   "share_of_side": 0.0174,
    "compare_signals_match": 0.7143,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "positive/year_off_by_one": {
    "pairs": 18,
-   "share_of_side": 0.0166,
+   "share_of_side": 0.0149,
    "compare_signals_match": 0.9444,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0

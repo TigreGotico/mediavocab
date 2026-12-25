@@ -40,26 +40,25 @@ def equal(call, expected):
     assert call() == expected
 
 
-def candidate_keys():
-    from mediavocab.text import match_keys
-    dune = match_keys(movie())
-    assert dune & match_keys(movie(year=2021))
-    assert not dune & match_keys(Work(title="Arrival", media_type=MediaType.MOVIE))
-    assert not dune & match_keys(Work(title="Dune", media_type=MediaType.BOOK))
+def joined(field, first, second):
+    merged = merge(movie(**{field: [first]}), movie(**{field: [second]}))
+    assert getattr(merged, field) == [first, second]
+
+
+def director(name):
+    return Credit(entity=EntityRef(name=name, kind=EntityKind.PERSON), role="Director")
+
+
+def track(title, position):
+    return Appearance(work=Work(title=title, media_type=MediaType.MUSIC), position=position)
+
+
+def adapted_from(title):
+    return WorkRelation(kind=WorkRelationKind.ADAPTED_FROM, target=Work(title=title, media_type=MediaType.MOVIE))
 
 
 def one_hash(digest, record, field, first, second):
     assert digest(record(**{field: first})) == digest(record(**{field: second}))
-
-
-def external_id(key, value, field, expected):
-    model = movie(external_ids={key: value}).external_ids_model
-    assert getattr(model, field) == expected
-
-
-def bad_id_keeps_the_others():
-    work = movie(external_ids={"tvdb": "abc", "imdb": "tt0087182"})
-    assert work.external_ids_model.imdb == "tt0087182"
 
 
 def assign_text_as_year():
@@ -73,6 +72,10 @@ def classified(title, field, expected, **kwargs):
 def parsed(raw, title, year=None):
     result = parse_title(raw)
     assert (result.title, result.year, result.episode) == (title, year, None)
+
+
+def no_other_title(raw):
+    assert parse_title(raw).aka == []
 
 
 def normalised(raw, expected):
@@ -101,7 +104,6 @@ ROWS = {
          (lambda: compare_signals(Signals(edition="Director's Cut"), Signals(edition="Directors Cut")), [])),
         ("blu-ray-spelling", equal,
          (lambda: compare(movie(source_format="Blu-ray"), movie(source_format="BluRay")), [])),
-        ("match-keys", candidate_keys, (), ImportError),
         ("work-hash-edition", one_hash, (work_hash, movie, "edition", "Director's Cut", "Directors Cut")),
         ("work-hash-blu-ray", one_hash, (work_hash, movie, "source_format", "Blu-ray", "BluRay")),
         ("signal-hash-edition", one_hash, (signal_hash, Signals, "edition", "Director's Cut", "Directors Cut")),
@@ -113,12 +115,6 @@ ROWS = {
         ("unknown-country", raises, (ValidationError, lambda: movie(production_country="Narnia")), DID_NOT_RAISE),
         ("assigned-year", raises, (ValidationError, assign_text_as_year), DID_NOT_RAISE),
     ],
-    "external-ids": [
-        ("tmdb", external_id, ("tmdb", "603", "tmdb_movie", 603)),
-        ("anilist", external_id, ("anilist", "1", "anilist_id", 1)),
-        ("igdb", external_id, ("igdb", "1942", "igdb_id", 1942)),
-        ("one-bad-id", bad_id_keeps_the_others, (), ValidationError),
-    ],
     "classify": [
         ("trailer-park-boys-episode", classified,
          ("Trailer Park Boys episode 3", "media_type", MediaType.EPISODIC_SERIES)),
@@ -127,6 +123,11 @@ ROWS = {
     ],
     "#33": [
         ("dotted-release-name", parsed, ("Dune.Part.Two.2024.1080p.BluRay.x264-GROUP", "Dune Part Two", 2024)),
+    ],
+    "version-marks": [
+        ("remix-as-aka", no_other_title, ("Some Name (Foo Remix)",)),
+        ("live-as-aka", no_other_title, ("Some Name (Live)",)),
+        ("live-from-as-aka", no_other_title, ("Some Name (Live from Paris)",)),
     ],
     "norm-credits": [
         ("fort-bragg", normalised, ("Hello, Ft. Bragg", "hello ft bragg")),
@@ -141,10 +142,10 @@ ISSUE = {
     "merge-identity": "#39",
     "hash-compare": "#41",
     "strict-models": "#42",
-    "external-ids": "#43",
     "classify": "#44",
     "#33": "#33",
     "norm-credits": "#46",
+    "version-marks": "#72",
 }
 
 CASES = [
