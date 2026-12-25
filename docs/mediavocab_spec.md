@@ -2251,10 +2251,15 @@ numbered one. One to ten are numbers after a word such as "part", "volume",
 equal without spaces and signs agree.
 
 Two titles that are equal apart from a different year at the end do not agree.
-Two titles that end in the same number after a word for a volume ("volume",
+Two titles that both end in a number after a word for a volume ("volume",
 "vol.", "v.", "tome", "band", "nº", "#"), or both after a word for a part
-("part", "pt."), agree when what stands before agrees. A part and a volume are
-not one.
+("part", "pt."), agree only when the numbers are equal and what stands before
+agrees. Here 0 and a number with a leading zero count, and so does the word and
+its number in brackets, if no later bracket holds a digit: "(Vol 02)" is
+"Vol. 2", and "(Part One)" is "Part 1". In brackets the number is digits, a
+Roman number or one of the number words below. "(Book 2)", "(Vol 2.5)",
+"(Vol. 1-3)" and "(Volume 2 of 5)" are not read. A part and a volume are not
+one.
 For a book, a title with a subtitle on one side only does not agree either,
 unless `compare_signals` has the year and the artist on both sides and these agree.
 Music, films and series have no subtitle rule: the title ratio and the sequel numbers decide, and for

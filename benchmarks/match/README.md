@@ -204,6 +204,8 @@ the `hand` part of `results.json`. No other part counts them.
 | :--- | :--- | :--- |
 | `ft_length` | no | two works with one length in feet, such as "DIY 8 ft Fence" and "DIY 8 ft Table" |
 | `ft_credit` | yes | a title with and without its "ft." credit |
+| `volume_mark` | no | two volume numbers in brackets, or after a hyphen with a leading zero |
+| `volume_form` | yes | one volume number in brackets or with a leading zero, and in plain form |
 
 ## A fresh sample
 
