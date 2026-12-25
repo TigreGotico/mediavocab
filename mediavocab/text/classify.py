@@ -97,7 +97,7 @@ _TV_NAME_RE = re.compile(
 
 # "My Gaming Channel" is a page of a video site, and the English Channel is a sea.
 _NO_CHANNEL_RE = re.compile(
-    r"\b(?:english|youtube) channel\b|\b(?:my|our|your)\s+(?:[\w'’]+\s+){0,2}?channel\b", re.IGNORECASE)
+    r"\b(?:english|youtube|second|main) channel\b|\b(?:my|our|your)\s+(?:[\w'’]+\s+){0,2}?channel\b", re.IGNORECASE)
 
 
 def _names_a_channel(title: str) -> bool:
@@ -114,9 +114,13 @@ _NOT_A_TRAILER_RE = re.compile(
     re.IGNORECASE)
 _NOT_A_REACTION_RE = re.compile(r"\b(?:chain|chemical|allergic) reaction\b", re.IGNORECASE)
 
-# "My First Full Album" is talk about an album. An upload of one marks it in a
-# bracket, or ends "Artist - Name Full Album" with it.
-_FULL_ALBUM_RE = re.compile(r"[(\[【]\s*full album\s*[)\]】]|\s[-–—]\s.*\bfull album\s*$", re.IGNORECASE)
+# A marked full album: a bracket that ends the title, or is followed only by
+# brackets, a year and marks of a release, or a whole last part of the title.
+_FULL_ALBUM_RE = re.compile(
+    r"[(\[{【][^()\[\]{}【】]*\bfull album\b[^()\[\]{}【】]*[)\]}】]"
+    r"(?:[\s|–—-]+|[(\[{【][^()\[\]{}【】]*[)\]}】]|(?:19|20)\d\d\b|(?:hd|hq|4k|720p|1080p|remastered)\b)*$"
+    r"|(?:\s[-–—]|\|)\s*full album\s*$",
+    re.IGNORECASE)
 _LYRICS_RE = re.compile(r"[(\[]\s*(?:lyrics|with lyrics)\s*[)\]]", re.IGNORECASE)
 
 # "Season 2023/24" is the year of a league or an orchestra, not a season number.
@@ -227,24 +231,47 @@ def _reaction_re() -> re.Pattern:
     return re.compile(rf"\b(?:{_words_of_all_locales('reaction_keywords')})\b", re.IGNORECASE)
 
 
-# "Reaktion" is the Danish word for a reaction video, and an everyday German word.
-# Outside Danish it names one only beside a trailer word.
-# "første reaktion" and "blind reaktion" are Danish only.
-_REAKTION_RE = re.compile(r"(?<!første )(?<!blind )\breaktion\b", re.IGNORECASE)
-_TRAILER_REAKTION_RE = re.compile(
-    r"\btrailer[\s-]+(?:(?:deutsch|german)[\s-]+)?reaktion\b"
-    r"|\breaktion (?:auf|zum) (?:[\w'’:]+ ){0,4}?trailer\b",
-    re.IGNORECASE)
+def _reaction_words(danish: bool) -> set:
+    from mediavocab.locale import voc_set
+    locales = [p.parent.name for p in (Path(__file__).parents[1] / "locale").glob("*/reaction_keywords.voc")]
+    return set().union(*(voc_set("reaction_keywords", lang) for lang in locales
+                         if danish or lang != "da-dk"))
+
+
+# Everyday words of news and talk: "Ministeren svarer på kritik". Outside Danish
+# they name a reaction video only beside a trailer word.
+_CLEAR_DANISH = {"første reaktion", "blind reaktion"}
+_EVERYDAY_ENGLISH = {"responds to"}
+
+
+def _alternation(words: set) -> str:
+    return "|".join(map(re.escape, sorted(words, key=len, reverse=True)))
+
+
+@lru_cache(maxsize=None)
+def _reaction_res(danish: bool) -> re.Pattern:
+    if danish:
+        return re.compile(rf"\b(?:{_alternation(_reaction_words(True))})\b", re.IGNORECASE)
+    plain = _reaction_words(False) - _EVERYDAY_ENGLISH
+    everyday = _reaction_words(True) - _reaction_words(False) - _CLEAR_DANISH | _EVERYDAY_ENGLISH
+    everyday = _alternation(everyday)
+    return re.compile(
+        rf"\b(?:{_alternation(plain | _CLEAR_DANISH)})\b"
+        rf"|\btrailer(?:en)?[\s-]+(?:(?:deutsch|german)[\s-]+)?(?:{everyday})\b"
+        rf"|\b(?:{everyday})\s+(?:(?:på|auf|zum|to|the|den)\s+)?(?:[\w'’:]+\s+){{0,4}}?trailer(?:en)?\b",
+        re.IGNORECASE)
 
 
 def _is_reaction(title: str, lang: Optional[str]) -> bool:
     """The title alone decides: a description uses these words of any event."""
-    if not _reaction_re().search(title):
-        return False
-    title = _NOT_A_REACTION_RE.sub("", title)
-    if not (lang or "").lower().startswith("da") and not _TRAILER_REAKTION_RE.search(title):
-        title = _REAKTION_RE.sub("", title)
-    return bool(_reaction_re().search(title))
+    danish = (lang or "").lower().startswith("da")
+    return bool(_reaction_res(danish).search(_NOT_A_REACTION_RE.sub("", title)))
+
+
+@lru_cache(maxsize=1)
+def _talk_re() -> re.Pattern:
+    """Talk, lessons and covers of a song or an album."""
+    return re.compile(rf"\b(?:{_words_of_all_locales('talk_keywords')})\b", re.IGNORECASE)
 
 
 def _is_avance(title: str, season: Optional[re.Match]) -> bool:
@@ -427,7 +454,8 @@ def classify_video(
     # ------------------------------------------------------------------
     # 8. Music video
     # ------------------------------------------------------------------
-    if _match("music_video_keywords", combined, lang) or _LYRICS_RE.search(title) or is_official_artist:
+    if _match("music_video_keywords", combined, lang) or (
+            _LYRICS_RE.search(title) and not _talk_re().search(title)) or is_official_artist:
         result.media_type = MediaType.MUSIC_VIDEO
         result.confidence = 0.88 if is_official_artist else 0.80
         _detect_music_genres(combined, result, lang)
@@ -485,7 +513,7 @@ def classify_video(
         return result
 
     # A full album, when no word above names a kind. A length is a weaker sign.
-    if (result.media_type is None and _FULL_ALBUM_RE.search(title)
+    if (result.media_type is None and _FULL_ALBUM_RE.search(title) and not _talk_re().search(title)
             and not _match("short_film_keywords", combined, lang)
             and not _match("movie_keywords", combined, lang)
             and not _names_a_station(title)):

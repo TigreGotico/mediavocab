@@ -35,7 +35,26 @@ def test_the_content_form(title, form):
 
 @pytest.mark.parametrize("title, medium", [
     ("Metallica - Master of Puppets (Full Album)", MediaType.MUSIC),
-    ("Burzum - Filosofem FULL ALBUM", MediaType.MUSIC),
+    ("Burzum - Filosofem FULL ALBUM", None),
+    ("Metallica - Ride the Lightning - Full Album", MediaType.MUSIC),
+    ("Metallica - Ride the Lightning | Full Album", MediaType.MUSIC),
+    ("Alkhemia - Häxen (Full Album Premiere)", MediaType.MUSIC),
+    ("OVEN - White Casket (2026) (New Full Album)", MediaType.MUSIC),
+    ("Mithotyn - In the Sign of the Ravens (Full Album | Remastered)", MediaType.MUSIC),
+    ("Black Sabbath - Paranoid (Full Album HQ)", MediaType.MUSIC),
+    ("Pink Floyd - The Dark Side Of The Moon [2023 Remaster] {Full Album}", MediaType.MUSIC),
+    ("Black Sabbath - Master of Reality (full album) 1971 HD", MediaType.MUSIC),
+    ("Cher - Cover Me (Full Album)", MediaType.MUSIC),
+    ("Deep Purple - Made in Japan (Full Album)", MediaType.MUSIC),
+    ("X - How I Made My First Full Album", None),
+    ("Vlog 12 - Making a Full Album", None),
+    ("Drum Cover - Metallica Full Album", None),
+    ("Abbey Road (Full Album) Review", None),
+    ("How to Play Nevermind (Full Album)", None),
+    ("Nevermind (Full Album) Drum Tabs", None),
+    ("Nirvana Nevermind [Full Album] Guitar Cover", None),
+    ("Reviewing my shelf - (Full Album) first listen", None),
+    ("How to Write Songs (Lyrics)", None),
     ("How I Recorded My First Full Album", None),
     ("Full Album Breakdown: Abbey Road", None),
     ("Pink Floyd Full Album Vinyl Unboxing", None),
@@ -76,3 +95,32 @@ def test_a_description_does_not_make_a_reaction(title, description):
 ])
 def test_a_reaction_in_the_title(title, lang, form):
     assert classify_video(title, lang=lang).content_form is ContentForm(form)
+
+
+@pytest.mark.parametrize("title", [
+    "Ministeren svarer på kritik",
+    "Politikere reagerer på valget",
+    "Første visning af lejligheden",
+    "Minister responds to critics",
+])
+def test_an_everyday_word_is_no_reaction(title):
+    assert classify_video(title).content_form is ContentForm.PRIMARY
+
+
+@pytest.mark.parametrize("title, lang", [
+    ("Reagerer på Dune traileren", None),
+    ("Dune Trailer første visning", None),
+    ("Ministeren svarer på kritik", "da-dk"),
+])
+def test_a_danish_reaction(title, lang):
+    assert classify_video(title, lang=lang).content_form is ContentForm.REACTION
+
+
+@pytest.mark.parametrize("title", ["Communication Breakdown (Lyrics)", "Cover Me (Lyrics)",
+                                   "Diana Ross - Chain Reaction (Lyrics)", "How I Got Over (Lyrics)"])
+def test_a_song_with_a_word_of_talk_in_its_name(title):
+    assert classify_video(title).media_type is MediaType.MUSIC_VIDEO
+
+
+def test_a_second_channel_is_no_television_channel():
+    assert classify_video("SECOND CHANNEL", is_live=True).confidence == 0.5
