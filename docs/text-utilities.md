@@ -95,6 +95,19 @@ Two titles that are equal apart from a different year at the end, such as
 "annual 2009" and "annual 2010", do not agree. `score` and `match_quality` give
 0 for them. A year in brackets is not part of the title.
 
+A bracket that holds only a year or only a country counts when both titles, or
+both series titles, have one. "Battlestar Galactica (1978)" and "Battlestar
+Galactica (2004)" conflict. A country counts only for series: "The Office (UK)"
+and "The Office (US)" are two shows, and "Sonic the Hedgehog (Japan)" and
+"(USA)" are two releases of one game. `score` gives 0 for two such titles and
+halves for two such series titles. A bracket on one side only, or with other
+words, says nothing. Years one apart are one year. A year in a title says
+nothing for two books, which have one year for each edition, or for two records
+whose `year` fields agree. The codes for a country are US, USA, UK, GB, AU, NZ
+and CA, in capitals, and "U.S.", "U.S.A." and "U.K." are read too. Give any
+other country its name in full: "(DE)" and "(FR)" often name a dub, and they say
+nothing. "(Reunion)" says nothing, because it is most often an episode word.
+
 For a book, a title with a subtitle on one side only, such as "Dune" and
 "Dune: Part One", is a conflict. A tail that names a release or a binding ("A Novel", "EP",
 "Single", "TB", "Remastered") is no subtitle. `compare_signals` lets the two

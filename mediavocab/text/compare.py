@@ -99,7 +99,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
             continue
         medium = (shared_medium(a.media_type, b.media_type),) if rule in ("title", "year", "runtime") else ()
         if (disagree(rule, *(titles if field == "title" else (ours, theirs)), *medium)
-                or field == "title" and other_version(a, b, medium[0])):
+                or field == "title" and other_version(a, b, a.media_type, b.media_type)):
             conflicts.append(Conflict(field=field, ours=ours, theirs=theirs))
     return conflicts
 
@@ -182,7 +182,7 @@ def _factors(query: Work, candidate: Work) -> tuple:
     if ((ours or theirs) and title < 1.0 and (mine, main) != (query.title, candidate.title)
             and not two_numbers(mine, main)):
         title = max(title, _main_title_ratio(query.title, candidate.title, ours, theirs))
-    if other_version(query, candidate, shared_medium(query.media_type, candidate.media_type)):
+    if other_version(query, candidate, query.media_type, candidate.media_type):
         title = 0.0
 
     year = _factor("year", query.year, candidate.year, shared_medium(query.media_type, candidate.media_type))
@@ -283,7 +283,7 @@ def _two_works(conflicts: List[Conflict], a: Work, b: Work) -> bool:
     """False when only the main titles differ and one is an other title of the other work."""
     medium = shared_medium(a.media_type, b.media_type)
     return bool(conflicts) and (
-        any(c.field != "title" for c in conflicts) or other_version(a, b, medium)
+        any(c.field != "title" for c in conflicts) or other_version(a, b, a.media_type, b.media_type)
         or not any_title_agrees(a._known_titles(), b._known_titles(), medium, False))
 
 

@@ -212,7 +212,7 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     given = ours.title, theirs.title
     shared = shared_medium(ours.medium, theirs.medium)
     # From the given titles: a compared title can lose the bracket with the mark.
-    marked = other_version(ours, theirs, shared)
+    marked = other_version(ours, theirs, ours.medium, theirs.medium)
     ours, theirs = _as_compared(ours, theirs)
     values, others = ours.__dict__, theirs.__dict__
     for field, rule in _COMPARED:
@@ -307,7 +307,7 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     compare against.
     """
     score = 1.0
-    marked = other_version(local, candidate, shared_medium(local.medium, candidate.medium))
+    marked = other_version(local, candidate, local.medium, candidate.medium)
     given = local.title, candidate.title
     local, candidate = _as_compared(local, candidate)
     if local.title and candidate.title:

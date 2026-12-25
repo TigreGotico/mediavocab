@@ -38,8 +38,10 @@ print(stored == later, row["keys"])             # True ['movie:blade runner']
 1. Find the rows that share a key with the new record.
 2. Drop each row that is another work: `compare_signals` gives a conflict, or an external ID differs.
    `compare_signals` reads `series_title`, so the pilots of "Lost" and of "The Office" stay apart. A
-   bracket does not count: "The Office (UK)" and "The Office (US)" are one name, so give the country
-   or the year too. Two years that are one apart count as one. Two names of one series that do not
+   country or a year in brackets counts when both series names have one: "The Office (UK)" and "The
+   Office (US)" are two series. "The Office (US)" and "The Office" are one name, so give the country or the
+   year in both records. Two years that are one apart count as one. Give a country as US, UK, GB,
+   AU, NZ, CA or its name in full. Two names of one series that do not
    match, such as "Star Trek: TNG" and "Star Trek: The Next Generation", give two rows, even when both
    records have the same `imdb` ID. Write each series name in one form before you store the record.
 3. No row is left: add the record with a new ID.
