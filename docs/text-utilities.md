@@ -42,8 +42,8 @@ read a value differently: two values can agree and give two hashes.
 | Field | Two values agree when |
 | :--- | :--- |
 | `title`, `series_title` | the fuzzy ratio or the token-sort ratio is 0.92 or more, and the sequel numbers are equal |
-| `artist` | the fuzzy ratio is 0.90 or more |
-| `year` | they differ by 1 at most |
+| `artist` | each name of one side is a name of the other, or the fuzzy ratio is 0.90 or more |
+| `year` | they differ by 1 at most; always between two books |
 | `runtime` | see the table below |
 | `edition`, `source_format`, `fanedit_subtype` | they are equal when case is ignored |
 | `country`, `language` | they name the same ISO code |
@@ -73,6 +73,27 @@ Italian: "Part Two" is "Part 2". Two titles that differ in spaces and signs only
 agree: "Area 51" and "Area51".
 A year, a number with a leading zero and a number in brackets are no sequel
 numbers.
+
+Two titles that are equal apart from a different year at the end, such as
+"annual 2009" and "annual 2010", do not agree. `score` and `match_quality` give
+0 for them. A year in brackets is not part of the title.
+
+For a book, a title with a subtitle on one side only, such as "Dune" and
+"Dune: Part One", is a conflict. A tail that names a release or a binding ("A Novel", "EP",
+"Single", "TB", "Remastered") is no subtitle. `compare_signals` lets the two
+agree when both sides have the year and the artist, and these agree. `compare`
+reads no creator, so for it the pair always conflicts. Music, films and series
+have no subtitle rule: the title ratio and the sequel numbers decide. A tail
+that is long for the title ("Song - Live", "Requiem: Lacrimosa") gives a
+conflict, and a short tail after a long title does not. A tail that is no subtitle, as in "Educated: A
+Memoir", is left to the title ratio. `score` and `match_quality` do not know the
+subtitle rule.
+
+One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
+"feat.". "A & B" agrees with "A". A leading "The", "Dr", "Sir" and such, and a
+trailing "CBE", "OBE" or "MBE", do not count. A name that
+is only a part of another name is another artist: "Prince" is not "Prince
+Royce".
 
 ## `mediavocab.text.compare`
 

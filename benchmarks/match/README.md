@@ -12,10 +12,10 @@ The script measures the mediavocab that Python imports, and prints its path.
 
 | Line in `results.json` | Precision | Recall | F1 |
 | :--- | ---: | ---: | ---: |
-| `headline` | 0.979 | 0.822 | 0.894 |
-| `headline_without_one_side_lacks` | 0.952 | 0.678 | 0.792 |
-| `headline_without_hard` | 0.980 | 0.845 | 0.908 |
-| `headline_without_hard_or_one_side_lacks` | 0.947 | 0.683 | 0.794 |
+| `headline` | 0.982 | 0.845 | 0.908 |
+| `headline_without_one_side_lacks` | 0.961 | 0.722 | 0.824 |
+| `headline_without_hard` | 0.980 | 0.866 | 0.919 |
+| `headline_without_hard_or_one_side_lacks` | 0.950 | 0.729 | 0.825 |
 
 The `without_hard` lines score `pairs.jsonl` alone. A `one_side_lacks` pair is easy,
 because a field that is absent on one side cannot disagree.

@@ -54,7 +54,8 @@ from mediavocab.taxonomy import (
 )
 from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
-    FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, disagree, title_score,
+    FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, disagree, one_sided_subtitle,
+    shared_medium, title_score,
 )
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
@@ -191,10 +192,14 @@ class SignalConflict(BaseModel):
     theirs: Any
 
 
-def _runtime_medium(ours: Signals, theirs: Signals) -> Optional[MediaType]:
-    if ours.medium is None or ours.medium in PIPELINE_SENTINELS:
-        return theirs.medium
-    return ours.medium
+def _vouched_subtitle(ours: Signals, theirs: Signals) -> bool:
+    """A subtitle on one side is the same title only when the year and the
+    creator are on both sides and agree."""
+    if not (ours.year and theirs.year and ours.artist and theirs.artist
+            and one_sided_subtitle(ours.title, theirs.title, shared_medium(ours.medium, theirs.medium))):
+        return False
+    return (not disagree("year", ours.year, theirs.year)
+            and not disagree("artist", ours.artist, theirs.artist))
 
 
 def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
@@ -204,10 +209,15 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     not contradictory).
     """
     conflicts: List[SignalConflict] = []
+    shared = shared_medium(ours.medium, theirs.medium)
     for field, rule in _COMPARED:
         a, b = getattr(ours, field), getattr(theirs, field)
-        medium = (_runtime_medium(ours, theirs),) if field == "runtime" else ()
+        if a is None or b is None:
+            continue
+        medium = (shared,) if field in ("title", "year", "runtime") else ()
         if disagree(rule, a, b, *medium):
+            if field == "title" and _vouched_subtitle(ours, theirs):
+                continue
             if isinstance(a, Enum):
                 a, b = a.value, b.value
             conflicts.append(SignalConflict(signal=field, ours=a, theirs=b))
@@ -252,7 +262,7 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     score = 1.0
     if local.title and candidate.title:
         score *= title_score(local.title, candidate.title)
-    if disagree("year", local.year, candidate.year):
+    if disagree("year", local.year, candidate.year, shared_medium(local.medium, candidate.medium)):
         score *= 0.5
     if disagree("media_type", local.medium, candidate.medium):
         score *= 0.5

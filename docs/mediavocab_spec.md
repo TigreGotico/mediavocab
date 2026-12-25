@@ -2231,8 +2231,9 @@ disagrees.
 
 | Field | Two values agree when |
 | :--- | :--- |
-| `title`, `series_title` | the fuzzy ratio or the token-sort ratio is `TITLE_MIN` or more, and the sequel numbers are equal |
-| `year` | they differ by `YEAR_WINDOW` at most |
+| `title`, `series_title` | the fuzzy ratio or the token-sort ratio is `TITLE_MIN` or more, the sequel numbers are equal, and no rule below refuses |
+| `artist` (`Signals`) | each name of one side is a name of the other, or the fuzzy ratio is `ARTIST_MIN` or more |
+| `year` | they differ by `YEAR_WINDOW` at most; always between two books, which have one year for each edition |
 | `runtime`, film | they differ by 10 % of the longer one at most |
 | `runtime`, no medium on either side | they differ by 5 seconds at most |
 | `runtime`, series or playlist | always |
@@ -2248,6 +2249,17 @@ has a number, it is a conflict only when the other title is the rest of the
 numbered one. One to ten are numbers after a word such as "part", "volume",
 "chapter", "book" or "season" (en, da, pt, es, fr, de, it). Two titles that are
 equal without spaces and signs agree.
+
+Two titles that are equal apart from a different year at the end do not agree.
+For a book, a title with a subtitle on one side only does not agree either,
+unless `compare_signals` has the year and the artist on both sides and these agree.
+Music, films and series have no subtitle rule: the title ratio and the sequel numbers decide.
+The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
+a name that is only a part of another name is another artist. A title of a
+person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that
+names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
+A tail that is no subtitle ("Educated: A Memoir") is left to the title ratio.
+`score` and `match_quality` do not know the subtitle rule.
 
 The runtime tolerance of `compare` is a rule of the comparison. It is not the
 rounding of `work_hash`. Two films of 5400 s and 6000 s agree, and have two

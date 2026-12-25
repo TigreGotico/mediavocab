@@ -70,7 +70,6 @@ def test_another_sequel_number_is_another_title(a, b):
     ("The Terminator I", "The Terminator 1"),
     ("Final Fantasy", "Final Fantasy I"),
     ("Casablanca", "Casablanca (1942)"),
-    ("The Adventures of Robin Hood 1938", "The Adventures of Robin Hood 1939"),
     ("Agent of the Secret Service 007", "Agent of the Secret Service"),
     ("Henry V", "Henry 5"),
     ("Malcolm X", "Malcolm X"),
@@ -204,3 +203,116 @@ def test_score_takes_the_best_title_that_has_the_number():
     other = Work(title="Taxi 2", media_type=MediaType.MOVIE)
     assert score(query, other) == 0.0
     assert score(query, other.model_copy(update={"aka": ["Taxi"]})) == 1.0
+
+
+# --- a year at the end of a title ----------------------------------------------
+
+@pytest.mark.parametrize("a,b", [
+    ("Horrid Henry's annual 2009", "Horrid Henry's annual 2010"),
+    ("The Best American Short Stories 1974", "The Best American Short Stories 1975"),
+])
+def test_another_year_at_the_end_of_a_title_is_another_work(a, b):
+    assert _works("title", a, b) == ["title"]
+    assert "title" in _signals("title", a, b)
+    assert _scores(a, b) == (0.0, 0.0, 0.0)
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Casablanca (1942)", "Casablanca (1943)"),
+    ("Casablanca (1942 film)", "Casablanca"),
+    ("Summer Catalogue of the Gallery 2009", "Summer Catalogue of the Gallery"),
+])
+def test_a_year_in_brackets_or_on_one_side_is_no_other_work(a, b):
+    assert _works("title", a, b) == []
+    assert _signals("title", a, b) == []
+
+
+# --- whole names of artists ------------------------------------------------------
+
+@pytest.mark.parametrize("a,b,agrees", [
+    ("Simon & Garfunkel", "Simon and Garfunkel", True),
+    ("The Beatles", "Beatles", True),
+    ("Queen & David Bowie", "Queen", True),
+    ("Queen & David Bowie", "David Bowie", True),
+    ("Santana feat. Rob Thomas", "Rob Thomas", True),
+    ("Crosby, Stills, Nash & Young", "Young", True),
+    ("Fyodor Dostoevsky", "Fyodor Dostoyevsky", True),
+    ("Prince", "Prince Royce", False),
+    ("Alexander McCall Smith", "Alexander McCall", False),
+    ("The Rolling Stones Tribute Band", "The Rolling Stones Tribute", False),
+    ("Queen & David Bowie", "Queen & Paul Rodgers", False),
+])
+def test_one_artist_name_is_inside_another_only_as_a_whole_name(a, b, agrees):
+    assert (_signals("artist", a, b, MediaType.MUSIC) == []) is agrees
+    assert (_signals("artist", b, a, MediaType.MUSIC) == []) is agrees
+
+
+# --- a subtitle on one side, for books ------------------------------------------
+
+def _titles(a, b, medium=MediaType.BOOK, **both):
+    x, y = (Signals(title=t, medium=medium, **both) for t in (a, b))
+    return [c.signal for c in compare_signals(x, y)]
+
+
+@pytest.mark.parametrize("a,b", [("Alien", "Alien: Covenant"), ("Dune", "Dune - Part One")])
+def test_a_subtitle_on_one_side_needs_the_year_and_the_creator(a, b):
+    medium = MediaType.BOOK
+    assert _titles(a, b, medium, year=2017, artist="Ridley Scott") == []
+    assert _titles(a, b, medium, year=2017) == ["title"]
+    assert _titles(a, b, medium, artist="Ridley Scott") == ["title"]
+    assert _titles(a, b, medium) == ["title"]
+
+
+@pytest.mark.parametrize("medium", [MediaType.MUSIC, MediaType.MOVIE, MediaType.EPISODIC_SERIES, None])
+def test_no_creator_vouches_for_a_subtitle_of_another_medium(medium):
+    assert _titles("Alien", "Alien: Covenant", medium, year=2017, artist="Ridley Scott") == ["title"]
+
+
+def test_a_long_title_does_not_hide_the_subtitle_of_a_book():
+    title = "The Complete Illustrated History of the Royal Navy"
+    assert _titles(title, title + ": II") == ["title"]
+    assert _works("title", title, title + ": B", MediaType.BOOK) == ["title"]
+    assert _works("title", title, title + ": B", MediaType.MOVIE) == []
+
+
+def test_a_subtitle_with_another_year_or_creator_is_a_conflict():
+    a = Signals(title="Alien", year=1979, artist="Ridley Scott", medium=MediaType.BOOK)
+    b = Signals(title="Alien: Covenant", year=2017, artist="Ridley Scott", medium=MediaType.BOOK)
+    assert [c.signal for c in compare_signals(a, b)] == ["title"]
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Song", "Song - Live"), ("Song", "Song - Instrumental"), ("Song", "Song - Acoustic"),
+    ("Song", "Song - Karaoke Version"), ("Song", "Song - Demo"), ("Song", "Song - Remix"),
+    ("1989", "1989: The Remixes"), ("Requiem", "Requiem: Lacrimosa"),
+    ("The Four Seasons", "The Four Seasons: Spring"),
+])
+def test_a_version_or_a_movement_is_not_the_whole_piece_of_music(a, b):
+    assert _titles(a, b, MediaType.MUSIC, year=2000, artist="Jane Doe") == ["title"]
+
+
+# --- the year of a book --------------------------------------------------------
+
+def test_another_year_alone_is_no_conflict_between_two_books():
+    assert _works("year", 1956, 1968, MediaType.BOOK) == []
+    assert _signals("year", 1956, 1968, MediaType.BOOK) == []
+    assert _works("year", 1956, 1968, MediaType.MOVIE) == ["year"]
+    assert _signals("year", 1956, 1968) == ["year"]
+    x, y = (Work(title="Stoner", media_type=MediaType.BOOK, year=v) for v in (1965, 2003))
+    assert score(x, y) == 1.0 and work_hash(x) != work_hash(y)
+    assert match_quality(Signals(title="Stoner", year=1965, medium=MediaType.BOOK),
+                         Signals(title="Stoner", year=2003, medium=MediaType.BOOK)) == 1.0
+
+
+# --- the order of the two records ---------------------------------------------
+
+@pytest.mark.parametrize("titles", [("Dune", "Dune"), ("Dune", "Dune: Part One")])
+def test_two_media_give_one_answer_in_both_orders(titles):
+    pair = [(titles[0], MediaType.BOOK, 1965), (titles[1], MediaType.MOVIE, 1984)]
+    works = [Work(title=t, media_type=m, year=y) for t, m, y in pair]
+    bags = [Signals(title=t, medium=m, year=y, artist="Frank Herbert") for t, m, y in pair]
+    for (x, y), compare_two, name in ((works, compare, "field"), (bags, compare_signals, "signal")):
+        assert [getattr(c, name) for c in compare_two(x, y)] == [getattr(c, name) for c in compare_two(y, x)]
+    assert score(*works) == score(*works[::-1])
+    assert score_breakdown(*works) == score_breakdown(*works[::-1])
+    assert match_quality(*bags) == match_quality(*bags[::-1])
