@@ -2373,7 +2373,8 @@ def merge(*works: Work, strategy: MergeStrategy | None = None,
        A join of two filled track lists is sorted by (disc, position).
 
     4. `extra` and `external_ids` are key-unioned; on key collision, the first
-       writer wins.
+       writer wins. Two filled IDs of one kind that differ are logged as a
+       warning, in strict mode also: the record holds one ID of each kind.
 
     5. Of two stated `release_status` values, the highest-confidence one wins:
        RELEASED > WITHDRAWN > ANNOUNCED > IN_PRODUCTION > CANCELLED > UNKNOWN."""
