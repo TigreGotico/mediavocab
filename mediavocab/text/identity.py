@@ -369,6 +369,10 @@ def _unwrapped(title: str, episode: Optional[int]) -> str:
 
 def _part(title: str) -> Optional[Tuple[str, int]]:
     """(what stands before, the number of the part)."""
+    # The expression is costly, so ask first whether the title can name a part.
+    low = title.lower()
+    if low.rstrip()[-1:] not in (")", "]") and not ("art" in low or "pt" in low or "teil" in low):
+        return None
     found = _PART_AT_END.search(title)
     if not found or not found.start():
         return None
@@ -392,17 +396,19 @@ def episode_titles(a: Any, b: Any, medium: Optional[MediaType]) -> Tuple[str, st
     return f"{part_x[0]} Part {part_x[1]}", f"{part_y[0]} Part {part_y[1]}"
 
 
-def _reaches(a: str, b: str) -> bool:
-    """True when the SequenceMatcher ratio of two normalized titles is TITLE_MIN
+def _reaches(a: str, b: str, floor: float = TITLE_MIN) -> bool:
+    """True when the SequenceMatcher ratio of two normalized texts is ``floor``
     or more. The two upper bounds cost far less than the ratio."""
     matcher = SequenceMatcher(None, a, b)
-    return (matcher.real_quick_ratio() >= TITLE_MIN and matcher.quick_ratio() >= TITLE_MIN
-            and matcher.ratio() >= TITLE_MIN)
+    return (matcher.real_quick_ratio() >= floor and matcher.quick_ratio() >= floor
+            and matcher.ratio() >= floor)
 
 
 def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
     a, b = _one_form(a, b)
     na, nb = normalize(a), normalize(b)
+    if na == nb:
+        return True
     differ, pair = _numbers_differ(a, b, na, nb)
     if differ or one_sided_subtitle(a, b, medium):
         return False
@@ -599,15 +605,20 @@ def _same_artist(a: str, b: str) -> bool:
     """Names in other scripts cannot be compared and agree here;
     ``compare_signals`` asks for one more fact. One side can name fewer of the artists than the other, each name whole.
     A name that is only a part of a name ("Prince" in "Prince Royce") differs."""
-    if in_other_scripts(a, b):
+    x, y = normalize(a), normalize(b)
+    if x == y or in_other_scripts(a, b):
         return True
-    names_a, names_b = _names(a), _names(b)
-    if names_a and names_b and (names_a <= names_b or names_b <= names_a):
+    whole_a, whole_b = _HONORIFICS.sub("", x), _HONORIFICS.sub("", y)
+    if whole_a == whole_b:
         return True
-    whole_a, whole_b = _person(a), _person(b)
-    if whole_a != whole_b and (f" {whole_a} " in f" {whole_b} " or f" {whole_b} " in f" {whole_a} "):
+    # With one name on each side, the names are the two whole texts.
+    if _BETWEEN_NAMES.search(a) or _BETWEEN_NAMES.search(b):
+        names_a, names_b = _names(a), _names(b)
+        if names_a and names_b and (names_a <= names_b or names_b <= names_a):
+            return True
+    if f" {whole_a} " in f" {whole_b} " or f" {whole_b} " in f" {whole_a} ":
         return False
-    return fuzzy_ratio(a, b) >= ARTIST_MIN
+    return _reaches(x, y, ARTIST_MIN)
 
 
 def _same_year(a: int, b: int, medium: Optional[MediaType] = None) -> bool:

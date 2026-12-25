@@ -210,6 +210,9 @@ def _shared_medium(ours: Signals, theirs: Signals) -> Optional[MediaType]:
 
 def _as_episodes(ours: Signals, theirs: Signals) -> Tuple[Signals, Signals]:
     """Both records with the titles that are compared for two episodes."""
+    if (ours.episode is None and theirs.episode is None
+            and MediaType.EPISODIC_SERIES not in (ours.medium, theirs.medium)):
+        return ours, theirs
     titles = episode_titles(ours, theirs, _shared_medium(ours, theirs))
     if titles == (ours.title, theirs.title):
         return ours, theirs
@@ -229,12 +232,13 @@ def _vouched(ours: Signals, theirs: Signals) -> bool:
 
 def _same_work_title(ours: Signals, theirs: Signals) -> bool:
     """For two main titles that disagree: a vouched subtitle, or another title."""
-    medium, vouched = _shared_medium(ours, theirs), _vouched(ours, theirs)
-    if vouched and one_sided_subtitle(ours.title, theirs.title, medium):
+    medium = _shared_medium(ours, theirs)
+    if one_sided_subtitle(ours.title, theirs.title, medium) and _vouched(ours, theirs):
         return True
     if not ours.aka and not theirs.aka:
         return False
-    return any_title_agrees([ours.title, *ours.aka], [theirs.title, *theirs.aka], medium, vouched)
+    return any_title_agrees([ours.title, *ours.aka], [theirs.title, *theirs.aka], medium,
+                            _vouched(ours, theirs))
 
 
 def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
@@ -246,13 +250,16 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     conflicts: List[SignalConflict] = []
     given = ours.title, theirs.title
     ours, theirs = _as_episodes(ours, theirs)
+    shared = _shared_medium(ours, theirs)
     for field, rule in _COMPARED:
         a, b = getattr(ours, field), getattr(theirs, field)
-        medium = (_shared_medium(ours, theirs),) if field in ("title", "year", "runtime") else ()
+        if a is None or b is None:
+            continue
+        medium = (shared,) if field in ("title", "year", "runtime") else ()
         # Before the title rule: normalize drops the brackets that hold a mark.
-        version = field == "title" and other_version(ours, theirs, medium[0])
+        version = field == "title" and other_version(ours, theirs, shared)
         unsure = (field == "artist" and bool(a and b) and in_other_scripts(a, b)
-                  and not vouches_for_name(ours, theirs, _shared_medium(ours, theirs)))
+                  and not vouches_for_name(ours, theirs, shared))
         if version or unsure or disagree(rule, a, b, *medium):
             if not version and field == "title" and _same_work_title(ours, theirs):
                 continue
@@ -287,7 +294,8 @@ def merge_signals(*bags: Signals) -> Signals:
                 seen.add(g)
                 genres.append(g)
     out["content_genres"] = genres
-    out["aka"] = list(dict.fromkeys(title for b in bags for title in b.aka))
+    if any([b.aka for b in bags]):
+        out["aka"] = list(dict.fromkeys(title for b in bags for title in b.aka))
     out["include_variants"] = any(getattr(b, "include_variants", False) for b in bags)
     return Signals(**out)
 
