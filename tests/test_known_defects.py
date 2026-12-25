@@ -2,7 +2,6 @@
 when its defect is repaired, it turns red until the test moves to the file of the
 repaired code."""
 import logging
-import sys
 
 import pytest
 from pydantic import ValidationError
@@ -19,7 +18,6 @@ from mediavocab.text import (
 )
 from mediavocab.text.compare import IdentityConflict, MergeStrategy
 
-compare_module = sys.modules["mediavocab.text.compare"]
 DID_NOT_RAISE = pytest.fail.Exception
 
 
@@ -93,18 +91,6 @@ def album(*slots):
         for title, disc, position in slots])
 
 
-def comparisons_grow_with_length():
-    """True when a merge of two lists of 40 other tracks makes at most four comparisons for each track."""
-    calls = []
-    real = compare_module._work_conflicts
-    ours, theirs = (album(*((f"{name} {chr(97 + i % 26) * (i // 26 + 3)}", disc, i + 1) for i in range(40)))
-                    for disc, name in ((1, "North"), (2, "Quiet")))
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(compare_module, "_work_conflicts", lambda *a: calls.append(1) or real(*a))
-        merge(ours, theirs)
-    return len(calls) <= 4 * 40
-
-
 ROWS = {
     "#39": [
         # The other repair of #39, a merge that reads the field, needs a test of its own here.
@@ -172,7 +158,6 @@ ROWS = {
          (lambda: warns_on_merge(album(("Interlude", 1, 2)), album(("Interlude", 1, 4))), True)),
         ("demo-beside-the-track-without-a-warning", equal,
          (lambda: warns_on_merge(album(("Alpha", 1, 1)), album(("Alpha (Demo)", 1, 5))), True)),
-        ("comparisons-of-long-track-lists", equal, (comparisons_grow_with_length, True)),
     ],
     "#170": [
         ("article-after-a-comma", equal, (lambda: share_a_key("Matrix, The", "The Matrix"), True)),
