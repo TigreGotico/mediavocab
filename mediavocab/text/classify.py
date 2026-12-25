@@ -14,13 +14,15 @@ same filenames; no Python changes required.
 mediavocab types. Nothing domain-specific leaks out.
 
 **Priority order** (first matching rule wins):
-  1. Live stream → RADIO or TV (is_live=True)
+  1. Live stream → RADIO or TV (is_live=True); TV with no TV word in the title
+     and no other evidence has a confidence of 0.5
   2. Podcast flag → PODCAST
   3. News keywords → TV + ProgrammeFormat.NEWS
   4. Sport keywords → TV + ProgrammeFormat.SPORTS
-  5. TV-episode structural pattern → EPISODIC_SERIES
-  6. Trailer keywords → content_form=TRAILER (keeps whatever media_type was set)
-  7. Behind-the-scenes / reaction → content_form=BEHIND_SCENES / REACTION
+  5. Season mark, S01E01 or keyword → EPISODIC_SERIES
+  6. Behind-the-scenes / reaction → content_form=BEHIND_SCENES / REACTION
+  7. Trailer → content_form=TRAILER, movie clip → content_form=EXCERPT
+     (both keep the media_type of step 5)
   8. Music video keywords or OAC badge → MUSIC_VIDEO
   9. Anime keywords → SHORT_FILM or MOVIE + genre=anime
  10. Concert keywords → MOVIE + ProgrammeFormat.CONCERT
@@ -30,12 +32,16 @@ mediavocab types. Nothing domain-specific leaks out.
  14. Audiobook keywords → AUDIOBOOK
  15. Short film keywords or short duration → SHORT_FILM
  16. Full-movie keywords or long duration → MOVIE
- 17. Default → EPISODIC_SERIES
+ 17. Station name ("FM" with a frequency, "Rádio" with a station word, an AM
+      station) → RADIO
+ 18. No evidence → media_type None, confidence 0.0
 """
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
 from typing import List, Optional
 
 from mediavocab.taxonomy import (
@@ -64,6 +70,43 @@ _TV_EPISODE_RE = re.compile(
 )
 
 
+# "Radio" and "Rádio" are also words of song and film titles, so without a live
+# stream a station needs a frequency, or "Rádio" and a station word.
+_FM_FREQUENCY = r"(?:8[7-9]|9\d|10[0-8])(?:[.,]\d{1,2})?"
+_FM_STATION_RE = re.compile(
+    rf"\b{_FM_FREQUENCY}\s?FM\b|\bFM\s?{_FM_FREQUENCY}\b", re.IGNORECASE)
+# "a era do rádio" is about the radio itself.
+_RADIO_NAME_RE = re.compile(r"(?<!\b[dn][oa] )(?<!\b[oa] )\brádio\b", re.IGNORECASE)
+_STATION_WORD_RE = re.compile(
+    r"\b(?:fm|web|online|digital|ao vivo|emissora|(?:8[7-9]|9\d|10[0-8])[.,]\d)\b",
+    re.IGNORECASE)
+# Beside these words "ao vivo" is a live record.
+_RECORD_WORD_RE = re.compile(r"\b(?:álbum|show|dvd)\b", re.IGNORECASE)
+_AO_VIVO_RE = re.compile(r"\bao vivo\b", re.IGNORECASE)
+
+# A live stream is a TV channel when its name says so. "channel" needs a number,
+# or a capitalised name before it.
+_TV_NAME_RE = re.compile(
+    r"(?<!\w)(?:tv ?\d{0,2}|television|televisión|televisão|télévision|fernsehen"
+    r"|channel ?\d{1,3}"
+    r"|(?!(?:my|our|your|the|this|his|her|their|an?|new)\b)(?-i:[^\W_a-zà-ÿ])[\w&.+'’-]* (?-i:Channel)"
+    r"|canal\+|(?:canal|chaîne|kanal) ?\d{1,3})(?!\w)",
+    re.IGNORECASE,
+)
+
+# "Season 2023/24" is the year of a league or an orchestra, not a season number.
+_SEASON_YEAR_RE = re.compile(r"\bseason\s?(?:\d{4}|\d{2}[/-]\d{2})\b", re.IGNORECASE)
+
+# "at 430 AM" is a time, not a frequency.
+_TIME_RE = re.compile(r"\b(?:at|às|um|à|a las) \d{3,4}\s?am\b", re.IGNORECASE)
+
+# A time of day in words, not the AM band.
+_CLOCK_RE = re.compile(
+    r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) am\b",
+    re.IGNORECASE,
+)
+
+
 # "am" is also an English verb and a time of day. These name an AM station: a
 # frequency, a dash ("XEW-AM"), or call letters (US, Canada, Mexico, Philippines).
 _AM_STATION_RE = re.compile(
@@ -83,6 +126,7 @@ _NAME_AM_RE = re.compile(
 def _is_am_station(text: str) -> bool:
     if _AM_STATION_RE.search(text):
         return True
+    text = _CLOCK_RE.sub("", text)
     if not text.isupper() and _UPPER_AM_RE.search(text):
         return True
     name = _NAME_AM_RE.search(text)
@@ -131,6 +175,51 @@ def _match(voc_name: str, text: str, lang: Optional[str]) -> bool:
     return bool(rx and rx.search(text))
 
 
+def _words_of_all_locales(voc_name: str) -> str:
+    """A regex alternation of one vocabulary of every locale: the language of a
+    title is not the language of the caller."""
+    from mediavocab.locale import voc_set
+    locales = [p.parent.name for p in (Path(__file__).parents[1] / "locale").glob(f"*/{voc_name}.voc")]
+    words = set().union(*(voc_set(voc_name, lang) for lang in locales))
+    return "|".join(map(re.escape, sorted(words, key=len, reverse=True)))
+
+
+@lru_cache(maxsize=1)
+def _trailer_re() -> re.Pattern:
+    return re.compile(rf"\b(?:{_words_of_all_locales('trailer_keywords')})\b", re.IGNORECASE)
+
+
+def _is_avance(title: str, season: Optional[re.Match]) -> bool:
+    """"avance" is also a plain word: it is a trailer beside a season."""
+    return bool(season) and bool(
+        re.search(r"(?i)\bavance\W*$", title[:season.start()])
+        or re.match(r"(?i)\W*avance\b", title[season.end():])
+    )
+
+
+@lru_cache(maxsize=1)
+def _numbered_season_re() -> re.Pattern:
+    """A season word of any locale with its number.
+
+    An episode word alone numbers an instalment of any medium.
+    """
+    words = _words_of_all_locales("season_words")
+    # "Saison 1", "1ª Temporada", "2. Staffel". A year is no season number.
+    return re.compile(
+        rf"\b(?:{words})\s?#?\d{{1,2}}\b(?![/-]\d)"
+        rf"|\b\d{{1,2}}(?:[ªº]|\.|a|st|nd|rd|th)\s(?:{words})\b",
+        re.IGNORECASE,
+    )
+
+
+def _is_podcast(text: str, season: Optional[re.Match], lang: Optional[str]) -> bool:
+    """"episode" beside a season does not name a podcast."""
+    rx = _rx("podcast_keywords", lang)
+    return bool(rx) and any(
+        season is None or m.group().lower() != "episode" for m in rx.finditer(text)
+    )
+
+
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
@@ -166,6 +255,7 @@ def classify_video(
     channel_set = {t.lower() for t in (channel_tags or [])}
 
     result = ClassificationResult()
+    season = _TV_EPISODE_RE.search(title) or _numbered_season_re().search(title)
 
     # ------------------------------------------------------------------
     # 1. Live stream
@@ -183,7 +273,8 @@ def classify_video(
             return result
 
         # Check for radio keywords (station name patterns) before sport
-        if re.search(r'\b(fm|mhz|radio)\b', combined, re.IGNORECASE) or any(
+        if (_FM_STATION_RE.search(title) or _RADIO_NAME_RE.search(title)
+                or re.search(r'\b(fm|mhz|radio)\b', combined, re.IGNORECASE)) or any(
                 map(_is_am_station, (title, description))):
             result.media_type = MediaType.RADIO
             result.confidence = 0.75
@@ -195,9 +286,9 @@ def classify_video(
             result.confidence = 0.80
             return result
 
-        # Generic live → TV
+        # A live stream is not by itself a TV channel: a weak guess.
         result.media_type = MediaType.TV
-        result.confidence = 0.70
+        result.confidence = 0.70 if _TV_NAME_RE.search(title) else 0.50
         return result
 
     # ------------------------------------------------------------------
@@ -215,7 +306,7 @@ def classify_video(
         result.confidence = 0.82
         return result
 
-    if _match("podcast_keywords", combined, lang) and not _match("movie_keywords", combined, lang):
+    if _is_podcast(combined, season, lang) and not _match("movie_keywords", combined, lang):
         result.media_type = MediaType.PODCAST
         result.confidence = 0.70
         return result
@@ -241,7 +332,7 @@ def classify_video(
     # ------------------------------------------------------------------
     # 5. TV episode (structural: S01E01 pattern)
     # ------------------------------------------------------------------
-    if _TV_EPISODE_RE.search(combined) or _match("tv_episode_keywords", combined, lang):
+    if season or _TV_EPISODE_RE.search(combined) or _match("tv_episode_keywords", _SEASON_YEAR_RE.sub("", combined), lang):
         result.media_type = MediaType.EPISODIC_SERIES
         result.confidence = 0.80
         # Continue to detect content_form / genres below
@@ -263,9 +354,16 @@ def classify_video(
     # ------------------------------------------------------------------
     # 7. Trailer / teaser
     # ------------------------------------------------------------------
-    if _match("trailer_keywords", combined, lang):
+    # "Trailer Park Boys" is the name of a series.
+    if (_trailer_re().search(re.sub(r"(?i)\btrailer park boys\b", "", combined))
+            or _is_avance(title, season)):
         result.content_form = ContentForm.TRAILER
         # Keep whatever media_type was already set (or leave None)
+        result.confidence = 0.88
+        return result
+
+    if _match("clip_keywords", title, lang):
+        result.content_form = ContentForm.EXCERPT
         result.confidence = 0.88
         return result
 
@@ -364,10 +462,17 @@ def classify_video(
         return result
 
     # ------------------------------------------------------------------
-    # 18. Default — most common video format
+    # 18. A station name, or nothing
     # ------------------------------------------------------------------
-    result.media_type = MediaType.EPISODIC_SERIES
-    result.confidence = 0.30
+    named = _AO_VIVO_RE.sub("", title) if _RECORD_WORD_RE.search(title) else title
+    if (_FM_STATION_RE.search(title)
+            or _RADIO_NAME_RE.search(title) and _STATION_WORD_RE.search(named)
+            or _AM_STATION_RE.search(_TIME_RE.sub("", title))):
+        result.media_type = MediaType.RADIO
+        result.confidence = 0.75
+        return result
+
+    result.confidence = 0.0
     return result
 
 

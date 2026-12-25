@@ -92,10 +92,6 @@ def classified(title, field, expected, **kwargs):
     assert getattr(classify_video(title, **kwargs), field) == expected
 
 
-def not_radio(title):
-    assert classify_video(title, is_live=True).media_type is not MediaType.RADIO
-
-
 def parsed(raw, title, year=None):
     result = parse_title(raw)
     assert (result.title, result.year, result.episode) == (title, year, None)
@@ -165,13 +161,10 @@ ROWS = {
         ("one-bad-id", bad_id_keeps_the_others, (), ValidationError),
     ],
     "classify": [
-        ("trailer-park-boys", classified,
-         ("Trailer Park Boys S01E01", "content_form", ContentForm.PRIMARY)),
         ("trailer-park-boys-episode", classified,
          ("Trailer Park Boys episode 3", "media_type", MediaType.EPISODIC_SERIES)),
         ("one-piece-episode", classified,
          ("One Piece episode 5", "media_type", MediaType.EPISODIC_SERIES)),
-        ("am-as-a-time", not_radio, ("Mass at ten am",)),
     ],
     "#33": [
         ("dotted-release-name", parsed, ("Dune.Part.Two.2024.1080p.BluRay.x264-GROUP", "Dune Part Two", 2024)),
