@@ -211,32 +211,53 @@ the `hand` part of `results.json`. No other part counts them.
 
 ## Pairs that turn on an other title
 
-The pairs above hold no `aka`. `aka.jsonl` holds 205 pairs that do, all films
-from [Wikidata](https://www.wikidata.org) (CC0 1.0): the films of each film
-series, with their English labels and other names. `run.py` scores them on their
-own, in the `aka` part of `results.json`. No other part counts them.
+The pairs above hold no `aka`. `aka.jsonl` holds 200 pairs that do, from
+[Wikidata](https://www.wikidata.org) (CC0 1.0): the films of each film series,
+with their English labels and other names. `run.py` scores them on their own,
+in the `aka` part of `results.json`. No other part counts them.
 
 | `kind` | `same` | Pairs | Matched | The two records |
 | :--- | :--- | ---: | ---: | :--- |
 | `only_the_other_title` | yes | 150 | 150 | one film under an other name, and under its label with its other names |
-| `shared_other_title` | no | 22 | 5 | two films that share a name, with main titles that differ |
+| `shared_other_title` | no | 17 | 5 | two films that share a name, with main titles that differ |
 | `series_name` | no | 33 | 31 | a record of a whole series, and a film that lists the name of the series |
 
 ```bash
-python benchmarks/match/aka.py             # one query to query.wikidata.org
-python benchmarks/match/aka.py answer.json # or a saved answer, with no request
+PYTHONPATH=. python benchmarks/match/aka.py             # one query to query.wikidata.org
+PYTHONPATH=. python benchmarks/match/aka.py answer.json # or a saved answer, with no request
 ```
+
+Each true pair was chosen so that it does not join when `aka` is taken away
+from both records. Thus the recall on this part without `aka` was 0 at the
+draw, and the recall with `aka` shows what the other names add. Of 915
+candidate pairs, `aka.py` drops 275 whose two titles differ only in accents,
+signs, articles or the spelling of a numeral. Its own rule finds these. It
+drops 63 more that `compare_signals` joins with no `aka`. That is a function
+under test, so the choice depends on the rules of the version that drew the set.
 
 Read the figures with these limits:
 
 - The name of the first record of a true pair is one of the other names of the
   second record. Both come from one item. Thus the recall shows that the rules
   read the name, not how often two sources share one.
-- `aka.py` drops a pair of two films when the main titles differ in signs only,
-  or when one is the other behind a name and a colon. Such items can be one film.
-  No reader checked the other pairs.
+- `aka.py` dropped 116 pairs of two films that can be one film: the main titles
+  differ in signs only, or one is the other behind a name and a colon. Some of
+  them are probably two films, and the rules could join them. Thus the drop
+  makes the precision look better. No reader checked the other pairs.
+- The precision depends on the choice of 150 true pairs. With more true pairs
+  and the same false pairs it is higher.
+- A record of a series has `medium: "movie"` and no year. It looks like a
+  record of a film with no year.
+- `aka.py` takes the earliest year of an item with several years. The other
+  builders leave such a field absent.
+- Two of the five wrong joins of `shared_other_title` come from what looks like
+  a wrong other name in Wikidata: "My Super Psycho Sweet 16" lists the name of
+  its part 2, and "Garage Sale Mystery: Picture a Murder" lists the name of
+  "The Beach Murder".
 - Many series carry the name of their first film. A record of such a series and
   that film count as two works here.
+- `aka.py` leaves out items that are a series of films, and newsreel issues
+  with a placeholder for a number.
 
 ## A fresh sample
 

@@ -1,18 +1,22 @@
 """Draw aka.jsonl, the pairs that turn on an other title, from Wikidata (CC0 1.0).
 
-python benchmarks/match/aka.py [answer.json]
+PYTHONPATH=. python benchmarks/match/aka.py [answer.json]
 
 It sends one query for the films of each film series with their English labels
 and other names. With a saved answer of that query it sends nothing.
 """
 import json
 import random
+import re
 import sys
+import unicodedata
 import urllib.parse
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
+
+from mediavocab import Signals, compare_signals
 
 HERE = Path(__file__).parent
 QUERY = """SELECT ?film ?filmLabel ?series ?seriesLabel ?year ?alias WHERE {
@@ -24,6 +28,12 @@ QUERY = """SELECT ?film ?filmLabel ?series ?seriesLabel ?year ?alias WHERE {
 }"""
 SEED = "aka-1"
 TRUE_PAIRS = 150
+# an issue of a newsreel with no number of its own, and an item that is a series of films
+PLACEHOLDER = re.compile(r"\?\?|\bNo\.? +001\b")
+SERIES = re.compile(r"(?i)\bfilm series\b|\bseries$")
+NUMERALS = {word: str(n) for words in ("i ii iii iv v vi vii viii ix x xi xii",
+                                       "one two three four five six seven eight nine ten eleven twelve")
+            for n, word in enumerate(words.split(), 1)}
 
 
 def answer() -> list:
@@ -78,6 +88,19 @@ def headed(a: str, b: str) -> bool:
     return a.casefold().endswith(": " + b.casefold()) or b.casefold().endswith(": " + a.casefold())
 
 
+def folded(title: str) -> str:
+    """The title without accents, signs, articles and the spelling of a numeral."""
+    plain = unicodedata.normalize("NFKD", title.casefold().replace("&", " and "))
+    plain = "".join(c for c in plain if not unicodedata.combining(c))
+    return "".join(NUMERALS.get(word, word) for word in re.findall(r"[^\W_]+", plain)
+                   if word not in ("the", "a", "an"))
+
+
+def joined_without_aka(row: dict) -> bool:
+    a, b = (Signals(**{k: v for k, v in row[side]["signals"].items() if k != "aka"}) for side in ("a", "b"))
+    return not compare_signals(a, b)
+
+
 def used_ids() -> set:
     """The ids of the other parts of the set, which no row may share."""
     used = set()
@@ -92,7 +115,11 @@ def used_ids() -> set:
 def build() -> list:
     films, series = records(answer())
     used = used_ids()
-    films = {ident: film for ident, film in films.items() if ident not in used}
+    names_of = {ident: (film["title"], *film["aka"]) for ident, film in films.items()}
+    films = {ident: film for ident, film in films.items()
+             if ident not in used and ident not in series
+             and not any(PLACEHOLDER.search(name) or SERIES.search(name) for name in names_of[ident])}
+    dropped = Counter()
     pairs, names = [], defaultdict(set)
     for ident, film in films.items():
         for name in (film["title"], *film["aka"]):
@@ -103,7 +130,9 @@ def build() -> list:
     for one, two in sorted(shared):
         a, b = films[one], films[two]
         # Two titles that differ in signs only can be two items for one film.
-        if letters(a["title"]) != letters(b["title"]) and not headed(a["title"], b["title"]):
+        if letters(a["title"]) == letters(b["title"]) or headed(a["title"], b["title"]):
+            dropped["two films that can be one"] += 1
+        else:
             pairs.append(pair("shared_other_title", False, side(one, a["title"], a["aka"], a["years"]),
                               side(two, b["title"], b["aka"], b["years"])))
 
@@ -124,8 +153,15 @@ def build() -> list:
                   if name.casefold() not in title and title not in name.casefold() and len(names[name.casefold()]) == 1]
         if others and film["years"]:
             other = random.Random(f"{SEED}:{ident}").choice(others)
-            true.append(pair("only_the_other_title", True, side(ident, other, years=film["years"]),
-                             side(ident, film["title"], film["aka"], film["years"])))
+            row = pair("only_the_other_title", True, side(ident, other, years=film["years"]),
+                       side(ident, film["title"], film["aka"], film["years"]))
+            if folded(other) == folded(film["title"]):
+                dropped["true pairs that differ in signs or numerals only"] += 1
+            elif joined_without_aka(row):
+                dropped["true pairs that join with no aka"] += 1
+            else:
+                true.append(row)
+    print(dict(dropped), "true pairs left:", len(true))
     pairs += random.Random(SEED).sample(true, min(TRUE_PAIRS, len(true)))
     return pairs
 

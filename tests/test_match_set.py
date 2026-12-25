@@ -101,6 +101,17 @@ def test_the_readme_shows_the_fresh_results():
             assert cells in readme
 
 
+def test_the_readme_counts_of_the_other_title_pairs():
+    readme = (FOLDER / "README.md").read_text(encoding="utf-8")
+    part = json.loads((FOLDER / "results.json").read_text(encoding="utf-8"))["aka"]
+    for key, row in part["by_kind"].items():
+        side, kind = key.split("/")
+        matched = round(row["pairs"] * row["compare_signals_match"])
+        same = "yes" if side == "positive" else "no"
+        assert f"| `{kind}` | {same} | {row['pairs']} | {matched} |" in readme
+    assert f"`aka.jsonl` holds {part['positive'] + part['negative']} pairs" in readme
+
+
 def test_committed_scores_equal_a_fresh_run():
     committed = json.loads((FOLDER / "results.json").read_text(encoding="utf-8"))
     fresh = run.run()
