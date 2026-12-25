@@ -199,11 +199,10 @@ Import via `from mediavocab.text import IDENTITY_FIELDS` or
 
 `merge` and `merge_releases` compare each record with the result so far, by
 `compare`. For music, two artists that share no name are a conflict too.
-A value that only one record has is no conflict. With
-`strict=True` a conflict raises `IdentityConflict`. `.fields` names the fields
-in conflict, `.field` is the first of them, and `.values` holds its two values.
-Without `strict`, the first value stays, and one warning names both titles and
-the field.
+A value that only one record has is no conflict. A conflict raises
+`IdentityConflict`. `.fields` names the fields in conflict, `.field` is the
+first of them, and `.values` holds its two values. With `strict=False`, the
+first value stays, and one warning names both titles and the field.
 
 Without a `strategy`, `merge` takes the longest of two titles that `compare`
 takes as equal, and keeps the first `title` and `edition` on a conflict. A

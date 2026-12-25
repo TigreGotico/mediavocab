@@ -49,7 +49,7 @@ def test_compare_runtime_exceeds_tolerance_music():
 def test_merge_first_non_empty_wins(blade_runner):
     partial = Work(title="Blade Runner", media_type=MediaType.MOVIE,
                    country="GB", language="")
-    merged = merge(blade_runner, partial)
+    merged = merge(blade_runner, partial, strict=False)
     assert merged.country == "US"   # base wins (non-empty)
     assert merged.language == "en"             # base wins
     assert merged.year == 1982
@@ -91,7 +91,7 @@ def test_merge_preserves_season_zero():
                     season=0, episode=0)
     season_five = Work(title="Pilot", media_type=MediaType.EPISODIC_SERIES,
                        season=5, episode=10)
-    m = merge(specials, season_five)
+    m = merge(specials, season_five, strict=False)
     assert m.season == 0
     assert m.episode == 0
 

@@ -411,15 +411,15 @@ def _join_relations(record: BaseModel, relations: list, conflicts) -> None:
 
 
 def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
-          strict: bool = False) -> Work:
+          strict: bool = True) -> Work:
     """Combine partial records (spec: §6.6, A7).
 
     Holds identity constant and unions description fields as enrichment (A7);
     disagreeing identity is a *different record*, never a merge.
 
     Each record is compared with the result so far, by `compare()`. A value
-    that only one side has is no conflict. On a conflict, `strict=True` raises
-    `IdentityConflict`. The default keeps the first value and logs a warning.
+    that only one side has is no conflict. A conflict raises
+    `IdentityConflict`; `strict=False` keeps the first value and logs a warning.
 
     Scalar fields use the `strategy` tie-breakers, else the first value wins.
     None and "" are no value; 0 and False are values. A `release_status` that a
@@ -506,7 +506,7 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
 
 
 def merge_all(works: List[Work], strategy: Optional[MergeStrategy] = None,
-              strict: bool = False) -> Work:
+              strict: bool = True) -> Work:
     """Reduce an iterable of Works into one via `merge()`.
 
     Convenience wrapper for ``functools.reduce(merge, works)`` with a
@@ -523,15 +523,14 @@ def merge_all(works: List[Work], strategy: Optional[MergeStrategy] = None,
 
 def merge_releases(*releases: Release,
                    strategy: MergeStrategy = DEFAULT_STRATEGY,
-                   strict: bool = False) -> Release:
+                   strict: bool = True) -> Release:
     """Combine partial Release records (spec: §6.6, A7). Same contract as
     `merge` scoped to Release identity.
 
     Identity is the work, as `compare()` reads it, and region, container,
     codec, bitrate, platform, resolution and audio_language, as `release_hash`
-    reads them. A value that only one side has is no conflict. On a conflict,
-    `strict=True` raises `IdentityConflict`. The default keeps the first value
-    and logs a warning.
+    reads them. A value that only one side has is no conflict. A conflict raises
+    `IdentityConflict`; `strict=False` keeps the first value and logs a warning.
 
     The ``work`` of the first record stays; it is not merged. Lists are joined
     only when the two records have no conflict.

@@ -82,5 +82,5 @@ def test_from_signals_and_its_overrides():
 
 
 def test_merge_takes_the_country_that_only_one_record_has():
-    assert merge(work(), work(country="PT")).country == "PT"
-    assert merge(work(country="ES"), work(country="PT")).country == "ES"
+    assert merge(work(), work(country="PT"), strict=False).country == "PT"
+    assert merge(work(country="ES"), work(country="PT"), strict=False).country == "ES"

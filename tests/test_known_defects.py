@@ -53,16 +53,6 @@ def no_other_title(raw):
 
 
 ROWS = {
-    "merge-identity": [
-        # The repair changes test_loose_merge_does_not_raise_on_year_conflict.
-        ("merge-two-years", raises,
-         (IdentityConflict, lambda: merge(movie(year=1984), movie(year=2021))), DID_NOT_RAISE),
-        ("merge-two-codecs", raises,
-         (IdentityConflict, lambda: merge_releases(release(codec="h264"), release(codec="hevc"))), DID_NOT_RAISE),
-        ("merge-releases-of-two-works", raises,
-         (IdentityConflict, lambda: merge_releases(release(work=movie(year=1984)), release(work=movie(year=2021)))),
-         DID_NOT_RAISE),
-    ],
     "classify": [
         ("trailer-park-boys-episode", classified,
          ("Trailer Park Boys episode 3", "media_type", MediaType.EPISODIC_SERIES)),
@@ -80,7 +70,6 @@ ROWS = {
 }
 
 ISSUE = {
-    "merge-identity": "#39",
     "classify": "#44",
     "#33": "#33",
     "version-marks": "#72",

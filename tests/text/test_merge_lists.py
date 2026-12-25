@@ -67,7 +67,7 @@ def test_strict_releases_read_a_field_as_release_hash_does():
 def test_loose_keeps_the_first_value_and_warns_one_time(caplog):
     with caplog.at_level(logging.WARNING, logger="mediavocab.text.compare"):
         for _ in range(50):
-            assert merge(movie(year=1901), movie(year=1999)).year == 1901
+            assert merge(movie(year=1901), movie(year=1999), strict=False).year == 1901
     assert [r.getMessage() for r in caplog.records] == [
         "merge: 'Dune' and 'Dune': year differs, 1901 and 1999: kept the first"]
 
@@ -168,7 +168,7 @@ def test_two_different_works_keep_the_lists_of_the_first(merge_two, make, field,
         return release(work=movie(year=year), **kw)
 
     with caplog.at_level(logging.WARNING, logger="mediavocab.text.compare"):
-        merged = merge_two(of(1984), of(2021, **{field: [item]}))
+        merged = merge_two(of(1984), of(2021, **{field: [item]}), strict=False)
     assert getattr(merged, field) == []
     assert "'Dune' and 'Dune'" in caplog.text
 
@@ -352,9 +352,9 @@ def test_a_conflict_keeps_the_first_title_and_edition_and_merges_one_time(first,
     a, b = Work(**given), Work(**{"title": "Dune", "media_type": MediaType.MOVIE, **second}, aka=["Arrakis"])
     with pytest.raises(IdentityConflict):
         merge(a, b, strict=True)
-    merged = merge(a, b)
+    merged = merge(a, b, strict=False)
     assert (merged.title, merged.edition or None) == (a.title, a.edition or b.edition or None)
-    assert merge(merged, b) == merged
+    assert merge(merged, b, strict=False) == merged
 
 
 @pytest.mark.parametrize("field", SIGNALS.keys() - {"role"})
@@ -381,6 +381,6 @@ def test_merge_releases_keeps_each_field_of_the_first_release(field):
 def test_a_release_merge_with_a_conflict_happens_one_time(field):
     a = release(**{field: "aa"})
     b = release(**{field: "bb"}, subtitle_languages=["pt"])
-    merged = merge_releases(a, b)
+    merged = merge_releases(a, b, strict=False)
     assert (getattr(merged, field), merged.subtitle_languages) == ("aa", [])
-    assert merge_releases(merged, b) == merged
+    assert merge_releases(merged, b, strict=False) == merged

@@ -2305,7 +2305,7 @@ DEFAULT_STRATEGY = MergeStrategy()
 
 
 def merge(*works: Work, strategy: MergeStrategy | None = None,
-          strict: bool = False) -> Work:
+          strict: bool = True) -> Work:
     """Combine partial records. Contract:
 
     1. Each input is compared with the result so far, by `compare()`, and two
@@ -2313,8 +2313,8 @@ def merge(*works: Work, strategy: MergeStrategy | None = None,
        too. A value that only one side has is no conflict. Two main titles that differ are no conflict when
        nothing else differs, they carry no other live or remix mark, and one is
        a known title of the other record; the title that loses goes into `aka`.
-       On a conflict, `strict=True` raises
-       `IdentityConflict(field, values, fields)`. The default keeps the first
+       On a conflict, the default raises
+       `IdentityConflict(field, values, fields)`. `strict=False` keeps the first
        value and logs one warning for each different conflict.
 
     2. `title` and `edition` use the tie-breaker of the strategy. Without a
@@ -2351,7 +2351,7 @@ def merge(*works: Work, strategy: MergeStrategy | None = None,
 
 
 def merge_releases(*releases: Release, strategy: MergeStrategy = DEFAULT_STRATEGY,
-                   strict: bool = False) -> Release:
+                   strict: bool = True) -> Release:
     """The same contract for Release; the `work` of the first release stays.
     Identity is the work, and region,
     container, codec, bitrate, platform, resolution and audio_language, each
