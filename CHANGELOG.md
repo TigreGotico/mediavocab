@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.9a2](https://github.com/TigreGotico/mediavocab/tree/4.0.9a2) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.9a1...4.0.9a2)
+
+**Merged pull requests:**
+
+- docs: say that aka holds the names of one work only [\#159](https://github.com/TigreGotico/mediavocab/pull/159) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.9a1](https://github.com/TigreGotico/mediavocab/tree/4.0.9a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.8a2...4.0.9a1)
@@ -354,17 +362,9 @@
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/2.0.0a5...2.0.0a6)
 
-**Merged pull requests:**
-
-- chore: packaging hygiene — py.typed marker, version classifiers, 3.10 floor [\#19](https://github.com/TigreGotico/mediavocab/pull/19) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.0.0a5](https://github.com/TigreGotico/mediavocab/tree/2.0.0a5) (2026-11-26)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/2.0.0a4...2.0.0a5)
-
-**Merged pull requests:**
-
-- test: cover provider\_matches on duck-typed objects [\#20](https://github.com/TigreGotico/mediavocab/pull/20) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.0.0a4](https://github.com/TigreGotico/mediavocab/tree/2.0.0a4) (2026-11-25)
 
