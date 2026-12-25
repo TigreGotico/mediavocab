@@ -46,7 +46,7 @@ import hashlib
 from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from mediavocab.models.work import Work
 from mediavocab.taxonomy import (
@@ -55,6 +55,7 @@ from mediavocab.taxonomy import (
     ProgrammeFormat, AccessibilityKind, PIPELINE_SENTINELS,
 )
 from mediavocab.taxonomy.modality import PlaybackType
+from mediavocab.text.iso import country_or_empty
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
     FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, any_title_agrees, best_title_score,
     compared_titles, disagree,
@@ -135,6 +136,11 @@ class Signals(BaseModel):
     # Sub-classifications excluded from the foundation VariantKind enum
     # (e.g. "fanfix", "fanmix", "fanedit_short").
     fanedit_subtype: Optional[str] = None
+
+    @field_validator("country")
+    @classmethod
+    def _clean_country(cls, v):
+        return (country_or_empty(v) or None) if v else v
 
     # --- Routing hints: never conflict-eligible, never persisted ---
 

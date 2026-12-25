@@ -129,7 +129,7 @@ def test_the_tables_that_feed_the_hashes_are_frozen():
     assert digest(d.LANGUAGES_639_1, d.LANG_3_TO_1, d.LANGUAGE_NAME_TO_CODE) == (
         "31bbf0ed64af0f7bf45e40459f82790ba6d285138ab6ab6534b3f28ce8b6d9e4")
     assert digest(d.COUNTRIES_3166_1, d.COUNTRY_KEYS) == (
-        "53ff9d6d87c0fb2b8ee0b2fe1b9b5ac7e44964a327b6ba99599da7ae96bf7f38")
+        "76f79b7015f43cbcd95dc954689557961947f3d2f8a53287ebd5e073dde683e9")
 
 
 @pytest.mark.parametrize("name, code", [

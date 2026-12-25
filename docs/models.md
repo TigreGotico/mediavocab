@@ -43,7 +43,15 @@ flexibility at consumer boundaries.
 
 The model validator rejects pipeline sentinels.
 
-A value of `country` stays as written. `Work` has no `production_country`,
+`Work` and `Signals` keep a country as its ISO 3166-1 alpha-2 code. A name, an
+alpha-3 code or an everyday spelling becomes the code. `England`, `Scotland`,
+`Wales`, `Britain` and `Northern Ireland` are `GB`. Kosovo has no ISO code,
+and `XK` is its code here. A former state, for example `USSR` or `SU`, stays as
+written. The MusicBrainz codes `XC` and `XG` become `Czechoslovakia` and
+`East Germany`. Any other value, for example `Europe` or `XW`, becomes empty and
+logs one warning. `region` is a release region and stays as written.
+
+`Work` has no `production_country`,
 `publication_country` or `broadcaster_country`: a filled one raises, and the
 error names `country`. An empty one, or one that repeats `country`, is dropped,
 so a dump of version 3 loads.

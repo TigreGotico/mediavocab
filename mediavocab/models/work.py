@@ -236,6 +236,11 @@ class Work(BaseModel):
         """Update `external_ids` from a typed `ExternalIds` model."""
         self.external_ids = value.to_dict()
 
+    @field_validator("country")
+    @classmethod
+    def _clean_country(cls, v):
+        return country_or_empty(v) if v else v
+
     @field_validator("content_genres", mode="before")
     @classmethod
     def _normalise_genres(cls, v):
@@ -494,3 +499,7 @@ Work.model_rebuild()
 WorkRelation.model_rebuild()
 Release.model_rebuild()
 ReleaseRelation.model_rebuild()
+
+
+# At the end: mediavocab.text imports Work and Release from this module.
+from mediavocab.text.iso import country_or_empty  # noqa: E402
