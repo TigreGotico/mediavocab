@@ -490,7 +490,11 @@ def test_a_bracket_that_no_list_knows_stays_in_the_name(raw, aka):
 @pytest.mark.parametrize("tag", [
     "Music Video", "Lyric Video", "Lyrics", "Audio", "Trailer", "Teaser", "Audiobook",
     "Unabridged", "Abridged", "Podcast", "Old Time Radio", "Reissue", "Limited Edition",
-    "miniseries", "English", "Japanese", "German Edition",
+    "miniseries", "English", "Japanese", "German Edition", "2015 Reissue", "Reissue 2015",
+    "Video Oficial", "Vídeo Oficial", "Videoclip Oficial", "Clipe Oficial", "Videoclipe Oficial",
+    "Áudio Oficial", "Audio Oficial", "Clip Officiel", "Vidéo Officielle", "Video Officielle",
+    "Audio Officiel", "Offizielles Video", "Offizielles Musikvideo", "Video Ufficiale",
+    "Audio Ufficiale", "Official", "Visualizer", "Visualiser", "Official Visualizer",
 ])
 def test_a_tag_in_a_bracket_leaves_the_title_and_stays_in_aka(tag):
     r = parse_title(f"Some Name ({tag})")
