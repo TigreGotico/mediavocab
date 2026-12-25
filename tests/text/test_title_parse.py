@@ -645,3 +645,39 @@ def _listed_tags():
 def test_each_entry_of_the_tag_lists_leaves_the_title(tag):
     assert parse_title(f"Artista - Song ({tag})").title == "Artista - Song"
 
+
+
+@pytest.mark.parametrize("raw", [
+    "Film [Full HD]", "Film Full HD", "Film [8K]", "Film (8K)", "Film 8K",
+    "Film [10bit]", "Film (10bit)", "Film 10bit", "Film [10-bit]", "Film 12bit",
+])
+def test_a_picture_mark_leaves_as_a_whole(raw):
+    r = parse_title(raw)
+    assert (r.title, r.aka, r.language_hint) == ("Film", [], None)
+
+
+@pytest.mark.parametrize("raw, title, lang", [
+    ("Official Teaser Trailer #1 | Alien", "Alien", None),
+    ("Alien Trailer Ufficiale #1", "Alien", None),
+    ("Alien Trailer Dublado #1", "Alien", "dubbed"),
+    ("Official Trailer 1917 | Netflix", "1917", None),
+])
+def test_a_trailer_mark_leaves_the_work(raw, title, lang):
+    r = parse_title(raw)
+    assert (r.title, r.year, r.language_hint) == (title, None, lang)
+
+
+@pytest.mark.parametrize("raw", ["Trailer Park Boys", "8-Bit Theater", "Open Season 2 | Official Trailer"])
+def test_a_name_with_the_words_of_a_mark_stays(raw):
+    assert parse_title(raw).title == raw.split(" | ")[0]
+
+
+@pytest.mark.parametrize("raw, title, year", [
+    ("Official Trailer 1917", "1917", None),
+    ("Official Trailer 2026 | Dune", "Dune", 2026),
+    ("Official Trailer 2001 Maniacs", "Maniacs", 2001),
+])
+def test_a_number_after_a_trailer_mark_is_the_work_only_alone(raw, title, year):
+    r = parse_title(raw)
+    assert (r.title, r.year) == (title, year)
+

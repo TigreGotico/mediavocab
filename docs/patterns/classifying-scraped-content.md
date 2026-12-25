@@ -136,4 +136,4 @@ def sanitise_genres(raw_tags):
 ```
 
 ---
-[← Writing a metadata provider](writing-a-provider.md) · [Home](../index.md) · [Box sets and composite Releases →](box-sets.md)
+[← Write a metadata provider](writing-a-provider.md) · [Home](../index.md) · [Model a box set →](box-sets.md)

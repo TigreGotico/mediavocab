@@ -455,7 +455,7 @@ with `playback_type = {PlaybackType.AUDIO}` is skipped when
 on that axis. Genre strings in `genre_filter` should be values from
 `KNOWN_GENRES`. Unknown strings emit a `WARNING` at class-definition time.
 
-Full walkthrough: [Writing a metadata provider](./patterns/writing-a-provider.md).
+Full walkthrough: [Write a metadata provider](./patterns/writing-a-provider.md).
 
 ## Decision guide: Work vs Release
 

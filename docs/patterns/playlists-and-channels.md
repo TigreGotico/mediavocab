@@ -124,4 +124,4 @@ it becomes its own Work whose `series_title` is the channel name:
 exactly as a specific radio programme on a station is its own Work.
 
 ---
-[← Radio station identity](radio.md) · [Home](../index.md) · [Soundtracks →](soundtracks.md)
+[← Model a radio station](radio.md) · [Home](../index.md) · [Soundtracks →](soundtracks.md)
