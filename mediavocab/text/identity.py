@@ -666,6 +666,8 @@ class _Known(NamedTuple):
     rest: int             # without a sequel number
     heads: set
     numbered: bool        # ends in a numbered volume or part
+    glued: str            # ``text`` without its spaces
+    shape: tuple          # (first word, number of words)
 
 
 def _known(titles: List[str], medium: Optional[MediaType], places: dict) -> List[_Known]:
@@ -681,7 +683,9 @@ def _known(titles: List[str], medium: Optional[MediaType], places: dict) -> List
                 head, _, word = before.rpartition(" ")
                 rest = _characters(head if before != text and word in _COUNTED else before, places)
             heads = _heads(title) if medium == MediaType.BOOK else set()
-            out.append(_Known(title, text, whole, rest, heads, bool(_numbered(title))))
+            words = text.split()
+            out.append(_Known(title, text, whole, rest, heads, bool(_numbered(title)),
+                              "".join(words), (words[0] if words else "", len(words))))
     return out
 
 
@@ -755,6 +759,75 @@ def best_title_score(ours: List[str], theirs: List[str]) -> float:
     return max(best_ratio(ours[:1], theirs, _RATIO_OTHERS), best_ratio(ours, theirs[:1], _RATIO_OTHERS))
 
 
+def _may_be_one_title(x: _Known, y: _Known) -> bool:
+    """False when ``_same_title`` is sure to refuse two titles. The shared
+    characters rule out most pairs before the costly ratio."""
+    return (x.numbered and y.numbered
+            or _may_reach(x.whole, y.whole)
+            or x.glued == y.glued
+            # An inner number keeps the first word and the number of words.
+            or x.shape == y.shape and _same_inner_number(x.text, y.text)
+            or (x.rest, y.rest) != (x.whole, y.whole) and _may_reach(x.rest, y.rest))
+
+
+class Outline(NamedTuple):
+    """What ``may_be_one_work`` reads of a work, computed once for a list."""
+    media_type: Optional[MediaType]
+    season: Optional[int]
+    episode: Optional[int]
+    title: Optional[_Known]     # None when the title is compared in another form
+    stem: int                   # before the sequel number, the word before it kept
+    sequel: tuple               # ``_sequel`` of the normalized title
+    part: Optional[tuple]       # (parts and not volumes, number) of ``_numbered``
+    numbers: set
+
+
+def outline(work: Any, places: dict) -> Outline:
+    """``places`` is one dict for all the works that are compared with each other."""
+    medium, title = work.media_type, work.title
+    known, stem, sequel, part, numbers = None, 0, ("", None, False), None, set()
+    if not (medium is MediaType.BOOK or medium is MediaType.EPISODIC_SERIES or work.episode is not None
+            or "&" in title):
+        known = next(iter(_known([title], None, places)), None)
+        if known:
+            stem = known.whole
+            if _may_number(title, title):
+                sequel = _sequel(known.text)
+                stem = _characters(sequel[0], places)
+        # ``compared_titles`` makes one title of two that write a number in two ways.
+        numbers.add(tuple(_in_digits(title)))
+        volume = _numbered(title)
+        if volume:
+            part = volume[1], volume[2]
+            numbers.add((*part, *_in_digits(volume[0])))
+    return Outline(medium, work.season, work.episode, known, stem, sequel, part, numbers)
+
+
+def may_be_one_work(a: Outline, b: Outline) -> bool:
+    """False when ``compare`` is sure to report a conflict for two works."""
+    if a.media_type is not b.media_type:
+        return False
+    if a.season != b.season and a.season is not None and b.season is not None:
+        return False
+    if a.episode != b.episode and a.episode is not None and b.episode is not None:
+        return False
+    if a.title is None or b.title is None:
+        return True
+    # "Vol. 2" and "Vol. 3" are two, whatever stands before them.
+    if a.part and b.part and a.part[0] == b.part[0]:
+        return a.part[1] == b.part[1]
+    (rest_a, number_a, letter_a), (rest_b, number_b, letter_b) = a.sequel, b.sequel
+    if (number_a is not None and number_b is not None and number_a != number_b
+            and (rest_a == rest_b or not (letter_a or letter_b))
+            and a.title.text != b.title.text
+            and not (a.title.shape == b.title.shape and _same_inner_number(a.title.text, b.title.text))
+            and a.numbers.isdisjoint(b.numbers)):
+        return False
+    return (_may_be_one_title(a.title, b.title)
+            or (a.stem, b.stem) != (a.title.whole, b.title.whole) and _may_reach(a.stem, b.stem)
+            or not a.numbers.isdisjoint(b.numbers))
+
+
 def any_title_agrees(ours: List[str], theirs: List[str], medium: Optional[MediaType],
                      vouched: bool) -> bool:
     """True when a main title agrees with a known title of the other side. The
@@ -771,13 +844,7 @@ def any_title_agrees(ours: List[str], theirs: List[str], medium: Optional[MediaT
         for y in others:
             if x.title != main and y.title != other_main:
                 continue
-            # The shared characters rule out most pairs before the costly ratio.
-            if ((x.numbered and y.numbered
-                 or _may_reach(x.whole, y.whole)
-                 or x.text.replace(" ", "") == y.text.replace(" ", "")
-                 or _same_inner_number(x.text, y.text)
-                 or (x.rest, y.rest) != (x.whole, y.whole) and _may_reach(x.rest, y.rest))
-                    and _same_title(x.title, y.title, medium)):
+            if _may_be_one_title(x, y) and _same_title(x.title, y.title, medium):
                 return True
             if vouched and (x.text in y.heads or y.text in x.heads):
                 return True
