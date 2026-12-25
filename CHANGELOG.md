@@ -379,10 +379,6 @@
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/2.0.1a3...3.0.0a1)
 
-**Breaking changes:**
-
-- fix!: stop the featured-artist pattern from cutting titles [\#35](https://github.com/TigreGotico/mediavocab/pull/35) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [2.0.1a3](https://github.com/TigreGotico/mediavocab/tree/2.0.1a3) (2026-12-23)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/2.0.1a2...2.0.1a3)
