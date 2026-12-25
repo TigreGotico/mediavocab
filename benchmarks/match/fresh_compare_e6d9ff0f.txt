@@ -1,3 +1,5 @@
+The first result, at e6d9ff0f, beside earlier rules: dev is 1220ddff, #63 is ebfdf643, names is 3a49c01e.
+
 ===== DOUBTFUL OUT
 -- all
   dev                  P 0.780 [0.711-0.837]  R 0.554 [0.490-0.617]  F1 0.648 [0.591-0.700]  (tp 128, fp 36, pos 231, neg 257)

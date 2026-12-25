@@ -196,9 +196,67 @@ The sources give fewer pairs than wanted for some kinds:
 
 ## A fresh sample
 
-`fresh.py` draws 200 pairs of works that the set does not hold, 100 same
-and 100 not, into `fresh.jsonl`. Run it once, after the rules under test are
-written. It sends requests to the sources.
+`fresh.jsonl` holds 520 pairs, 260 same and 260 not, that `fresh.py` drew after
+the rules were frozen. No id of its records is in `pairs.jsonl` or `hard.jsonl`.
+A rule that is written after the publication of this sample is not confirmed by
+it.
+
+| Rules | `aka` | Precision | Recall | F1 |
+| :--- | :--- | ---: | ---: | ---: |
+| first result, `e6d9ff0f` | yes | 0.962 (0.927 to 0.981) | 0.883 (0.835 to 0.918) | 0.921 (0.893 to 0.945) |
+| first result, `e6d9ff0f` | no | 0.968 (0.932 to 0.985) | 0.784 (0.726 to 0.832) | 0.866 (0.829 to 0.900) |
+| narrowed rules, `148e52dc` | yes | 0.962 (0.926 to 0.980) | 0.866 (0.816 to 0.904) | 0.911 (0.882 to 0.937) |
+| narrowed rules, `148e52dc` | no | 0.967 (0.930 to 0.985) | 0.766 (0.708 to 0.816) | 0.855 (0.815 to 0.891) |
+| `dev`, `6b116559` | yes | 0.971 (0.938 to 0.987) | 0.866 (0.816 to 0.904) | 0.915 (0.887 to 0.940) |
+| `dev`, `6b116559` | no | 0.967 (0.930 to 0.985) | 0.766 (0.708 to 0.816) | 0.855 (0.815 to 0.891) |
+
+The figures are for the headline pairs (no `different_title`), without the wrong
+and the doubtful labels, with the 95 % intervals. A record is in more than one
+pair in many cases, so the true intervals are wider.
+
+Read the three results in this order:
+
+- The first result is the measurement. The rules were frozen at `e6d9ff0f` before
+  the sample was drawn.
+- The rules were narrowed once after the first score, at `148e52dc`: the subtitle
+  rule holds for books only. The reason came from outside the sample: "Song" and
+  "Song - Karaoke Version", or "Requiem" and "Requiem: Lacrimosa", are two pieces
+  of music. Four music pairs of the sample are no longer joined.
+- On `dev` at `6b116559`, an `aka` needs the main title of one side. Two false
+  matches of the sample are gone. Issue
+  [#85](https://github.com/TigreGotico/mediavocab/issues/85) reported their class
+  from this sample, so this gain in precision is not confirmed.
+
+### Labels
+
+`build.py` gives each label from the outside ids. One reader, an AI model, then
+read all the pairs before the first score, in two passes: the titles, years and
+artists of each pair, and then the source records of the unclear pairs.
+`fresh_labels.tsv` holds the result, with a reason for each row: 2 labels are
+wrong and 3 are doubtful. No second reader checked them.
+
+### Other titles
+
+`fresh_titles.json` holds the other titles that `aka` takes: the labels, other
+names and title statements of Wikidata, the labels of DBpedia, the other show
+names of TVmaze, the work and edition titles of Open Library, and the aliases of
+MusicBrainz. Each title has the licence of its source. The titles were asked for
+only where a pair had no conflict other than title or artist at `e6d9ff0f`. So
+four music pairs that the later rules keep apart have none, and the recall with
+`aka` of those rules can be low by these four pairs.
+
+### Files
+
+`fresh_score.py` scores the mediavocab that Python imports, and sends no request:
+
+```bash
+PYTHONPATH=. python benchmarks/match/fresh_score.py fresh_results_<commit>.json
+```
+
+Each `fresh_results_<commit>.json` also has the figures with the doubtful labels,
+and without the `one_side_lacks` pairs. `fresh_compare_<commit>.txt` has the
+figures for each medium at the two frozen commits. `fresh.py` draws a sample
+again. It sends requests to the sources.
 
 ## How far to trust the film pairs
 
