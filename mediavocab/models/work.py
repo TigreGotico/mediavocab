@@ -44,6 +44,7 @@ from mediavocab.taxonomy import (
 
 _CFG = ConfigDict(extra="ignore", populate_by_name=True)
 _LOG = logging.getLogger(__name__)
+_COUNTRY_SLOTS = ("production_country", "publication_country", "broadcaster_country")
 
 
 # A MediaType-to-country-slot table. Used for editorial validation and as a
@@ -253,7 +254,7 @@ class Work(BaseModel):
     def external_ids_model(self) -> ExternalIds:
         """Access `external_ids` as a typed `ExternalIds` model."""
         from mediavocab.models.external_ids import ExternalIds
-        return ExternalIds.from_dict(self.external_ids)
+        return ExternalIds.from_dict(self.external_ids, self.media_type)
 
     @external_ids_model.setter
     def external_ids_model(self, value: ExternalIds) -> None:
@@ -275,6 +276,28 @@ class Work(BaseModel):
                     _LOG.warning("Unknown genre %r — not in KNOWN_GENRES", g)
             result.append(g)
         return result
+
+    @model_validator(mode="before")
+    @classmethod
+    def _accept_country(cls, data):
+        """Put ``country`` into the slot of the media type.
+
+        A dump of the major version holds ``country`` and no slot.
+        """
+        if not isinstance(data, dict) or "country" not in data:
+            return data
+        data = dict(data)
+        country = data.pop("country")
+        if country is None:
+            return data
+        given = [data[slot] for slot in _COUNTRY_SLOTS if slot in data]
+        if any(value != country for value in given):
+            raise ValueError("Work: country and a country slot have different values")
+        if not given:
+            media_type = data.get("media_type")
+            slot = COUNTRY_SLOT_FOR.get(media_type) if isinstance(media_type, str) else None
+            data[slot or "production_country"] = country
+        return data
 
     @model_validator(mode="after")
     def _check(self) -> "Work":
@@ -299,10 +322,11 @@ class Work(BaseModel):
     def country(self) -> str:
         """The one non-empty country slot, or `""` (§6.3 country_slot).
 
-        A read-only resolver over the per-MediaType slots
+        A resolver over the per-MediaType slots
         (`production_country` / `publication_country` / `broadcaster_country`)
         — attribute-style for parity with the other Work fields. Not a stored
         field and not serialised, so it never double-emits the slot value (A7).
+        The constructor and ``model_copy`` take it as an input.
         """
         return (
             self.production_country
@@ -310,6 +334,15 @@ class Work(BaseModel):
             or self.broadcaster_country
             or ""
         )
+
+    def model_copy(self, *, update: Optional[Dict[str, Any]] = None, deep: bool = False) -> "Work":
+        if update and "country" in update:
+            media_type = update.get("media_type", self.media_type)
+            slot = next((s for s in _COUNTRY_SLOTS if getattr(self, s)),
+                        COUNTRY_SLOT_FOR.get(media_type, "production_country"))
+            update = {**dict.fromkeys(_COUNTRY_SLOTS, ""), **update}
+            update[slot] = update.pop("country")
+        return super().model_copy(update=update, deep=deep)
 
     @classmethod
     def from_signals(cls, signals: "Signals", **overrides) -> "Work":
@@ -335,7 +368,7 @@ class Work(BaseModel):
             raise ValueError("Work.from_signals() requires signals.medium to be set")
 
         # Map the Signals country hint to the appropriate Work slot.
-        country_val = getattr(signals, "country", None) or ""
+        country_val = "" if overrides.get("country") is not None else signals.country or ""
         country_slot_name = COUNTRY_SLOT_FOR.get(media_type, "production_country")
         country_kwargs: Dict[str, str] = {}
         if country_val:
@@ -462,7 +495,7 @@ class Release(BaseModel):
     def external_ids_model(self) -> ExternalIds:
         """Access `external_ids` as a typed `ExternalIds` model."""
         from mediavocab.models.external_ids import ExternalIds
-        return ExternalIds.from_dict(self.external_ids)
+        return ExternalIds.from_dict(self.external_ids, self.work.media_type)
 
     @external_ids_model.setter
     def external_ids_model(self, value: ExternalIds) -> None:
