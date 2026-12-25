@@ -65,7 +65,10 @@ such as "part": "Dune" and "Dune: Part One" agree. For a bare 1 at the end the
 title ratio alone decides, so "Taxi" and "Taxi 1" do not agree. "Rocky II" and "Rocky 2"
 agree. One Roman letter counts only when the rest of the two titles is equal.
 When only one title has a number, the two differ by it only when the other title
-is the rest of the numbered one.
+is the rest of the numbered one. Two titles that are equal apart from one number
+at the same place also differ: "Symphony No. 3 in D" and "Symphony No. 5 in D".
+A year and a tag such as "1080p" or "4K" are no number. An ordinal next to a
+word such as "part" is a number: "Deuxième partie" is "Partie 2".
 
 One to ten are numbers after a word such as "part", "volume", "chapter",
 "book" or "season", in English, Danish, Portuguese, Spanish, French, German and
@@ -89,7 +92,8 @@ agree when both sides have the year and the artist, and these agree. `compare`
 reads no creator, so for it the pair always conflicts. Music, films and series
 have no subtitle rule: the title ratio and the sequel numbers decide. A tail
 that is long for the title ("Song - Live", "Requiem: Lacrimosa") gives a
-conflict, and a short tail after a long title does not. A tail that is no subtitle, as in "Educated: A
+conflict, and a short tail after a long title does not. A "live" or "remix"
+mark of music is a conflict at any length. A tail that is no subtitle, as in "Educated: A
 Memoir", is left to the title ratio. `score` and `match_quality` do not know the
 subtitle rule.
 
@@ -97,7 +101,8 @@ subtitle rule.
 main title with each title of the other side. Two other titles are never compared
 with each other, because a source often puts the name of a series or a franchise
 there. An other title with no letter or digit, or of one Latin letter, does not
-count; `score` leaves it out also. `match_quality` takes an equal title, else the
+count; `score` leaves it out also. So a main title "V" does not agree with an
+other title "V". `match_quality` takes an equal title, else the
 best ratio over the main title and the first five others of each side, so the
 order of `aka` counts. `compare` reads the main title only. `match_keys(record)` gives the candidate
 keys of a `Work` or `Signals`: the medium and each known title without a leading
@@ -107,7 +112,59 @@ One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
 "feat.". "A & B" agrees with "A". A leading "The", "Dr", "Sir" and such, and a
 trailing "CBE", "OBE" or "MBE", do not count. A name that
 is only a part of another name is another artist: "Prince" is not "Prince
-Royce".
+Royce". Two names with no script in common, such as "Katya Lel" and "Катя
+Лель", cannot be compared. `compare_signals` then lets the artist agree only
+when both records have a year or a runtime that agrees. Such a pair does not
+vouch for a subtitle.
+
+### Spellings of one title
+
+The same operations read these spellings of the main titles as one. They do not
+read them in `aka`. A main title as it is given also agrees with the same text
+in `aka`. No hash reads these spellings.
+
+- "&" and "and" or "e", when the other title writes the word.
+- For a book, "A Novel" after ":" or "," at the end.
+- A number word and its digits, one to thirteen in English, when the two titles
+  have two words or more and are else equal: "Three Kings" and "3 Kings", but
+  not "Seven" and "7".
+
+`match_keys` does not read these spellings.
+
+### Episode titles
+
+For an episode, `compare`, `compare_signals`, `score` and `match_quality` read
+two titles in one form:
+
+- A number in front of the title is dropped when it is the number of the
+  episode: `Chapter 3 "Schooltown Follies"` is "Schooltown Follies".
+- "(1)", ", Part I" and "(Part One)" at the end are one spelling. Two parts
+  with other numbers do not agree.
+
+A title with a part and a title without one are compared as they are.
+
+### Live and remix marks
+
+For music, a title whose trailing bracket or " - " tail says "live" or "remix"
+does not agree with a title that has no such mark: "Lover" and "Lover (Live from
+Paris)" are two recordings. `compare`, `compare_signals`, `score` and
+`match_quality` all read the mark. "live" counts alone, at the end of the tail,
+or before a place or a year, so "(Live and Let Die)" is a name. The record
+without the mark agrees when its `edition` says "live" or "remix". The words are
+in the `version_*.voc` files of each locale.
+
+Two marked titles are compared as titles: "Live in Paris" and "Live in Tokyo"
+agree. `signal_hash` and `match_keys` do not read the mark.
+
+### Known limits
+
+- One artist in two scripts conflicts when no year and no runtime is on both
+  sides. Two artists in two scripts agree when a year or a runtime is near by
+  chance.
+- Two releases of one artist with the same title and no mark agree, such as a
+  single and an album. No field of `Signals` tells them apart.
+- A live album whose title one catalogue writes without "Live" does not agree
+  with the title that has it.
 
 ## `mediavocab.text.compare`
 
