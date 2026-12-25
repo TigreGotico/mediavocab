@@ -40,21 +40,48 @@ def warnings_of(caplog):
 
 
 @pytest.mark.parametrize("first, second, lost", [
-    (song(credit(role="Guitar")), song(credit(role="Keyboards")), ["'Keyboards'"]),
-    (song(credit(note="Homer")), song(credit(note="Bart")), ["'Bart'"]),
-    (song(credit("Prince", imdb="nm1")), song(credit("Cher", imdb="nm1")), ["'Cher'"]),
-    (song(credit(role="Guitar", note="Homer")), song(credit(role="Bass", note="Bart")), ["'Bass'", "'Bart'"]),
-    (album(track("Interlude", 2)), album(track("Interlude", 4)), ["'Interlude'", "disc 1, position 4"]),
-    (album(track("Alpha", 1)), album(track("Alpha (Demo)", 5)), ["'Alpha (Demo)'", "disc 1, position 5"]),
-    (album(track("Alpha", 1)), album(track("Alpha (Demo)", 1)), ["'Alpha (Demo)'", "disc 1, position 1"]),
+    (song(credit(role="Guitar")), song(credit(role="Keyboards")),
+     ["'Song' and 'Song': credits drops role 'Keyboards' of 'Jonny Greenwood'"]),
+    (song(credit(note="Homer")), song(credit(note="Bart")),
+     ["'Song' and 'Song': credits drops note 'Bart' of 'Jonny Greenwood'"]),
+    (song(credit("Prince", imdb="nm1")), song(credit("Cher", imdb="nm1")),
+     ["'Song' and 'Song': credits drops name 'Cher' of 'Prince'"]),
+    (song(credit(role="Guitar", note="Homer")), song(credit(role="Bass", note="Bart")),
+     ["'Song' and 'Song': credits drops role 'Bass' of 'Jonny Greenwood'",
+      "'Song' and 'Song': credits drops note 'Bart' of 'Jonny Greenwood'"]),
+    (album(track("Interlude", 2)), album(track("Interlude", 4)),
+     ["'Album' and 'Album': tracklist drops 'Interlude' at disc 1, position 4"]),
+    (album(track("Alpha", 1)), album(track("Alpha (Demo)", 5)),
+     ["'Album' and 'Album': tracklist drops 'Alpha (Demo)' at disc 1, position 5"]),
+    (album(track("Alpha", 1)), album(track("Alpha (Demo)", 1)),
+     ["'Album' and 'Album': tracklist drops 'Alpha (Demo)' at disc 1, position 1"]),
     (album(track("Alpha", 1)), album(track("Alpha", 1, title_override="Alpha, the first")),
-     ["'Alpha, the first'"]),
+     ["'Album' and 'Album': tracklist drops 'Alpha, the first' at disc 1, position 1"]),
 ], ids=["role", "note", "name", "role-and-note", "second-slot", "demo", "demo-in-the-slot", "title-override"])
-def test_one_warning_names_what_is_dropped(warnings_of, first, second, lost):
+def test_a_single_loss_of_a_kind_is_named(warnings_of, first, second, lost):
     joined, warnings = warnings_of(first, second)
     assert (len(joined.credits), len(joined.tracklist)) == (len(first.credits), len(first.tracklist))
-    assert len(warnings) == 1
-    assert all(text in warnings[0] for text in lost)
+    assert warnings == [f"merge: {text}: kept the first" for text in lost]
+
+
+def test_many_slots_are_one_line_with_the_count(warnings_of):
+    titles = [f"Track {chr(97 + i % 26) * (i // 26 + 1)}" for i in range(1000)]
+    first, second = (album(*(track(t, i + 1, disc) for i, t in enumerate(titles))) for disc in (1, 2))
+    joined, warnings = warnings_of(first, second)
+    assert len(joined.tracklist) == 1000
+    assert warnings == ["merge: 'Album' and 'Album': tracklist drops 1000 slots: 'Track a' at disc 2, position 1; "
+                        "'Track b' at disc 2, position 2; 'Track c' at disc 2, position 3: kept the first"]
+
+
+def test_many_role_texts_and_titles_are_one_line_each(warnings_of):
+    names = ["Ann", "Bea", "Cyd", "Dee"]
+    _, warnings = warnings_of(song(*(credit(n, "Lead") for n in names)), song(*(credit(n, "Choir") for n in names)))
+    assert warnings == ["merge: 'Song' and 'Song': credits drops 4 role texts: role 'Choir' of 'Ann'; "
+                        "role 'Choir' of 'Bea'; role 'Choir' of 'Cyd': kept the first"]
+    first, second = (album(*(track(f"{n}{tail}", i + 1) for i, n in enumerate(names))) for tail in ("", " (Demo)"))
+    _, warnings = warnings_of(first, second)
+    assert warnings == ["merge: 'Album' and 'Album': tracklist drops 4 titles: 'Ann (Demo)' at disc 1, position 1; "
+                        "'Bea (Demo)' at disc 1, position 2; 'Cyd (Demo)' at disc 1, position 3: kept the first"]
 
 
 @pytest.mark.parametrize("first, second", [
@@ -75,4 +102,4 @@ def test_a_release_says_what_it_drops(warnings_of):
     first, second = (Release(work=album(), contents=[track("Interlude", at)]) for at in (2, 4))
     joined, warnings = warnings_of(first, second, merge_releases)
     assert len(joined.contents) == 1
-    assert len(warnings) == 1 and "contents" in warnings[0] and "disc 1, position 4" in warnings[0]
+    assert warnings == ["merge: 'Album' and 'Album': contents drops 'Interlude' at disc 1, position 4: kept the first"]

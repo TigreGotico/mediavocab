@@ -415,42 +415,51 @@ def _credit_of(old: List[Credit], credit: Credit, credits: List[Credit]) -> Opti
                  if not any(_exact_name(old[i], c) and _one_credit(old[i].entity, c.entity) for c in credits)), None)
 
 
-def _lost_of_credit(old: List[Credit], at: int, credit: Credit) -> str:
-    """What ``credit`` says that no credit of ``old`` for that person and role does."""
+def _log_losses(titles: str, field: str, losses: Dict[str, dict]) -> None:
+    """One warning for each kind of loss: a single one by name, else the count and the first three."""
+    for kind, named in losses.items():
+        said = [*named][:3]
+        count = f"{len(named)} {kind}: " if len(named) > 1 else ""
+        _log_conflict(titles, field, f"drops {count}{'; '.join(said)}")
+
+
+def _lost_of_credit(old: List[Credit], at: int, credit: Credit) -> List[tuple]:
+    """(kind, name) of what ``credit`` says and no credit of ``old`` for that person and role does."""
     name = credit.entity.name
 
-    def says(holders: List[Credit]) -> str:
-        lost = [f"{label} {text!r:.80}" for label, text, held in (
-                    ("role", credit.role, [c.role for c in holders]),
-                    ("note", credit.note, [c.note or "" for c in holders]))
+    def says(holders: List[Credit]) -> List[tuple]:
+        lost = [(kind, f"{label} {text!r:.80}") for kind, label, text, held in (
+                    ("role texts", "role", credit.role, [c.role for c in holders]),
+                    ("notes", "note", credit.note, [c.note or "" for c in holders]))
                 if text and text.strip() and _words_of(text) not in map(_words_of, held)]
         names = [n for c in holders for n in (c.entity.name, *(n for n, _ in c.entity.localized_names))]
-        lost += [f"name {n!r:.80}" for n in (name, *(n for n, _ in credit.entity.localized_names))
+        lost += [("names", f"name {n!r:.80}") for n in (name, *(n for n, _ in credit.entity.localized_names))
                  if not any(_words_of(n) == _words_of(held) or same_name_form(n, held) for held in names)]
-        return ", ".join(lost)
+        return [(kind, f"{said} of {old[at].entity.name!r:.80}") for kind, said in lost]
 
     # The credit that holds it most often says it all, so the others are read only when it does not.
     if not says([old[at]]):
-        return ""
+        return []
     return says([c for c in old if _same_role(c, credit) and _one_credit(c.entity, credit.entity)])
 
 
 def _join_credits(work: Work, credits: List[Credit], titles: str) -> None:
     old = list(work.credits)
     added, learned = [], False
+    losses: Dict[str, dict] = {}
     for credit in credits:
         at = _credit_of(old, credit, credits)
         if at is None:
             added.append(credit)
             continue
-        lost = _lost_of_credit(old, at, credit)
-        if lost:
-            _log_conflict(titles, "credits", f"drops {lost} of {old[at].entity.name!r:.80}")
+        for kind, said in _lost_of_credit(old, at, credit):
+            losses.setdefault(kind, {})[said] = None
         entity = old[at].entity
         ids = _join_ids(entity.external_ids, credit.entity.external_ids)
         if ids != entity.external_ids:
             old[at] = old[at].model_copy(update={"entity": entity.model_copy(update={"external_ids": ids})})
             learned = True
+    _log_losses(titles, "credits", losses)
     if added or learned:
         _put(work, "credits", old + added)
 
@@ -477,13 +486,16 @@ def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> No
     for a in old:
         shown.setdefault(_slot_key(a), set()).add(_words_of(a.title_override or a.work.title))
     added = []
+    losses: Dict[str, dict] = {}
     for a in tracks:
         slot, title = _slot_key(a), a.title_override or a.work.title
         if slot not in slots and all(_work_conflicts(a.work, b.work) for b in old):
             added.append(a)
         # One work is one track, so the other title or the second slot of it goes.
         elif _words_of(title) not in shown.get(slot, ()):
-            _log_conflict(titles, field, f"drops {title!r:.80} at disc {slot[0]}, position {slot[1]}")
+            kind = "titles" if slot in slots else "slots"
+            losses.setdefault(kind, {})[f"{title!r:.80} at disc {slot[0]}, position {slot[1]}"] = None
+    _log_losses(titles, field, losses)
     _extend(record, field, added, _slot_key)
 
 

@@ -754,12 +754,17 @@ strategies of `title_strategy` and `edition_strategy` are "first", "longest" and
      works, and a join of two filled lists is sorted by it.
    - `relations`: the kind and `compare` of the targets
 
-   A credit or a track that is not added can hold something that the first list does not say. The merge then logs one
-   warning for it, in strict mode too:
+   A credit or a track that is not added can hold something that the first list does not say. For each list the merge
+   then logs one warning for each kind of loss (role texts, notes, names, slots, titles), in strict mode too. The
+   warning names a single loss, else it gives the count and the first three. The kinds are:
    - a credit: a role text, a note or a name, `localized_names` included. Case, spaces and a form of a name (§6.5) are
      no difference.
    - a track: its title (`title_override`, else the title of the work) or its (disc, position). One work is one track,
-     so a second slot of it is not added. Case and spaces are no difference in a title.
+     so a second slot of it is not added. A dropped slot is named with its title. Case and spaces are no difference in a
+     title.
+
+   A loss of `section`, `offset`, `length_override`, `is_bonus`, `attributed_to`, or of another field of the work of a
+   dropped track, gives no warning.
 4. `extra` and `external_ids` are unioned by key; on a collision the first writer wins. Two filled IDs of one kind that
    differ are logged as a warning, in strict mode also: the record holds one ID of each kind.
 5. Of two stated `release_status` values the higher rank wins (constants table).
