@@ -57,4 +57,4 @@ unrecognised identifiers every helper returns the most-restrictive
 answer.
 
 ---
-[← Box sets and composite Releases](box-sets.md) · [Home](../README.md) · [Quality and release ranking →](quality-and-ranking.md)
+[← Model a box set](box-sets.md) · [Home](../README.md) · [Quality and release ranking →](quality-and-ranking.md)

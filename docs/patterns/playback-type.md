@@ -139,4 +139,4 @@ playback_type (e.g. for unattended playback) would meet both bars. An
 When in doubt, add a `content_genres` tag instead.
 
 ---
-[← Radio station identity](radio.md) · [Home](../README.md) · [Writing a metadata provider →](writing-a-provider.md)
+[← Model a radio station](radio.md) · [Home](../README.md) · [Writing a metadata provider →](writing-a-provider.md)

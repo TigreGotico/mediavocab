@@ -1,53 +1,62 @@
-# Radio station identity
+# Model a radio station
 <!-- agent-hint
-covers: radio station identity
+covers: a radio station, its streams, and when a change makes a new work
 source: mediavocab/models/work.py
 generated: no
-verify: python -c 'import enum, re, mediavocab as m, mediavocab.text, mediavocab.taxonomy as x; t=open("docs/patterns/radio.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; E={k: v for k, v in {**vars(x), **vars(m)}.items() if isinstance(v, type) and issubclass(v, enum.Enum)}; known={n for e in E.values() for n in e.__members__} | set(vars(m)) | set(vars(x.genre)) | set(vars(m.text)) | set(vars(m.models.external_ids)) | {"WARNING"}; bad=[(a, b) for a, b in re.findall(r"\b(\w+)\.([A-Z][A-Z_]+)\b", t) if a in E and b not in E[a].__members__]; bad+=[n for n in re.findall(r"\bGENRE_\w+|(?<=`)[A-Z][A-Z_]{2,}(?=`)", t) if n not in known]; assert not bad, bad' && python -m pytest -q tests/test_station_mirrors.py
+verify: python -m pytest -q tests/test_guide_examples.py
 see: playback-type.md
 -->
 
-A radio station is a `Work` (T4: *a station is a Work*). Its stream URLs
-are `Release`s. This document covers when changes to a station produce a
-new Work versus a new Release of the same Work.
+A radio station is a `Work`. Each stream of it is a `Release` of that work.
 
-## Same Work: change is a Release-level concern
+```python
+from mediavocab import MediaType, Release, StreamMode, Work
 
-The Work identity is stable across all of these:
+station = Work(title="Example FM", media_type=MediaType.RADIO, country="PT",
+               content_genres=["jazz"])
+streams = [
+    Release(work=station, stream_mode=StreamMode.CONTINUOUS, codec=codec,
+            uri=f"https://radio.example.org/{codec.lower()}")
+    for codec in ("MP3", "AAC")
+]
+print(station.title, [r.codec for r in streams])    # Example FM ['MP3', 'AAC']
+```
 
-- New stream URL, mirror, or bitrate
-- New transmitter or frequency
-- Logo redesign, tagline change, schedule rotation
-- New on-air talent, programme block restructure
-- HD / DAB+ launch alongside existing FM
+## Same work: change a release
 
-These all produce additional `Release` records pointing at the same Work, or
-modifications to the existing Release without touching the Work record.
+The work stays the same for these changes. Add a `Release`, or change one:
 
-## New Work: identity has changed
+- a new stream address, mirror or bitrate
+- a new transmitter or frequency
+- a new logo, slogan or schedule
+- new presenters or programme blocks
+- a digital broadcast beside the FM one
 
-Create a new Work (linked to the old via `WorkRelation` if useful) when:
+## New work
 
-- **Legal identity changes.** A new licensee, a new call-sign assignment
-  (FCC / Ofcom / Anatel), or a relicensing event that produces a different
-  cataloguing entry in radio databases.
-- **Content identity changes fundamentally.** A station that switches format
-  (classical → talk, rock → urban) and rebrands is a different cataloguing
-  target. The old Work persists in history. The new Work begins on rebrand
-  date.
+Make a new `Work`, and link it to the old one, in these cases:
 
-## Regional opt-outs
+- The legal identity changes: a new licensee or a new call sign.
+- The content changes completely: another format under another name. The old work stays
+  in the history.
 
-A station with regional opt-outs (BBC Radio 4 with regional news inserts,
-NPR member stations carrying syndicated programming with local breaks) is:
+## Regional versions
 
-- **The same Work** if the shared programming is ≳ 95% of broadcast hours.
-  Each region is a `Release` of the parent Work, distinguished by `region`
-  and `uri`.
-- **Separate Works** if regional programming materially diverges (different
-  drive-time hosts, different music rotation, materially different
-  schedules). Link via `WorkRelation(kind=PART_OF)` to a `SERIES` Entity
-  representing the network.
+A station can send other programmes in one region.
+
+- When about 95% of the broadcast hours or more are shared, each region is a `Release` of one work, with its own
+  `region` and `uri`.
+- When the programmes differ much, each region is its own `Work`. Link it to a `Work` for
+  the network:
+
+```python
+from mediavocab import WorkRelation, WorkRelationKind
+
+network = Work(title="Example Network", media_type=MediaType.RADIO)
+north = Work(title="Example FM North", media_type=MediaType.RADIO,
+             relations=[WorkRelation(kind=WorkRelationKind.PART_OF, target=network)])
+print(north.relations[0].target.title)      # Example Network
+```
 
 ---
 [← IoT and device-mediated playback](iot-devices.md) · [Home](../README.md) · [Playback type: the derived player-surface axis →](playback-type.md)
