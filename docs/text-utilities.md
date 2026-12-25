@@ -97,12 +97,15 @@ mark of music is a conflict at any length. A tail that is no subtitle, as in "Ed
 Memoir", is left to the title ratio. `score` and `match_quality` do not know the
 subtitle rule.
 
-`Signals.aka` holds other titles. `compare_signals` lets the title agree when
-any known title of one side agrees with any of the other, and `match_quality`
-takes the best of these titles: an equal title among all of them, else the best
-ratio over the main title and the first five others of each side. `compare` reads the main title only. `match_keys(record)` gives the candidate
+`Signals.aka` holds other titles. `compare_signals` and `match_quality` compare a
+main title with each title of the other side. Two other titles are never compared
+with each other, because a source often puts the name of a series or a franchise
+there. An other title with no letter or digit, or of one Latin letter, does not
+count; `score` leaves it out also. `match_quality` takes an equal title, else the
+best ratio over the main title and the first five others of each side, so the
+order of `aka` counts. `compare` reads the main title only. `match_keys(record)` gives the candidate
 keys of a `Work` or `Signals`: the medium and each known title without a leading
-article.
+English article.
 
 One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
 "feat.". "A & B" agrees with "A". A leading "The", "Dr", "Sir" and such, and a
@@ -222,12 +225,16 @@ for matching `variant_kind` and overlapping `content_genres`.
 ### Find candidates
 
 `match_keys` is a fast index, and it is not complete. Two records of one work
-share no key when their titles differ in more than a leading article, or when
-their media differ. Without `aka`, about one true pair in four of the match set
-shares no key. With `aka` from the two sources of each pair, about one in forty
-shares none. Fill `aka` with every known title before you use keys. When no key matches, search by an
-outside id or with the title search of the catalogue, and compare the results
-with `compare_signals`. A missing shared key does not mean another work.
+share no key when their titles differ in more than a leading English article
+("the", "a", "an"), or when their media differ. A record without a medium shares
+no key with one that has it. Search each medium, or fill it first.
+
+In the match set (`benchmarks/match/`), one true pair in four shares no key
+without `aka`. Where `aka` holds the titles of the sources on both sides, about
+one in fifty shares none. Fill `aka` with every known title before you use keys.
+When no key matches, search by an outside id or with the title search of the
+catalogue, and compare the results with `compare_signals`. A missing shared key
+does not mean another work, and a pair that shares a key can still conflict.
 
 ## `mediavocab.text.title_parse`
 

@@ -20,7 +20,7 @@ from mediavocab.models.work import Work, Release
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
-    TITLE_MIN, YEAR_WINDOW, best_ratio, compared_titles, disagree, other_version, shared_medium,
+    TITLE_MIN, YEAR_WINDOW, best_ratio, compared_titles, disagree, other_version, says_a_title, shared_medium,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -185,7 +185,8 @@ def _factors(query: Work, candidate: Work) -> tuple:
     """(title, year, media_type, content_form, country, language, series, bonus,
     total): what `score` multiplies and adds."""
     mine, main = compared_titles(query, candidate, shared_medium(query.media_type, candidate.media_type))
-    titles = [main, *candidate.aka, *(lt.title for lt in candidate.localized_titles)]
+    others = [*candidate.aka, *(lt.title for lt in candidate.localized_titles)]
+    titles = [main, *filter(says_a_title, others)]
     title = best_ratio([mine], [t for t in titles if t])
     if other_version(query, candidate, shared_medium(query.media_type, candidate.media_type)):
         title = 0.0

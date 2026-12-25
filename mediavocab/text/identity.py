@@ -515,7 +515,12 @@ def _known(titles: List[str], medium: Optional[MediaType], places: dict) -> List
         text = normalize(title)
         if text:
             whole = _characters(text, places)
-            rest = _characters(_sequel(text)[0], places) if _may_number(text, text) else whole
+            rest = whole
+            if _may_number(text, text):
+                before = _sequel(text)[0]
+                # "Dune: Part One" is "Dune": the word goes with its number.
+                head, _, word = before.rpartition(" ")
+                rest = _characters(head if before != text and word in _COUNTED else before, places)
             heads = _heads(title) if medium == MediaType.BOOK else set()
             out.append(_Known(title, text, whole, rest, heads, bool(_numbered(title))))
     return out
@@ -562,28 +567,45 @@ def best_ratio(ours: List[str], theirs: List[str], others: Optional[int] = None)
     return best
 
 
+def says_a_title(title: str) -> bool:
+    """False for an other title that says too little to join two records: no
+    letter or digit, or one Latin letter."""
+    text = normalize(title).replace(" ", "")
+    if len(text) == 1:
+        return text.isalnum() and not unicodedata.name(text, "").startswith("LATIN")
+    return any(map(str.isalnum, text))
+
+
 def best_title_score(ours: List[str], theirs: List[str]) -> float:
-    """The best title_score of a known title of one side and one of the other.
+    """The best title_score of a main title and a known title of the other side.
     The first title of each list is the main one."""
     if _two_numbers(ours[0], theirs[0]):
         return 0.0
-    return best_ratio([a for a in ours if a.strip()], [b for b in theirs if b.strip()], _RATIO_OTHERS)
+    ours = ours[:1] + list(filter(says_a_title, ours[1:]))
+    theirs = theirs[:1] + list(filter(says_a_title, theirs[1:]))
+    return max(best_ratio(ours[:1], theirs, _RATIO_OTHERS), best_ratio(ours, theirs[:1], _RATIO_OTHERS))
 
 
 def any_title_agrees(ours: List[str], theirs: List[str], medium: Optional[MediaType],
                      vouched: bool) -> bool:
-    """True when a known title of one side agrees with one of the other. The
+    """True when a main title agrees with a known title of the other side. The
     first title of each list is the main one. With ``vouched`` (year and creator
     agree) a subtitle on one side is no difference."""
     if _two_numbers(ours[0], theirs[0]):
         return False
+    main, other_main = ours[0], theirs[0]
+    ours = ours[:1] + list(filter(says_a_title, ours[1:]))
+    theirs = theirs[:1] + list(filter(says_a_title, theirs[1:]))
     places: dict = {}
     others = _known(theirs, medium, places)
     for x in _known(ours, medium, places):
         for y in others:
+            if x.title != main and y.title != other_main:
+                continue
             # The shared characters rule out most pairs before the costly ratio.
             if ((x.numbered and y.numbered
                  or _may_reach(x.whole, y.whole)
+                 or x.text.replace(" ", "") == y.text.replace(" ", "")
                  or (x.rest, y.rest) != (x.whole, y.whole) and _may_reach(x.rest, y.rest))
                     and _same_title(x.title, y.title, medium)):
                 return True
