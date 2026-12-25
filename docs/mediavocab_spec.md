@@ -2333,13 +2333,21 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
        opinion. A record states a field when its constructor or an assignment
        gives it. After a dump and a load, each field of the dump is stated.
 
-    3. List fields are joined, the first record first. An item is added when
-       the list has no item with its key:
+    3. List fields are joined, the first record first, only when the step has
+       no conflict. An item is added when the first list has no equal item:
          aka, content_genres, original_languages: the string
          localized_titles:   (language, normalised title)
-         credits:            (name without case, relation_role, role)
-         tracklist:          (disc, position)
-         relations:          (kind, hash of the target)
+         credits:            the person and the role. A person is equal by
+                             external ID, and two IDs of one kind are two
+                             persons; without one, by the name without case.
+                             A role is equal by relation_role, or by the role
+                             text when one side has none. An ID that only the
+                             second credit has is taken over.
+         tracklist:          the work, by `compare()`. The two lists are joined
+                             only when each (disc, position) that both fill
+                             holds the same works.
+         relations:          the kind, and `compare()` of the targets
+       A join of two filled track lists is sorted by (disc, position).
 
     4. `extra` and `external_ids` are key-unioned; on key collision, the first
        writer wins.
@@ -2350,14 +2358,17 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
 
 def merge_releases(*releases: Release, strategy: MergeStrategy = DEFAULT_STRATEGY,
                    strict: bool = False) -> Release:
-    """The same contract for Release. Identity is the work, and region,
+    """The same contract for Release; the `work` of the first release stays.
+    Identity is the work, and region,
     container, codec, bitrate, platform, resolution and audio_language, each
     as `release_hash` reads it.
 
     Joined lists and their keys: subtitle_languages and regions_available (the
-    string), chapters (offset), accessibility (kind, language, sdh, forced),
-    contents (disc, position), relations (kind, hash of the target). An
-    availability window is added when the list stays valid (§5.5)."""
+    string), chapters (offset, sorted by it), accessibility (kind, language,
+    sdh, forced), contents (as tracklist), relations (kind, and the identity of
+    the two releases). An availability window is added when the list stays
+    valid (§5.5). `region_locked=False` and regions are never joined into one
+    release."""
 ```
 
 `compare(a, b)` MUST be called before `merge` when callers cannot rule out

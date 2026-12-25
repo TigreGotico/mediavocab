@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+from bisect import bisect_right
 from dataclasses import dataclass
 from functools import cmp_to_key, lru_cache
 from typing import Any, Dict, List, Optional, Set
@@ -19,6 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from mediavocab.taxonomy import MediaType, PIPELINE_SENTINELS, ReleaseStatus
 from mediavocab._iso_date import iso_compare
+from mediavocab.models.entity import Credit, EntityRef
 from mediavocab.models.work import Work, Release, _window_fault
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
@@ -256,11 +258,15 @@ _DEFAULTED = frozenset({"release_status", "match_confidence", "stream_mode"})
 
 
 @lru_cache(maxsize=1024)
-def _log_conflict(field: str, ours: str, theirs: str) -> None:
-    _LOG.warning("merge: %s differs, %s and %s: kept the first", field, ours, theirs)
+def _log_conflict(titles: str, field: str, detail: str) -> None:
+    _LOG.warning("merge: %s: %s %s: kept the first", titles, field, detail)
 
 
-def _report(conflicts: List[Conflict], strict: bool) -> None:
+def _titles(a: Work, b: Work) -> str:
+    return f"{a.title[:80]!r} and {b.title[:80]!r}"
+
+
+def _report(conflicts: List[Conflict], strict: bool, a: Work, b: Work) -> None:
     if not conflicts:
         return
     if strict:
@@ -268,7 +274,7 @@ def _report(conflicts: List[Conflict], strict: bool) -> None:
         raise IdentityConflict(first.field, [first.ours, first.theirs],
                                [c.field for c in conflicts])
     for c in conflicts:
-        _log_conflict(c.field, repr(c.ours)[:80], repr(c.theirs)[:80])
+        _log_conflict(_titles(a, b), c.field, f"differs, {c.ours!r:.80} and {c.theirs!r:.80}")
 
 
 def _work_conflicts(a: Work, b: Work) -> List[Conflict]:
@@ -280,40 +286,127 @@ def _work_conflicts(a: Work, b: Work) -> List[Conflict]:
     return conflicts
 
 
+def _release_conflicts(a: Release, b: Release) -> List[Conflict]:
+    conflicts = _work_conflicts(a.work, b.work)
+    for f in _RELEASE_HASH_FIELDS:
+        ours, theirs = getattr(a, f), getattr(b, f)
+        if ours and theirs and _release_key(f, ours) != _release_key(f, theirs):
+            conflicts.append(Conflict(field=f, ours=ours, theirs=theirs))
+    return conflicts
+
+
 def _join_windows(release: Release, windows: list) -> None:
     """Append each window that leaves the list valid (§5.5)."""
-    for window in windows:
-        old = release.availability_windows
-        if window in old:
-            continue
-        new = [*old, window]
-        if _window_fault(new, cmp_to_key(iso_compare)) and _window_fault(new, str):
-            _log_conflict("availability_windows", repr(old)[:80], repr(window)[:80])
-        else:
-            release.availability_windows = new
-
-
-def _join(record: BaseModel, field: str, items: list, key=lambda item: item) -> None:
-    """Append each of ``items`` whose key the list lacks. The order is stable."""
-    old = getattr(record, field)
-    seen = {key(item) for item in old}
+    old = release.availability_windows
+    # The list is valid in real time or as written; each order stays sorted.
+    orders = []
+    for key in (cmp_to_key(iso_compare), str):
+        def rank(w, key=key):
+            return w.start is not None, key(w.start) if w.start else 0
+        if not _window_fault(old, key):
+            orders.append((key, rank, sorted(old, key=rank)))
+    seen = {(w.start, w.end, w.note) for w in old}
     added = []
-    for item in items:
-        k = key(item)
-        if k not in seen:
-            seen.add(k)
-            added.append(item)
+    for window in windows:
+        if (window.start, window.end, window.note) in seen:
+            continue
+        fits = []
+        for key, rank, ordered in orders:
+            at = bisect_right(ordered, rank(window), key=rank)
+            if not _window_fault([*ordered[max(at - 1, 0):at], window, *ordered[at:at + 1]], key):
+                fits.append((key, rank, ordered, at))
+        if not fits:
+            _log_conflict(_titles(release.work, release.work), "availability_windows",
+                          f"overlap at {window.start} to {window.end}")
+            continue
+        for *_, ordered, at in fits:
+            ordered.insert(at, window)
+        orders = [fit[:3] for fit in fits]
+        added.append(window)
     if added:
-        setattr(record, field, [*old, *added])
+        release.availability_windows = [*old, *added]
 
 
-def _credit_key(credit) -> tuple:
-    name = " ".join(credit.entity.name.split()).casefold()
-    return name, credit.relation_role, credit.role.casefold()
+def _extend(record: BaseModel, field: str, added: list, order=None) -> None:
+    """Append ``added``; a list that two records fill is sorted by ``order``."""
+    if not added:
+        return
+    old = getattr(record, field)
+    joined = [*old, *added]
+    if order and old:
+        joined.sort(key=order)
+    setattr(record, field, joined)
+
+
+def _join(record: BaseModel, field: str, items: list, key=lambda item: item, order=None) -> None:
+    """Append each of ``items`` whose key the old list lacks."""
+    seen = {key(item) for item in getattr(record, field)}
+    _extend(record, field, [item for item in items if key(item) not in seen], order)
+
+
+def _words_of(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def _same_person(a: EntityRef, b: EntityRef) -> bool:
+    """External IDs of one kind decide; without them, the name does."""
+    shared = a.external_ids.keys() & b.external_ids.keys()
+    if shared:
+        return all(a.external_ids[k] == b.external_ids[k] for k in shared)
+    return _words_of(a.name) == _words_of(b.name)
+
+
+def _same_role(a: Credit, b: Credit) -> bool:
+    if a.relation_role and b.relation_role:
+        return a.relation_role == b.relation_role
+    return _words_of(a.role) == _words_of(b.role)
+
+
+def _join_credits(work: Work, credits: List[Credit]) -> None:
+    old = list(work.credits)
+    added, learned = [], False
+    for credit in credits:
+        at = next((i for i, c in enumerate(old)
+                   if _same_role(c, credit) and _same_person(c.entity, credit.entity)), None)
+        if at is None:
+            added.append(credit)
+            continue
+        entity = old[at].entity
+        ids = {**credit.entity.external_ids, **entity.external_ids}
+        if ids != entity.external_ids:
+            old[at] = old[at].model_copy(update={"entity": entity.model_copy(update={"external_ids": ids})})
+            learned = True
+    if added or learned:
+        work.credits = old + added
 
 
 def _slot_key(appearance) -> tuple:
     return appearance.disc, appearance.position
+
+
+def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> None:
+    """Join two track lists that hold the same works in each slot that both fill."""
+    old = getattr(record, field)
+    slots: Dict[tuple, list] = {}
+    for a in old:
+        slots.setdefault(_slot_key(a), []).append(a.work)
+    theirs: Dict[tuple, list] = {}
+    for a in tracks:
+        theirs.setdefault(_slot_key(a), []).append(a.work)
+    for slot in slots.keys() & theirs.keys():
+        for ours, others in ((slots[slot], theirs[slot]), (theirs[slot], slots[slot])):
+            if not all(any(not compare(w, o) for o in others) for w in ours):
+                _log_conflict(titles, field, f"differs at disc {slot[0]}, position {slot[1]}")
+                return
+    _extend(record, field, [a for a in tracks if _slot_key(a) not in slots
+                            and all(compare(a.work, b.work) for b in old)], _slot_key)
+
+
+def _join_relations(record: BaseModel, relations: list, conflicts) -> None:
+    old = record.relations
+    _extend(record, "relations", [
+        r for r in relations
+        if not any(o.kind == r.kind and not conflicts(o.target, r.target) for o in old)])
 
 
 def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
@@ -331,7 +424,7 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
     None and "" are no value; 0 and False are values. A `release_status` that a
     record does not state is no value. Of two stated ones, the higher wins
     (RELEASED > WITHDRAWN > ANNOUNCED > IN_PRODUCTION > CANCELLED > UNKNOWN).
-    Lists are joined, the first record first.
+    Lists are joined only when the two records have no conflict.
     """
     if not works:
         raise ValueError("merge() requires at least one Work")
@@ -343,7 +436,8 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
     )
 
     for w in works[1:]:
-        _report(_work_conflicts(base, w), strict)
+        conflicts = _work_conflicts(base, w)
+        _report(conflicts, strict, base, w)
         for name in type(w).model_fields:
             if name in LIST_FIELDS:
                 continue
@@ -380,13 +474,15 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
                 merged.update(cur)  # current wins on key conflict
                 setattr(base, name, merged)
 
+        if conflicts:
+            continue  # two works: the lists of the second are not of the first
         for list_field in ("aka", "content_genres", "original_languages"):
             _join(base, list_field, getattr(w, list_field))
         _join(base, "localized_titles", w.localized_titles,
               lambda lt: (lt.language, normalize(lt.title)))
-        _join(base, "credits", w.credits, _credit_key)
-        _join(base, "tracklist", w.tracklist, _slot_key)
-        _join(base, "relations", w.relations, lambda r: (r.kind, work_hash(r.target)))
+        _join_credits(base, w.credits)
+        _join_tracks(base, "tracklist", w.tracklist, _titles(base, w))
+        _join_relations(base, w.relations, compare)
 
     return base
 
@@ -419,6 +515,9 @@ def merge_releases(*releases: Release,
     `strict=True` raises `IdentityConflict`. The default keeps the first value
     and logs a warning.
 
+    The ``work`` of the first record stays; it is not merged. Lists are joined
+    only when the two records have no conflict.
+
     Description fields (packaging, edition, license, region_locked,
     regions_available, availability_windows, uri, image, chapters,
     accessibility, contents, label, distributor, relations, match_confidence,
@@ -437,35 +536,43 @@ def merge_releases(*releases: Release,
     )
 
     for r in releases[1:]:
-        conflicts = _work_conflicts(base.work, r.work)
-        for f in _RELEASE_HASH_FIELDS:
-            ours, theirs = getattr(base, f), getattr(r, f)
-            if ours and theirs and _release_key(f, ours) != _release_key(f, theirs):
-                conflicts.append(Conflict(field=f, ours=ours, theirs=theirs))
-        _report(conflicts, strict)
+        conflicts = _release_conflicts(base, r)
+        _report(conflicts, strict, base.work, r.work)
         for name in type(r).model_fields:
             if name in LIST_FIELDS or name == "work":
                 continue
             cur = getattr(base, name)
             new = getattr(r, name)
-            unstated = name in _DEFAULTED and name not in base.model_fields_set
-            if unstated and name in r.model_fields_set:
-                setattr(base, name, new)
-            elif cur in (None, "") and new not in (None, ""):
+            if name in _DEFAULTED:
+                if name not in r.model_fields_set:
+                    continue
+                if name not in base.model_fields_set:
+                    setattr(base, name, new)
+                    continue
+            if name == "release_status":
+                if _RELEASE_STATUS_RANK[new] > _RELEASE_STATUS_RANK[cur]:
+                    setattr(base, name, new)
+                continue
+            if name == "region_locked" and new is False and base.regions_available:
+                continue  # §5.5: an unlocked release lists no regions
+            if cur in (None, "") and new not in (None, ""):
                 setattr(base, name, new)
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)
                 setattr(base, name, merged)
 
-        for list_field in ("subtitle_languages", "regions_available"):
-            _join(base, list_field, getattr(r, list_field))
+        if conflicts:
+            continue
+        _join(base, "subtitle_languages", r.subtitle_languages)
+        if base.region_locked is not False:
+            _join(base, "regions_available", r.regions_available)
         _join_windows(base, r.availability_windows)
-        _join(base, "chapters", r.chapters, lambda c: c.offset)
+        _join(base, "chapters", r.chapters, lambda c: c.offset, lambda c: c.offset)
         _join(base, "accessibility", r.accessibility,
               lambda a: (a.kind, a.language, a.sdh, a.forced))
-        _join(base, "contents", r.contents, _slot_key)
-        _join(base, "relations", r.relations, lambda x: (x.kind, release_hash(x.target)))
+        _join_tracks(base, "contents", r.contents, _titles(base.work, r.work))
+        _join_relations(base, r.relations, _release_conflicts)
 
     return base
 

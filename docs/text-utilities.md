@@ -203,7 +203,30 @@ Import via `from mediavocab.text import IDENTITY_FIELDS` or
 `compare`. A value that only one record has is no conflict. With
 `strict=True` a conflict raises `IdentityConflict`. `.fields` names the fields
 in conflict, `.field` is the first of them, and `.values` holds its two values.
-Without `strict`, the first value stays and one warning is logged.
+Without `strict`, the first value stays, and one warning names both titles and
+the field.
+
+The lists of two records are joined only when the records have no conflict.
+An item of the second record is added when the first has no equal item:
+
+| List | Two items are equal when |
+|---|---|
+| `credits` | the role and the person are equal |
+| `tracklist`, `contents` | `compare` finds no conflict between the works |
+| `relations` | the kind is equal, and the targets have no conflict |
+| `localized_titles` | the language and the normalised title are equal |
+| `chapters` | the offset is equal |
+| `accessibility` | `kind`, `language`, `sdh` and `forced` are equal |
+| `aka`, `content_genres`, `original_languages`, `subtitle_languages`, `regions_available` | the strings are equal |
+
+A person is equal by external ID. Two different IDs of one kind are two persons.
+Without an ID of one kind on both sides, the name decides, without case. A role
+is equal by `relation_role`, or by the `role` text when one side has none.
+`creator` and `performer` are two roles.
+
+Two track lists are joined only when each slot (disc, position) that both fill
+holds the same works. A join of two filled lists sorts tracks by slot and
+chapters by offset. `merge_releases` keeps the `work` of the first release.
 
 `work_hash` deliberately excludes `credits`, `aka`, and
 `content_genres`: those are mutable, not part of canonical identity.
