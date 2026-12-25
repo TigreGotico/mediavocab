@@ -124,6 +124,7 @@ that pass alone can fail together.
 | Test data of [anitopy](https://github.com/igorcmoura/anitopy) | [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) | anime names |
 | Wikipedia article titles (en, pt, ja) | CC BY-SA 4.0 | names of works and programmes |
 | Item names of the Internet Archive | as each row says | names of uploads |
+| Release and release group names of [MusicBrainz](https://musicbrainz.org) | CC0 1.0 | names of live recordings |
 
 The rows of each source keep its licence. A disambiguation in brackets at the
 end of a Wikipedia title is not part of the name. The names of guessit that

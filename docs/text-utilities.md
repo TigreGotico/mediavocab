@@ -256,6 +256,12 @@ The input is a title as a person writes it: a search result, a page or an
 upload name. Names of files belong to [guessit](https://github.com/guessit-io/guessit),
 for example `guessit.guessit("Show.Name.S01E02.720p.WEB-DL.x264-GRP.mkv")`.
 
+A year without brackets at the end of a name is read as `year` and leaves the
+title, also when it belongs to the name, as in \"Wonder Woman 1984\". The text
+alone does not show which it is. A name that starts with \"Live at\", \"Live
+in\", \"Live on\" or \"Live from\", or has these words after \" - \", keeps
+its year and gives no `year`.
+
 The title ends at an upload mark: a language, a picture size, a codec, a
 season or an episode. Most of these words are also words of names, as in
 "Street Fighter 2 HD Remix". Such a mark counts only in a bracket, at the end,

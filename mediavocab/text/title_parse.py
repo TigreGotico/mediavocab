@@ -47,6 +47,9 @@ _NAMED_YEAR_RE = re.compile(r"\(([^(),]{3,60}),[^()]*?\b((?:18|19|20)\d\d)\s*\)"
 # Not at the start: "1917" and "2001 A Space Odyssey" are names.
 _YEAR_BARE_RE = re.compile(r"(?:(?<=\S)\.\s+|(?<=\s))(\d{4})(?:\.(?!\S)|(?!\S))")
 
+# "Live at Carnegie Hall 1963" is the name of a recording, year and all.
+_LIVE_NAME = r"(?:^|\s[-–—]\s+)(?:%s)\s"
+
 _SEASON_EPISODE_RE = re.compile(
     r"\bS(\d{1,2})\s*E(\d{1,3})\b"
     r"|\bSeason\s+(\d{1,2})\s+Episode\s+(\d{1,3})\b"
@@ -170,6 +173,11 @@ def _words(voc_name: str, lang: Optional[str] = None) -> str:
     # A picture size may stand inside a phrase: "Official 4K Music Video".
     return "|".join(r"\s+(?:(?:4K|HD)\s+)?".join(map(re.escape, p.split()))
                     for p in sorted(phrases, key=len, reverse=True))
+
+
+@lru_cache(maxsize=None)
+def _live_name() -> re.Pattern:
+    return re.compile(_LIVE_NAME % _words("version_live_start"), re.IGNORECASE)
 
 
 @lru_cache(maxsize=None)
@@ -352,7 +360,7 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         latest = date.today().year + 1
         for m in _YEAR_BARE_RE.finditer(text):
             y = int(m.group(1))
-            if 1888 <= y <= latest:
+            if 1888 <= y <= latest and not _live_name().search(text[:m.start()]):
                 year = y
                 text = text[:m.start()] + " " + text[m.end():]
                 break

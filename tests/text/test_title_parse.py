@@ -403,3 +403,22 @@ def test_a_remix_in_a_bracket_stays(raw):
 def test_language_marks_of_all_locales(raw, lang):
     r = parse_title(raw, lang=lang)
     assert (r.title, r.language_hint) == ("Some Name", "dubbed")
+
+
+@pytest.mark.parametrize("raw", [
+    "Live at Carnegie Hall 1963", "Live in Japan 1985", "Live From the Hollywood Bowl 1975",
+    "Live at the Checkerboard Lounge, Chicago 1981", "Some Band - Live at Leeds 1970",
+])
+def test_the_name_of_a_live_recording_keeps_its_year(raw):
+    result = parse_title(raw)
+    assert (result.title, result.year) == (raw, None)
+
+
+@pytest.mark.parametrize("raw, title, year", [
+    ("Live at Leeds (1970)", "Live at Leeds", 1970),
+    ("Live and Let Die 1973", "Live and Let Die", 1973),
+    ("Some Film 1984", "Some Film", 1984),
+])
+def test_a_year_after_another_name_is_still_the_year(raw, title, year):
+    result = parse_title(raw)
+    assert (result.title, result.year) == (title, year)
