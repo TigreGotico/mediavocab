@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "entries": {
+    "row9": {
+      "row_id": "row9",
+      "candidate_canonical_id": "id0",
+      "conflicts": [
+        {
+          "signal": "year",
+          "ours": 1982,
+          "theirs": 1995
+        }
+      ],
+      "proposed_signals": {
+        "title": "Heat",
+        "artist": null,
+        "year": 1995,
+        "country": "Europe",
+        "runtime": 6010.0,
+        "medium": "movie",
+        "language": null,
+        "season": null,
+        "episode": null,
+        "content_genres": [],
+        "variant_kind": null,
+        "edition": null,
+        "region": null,
+        "source_format": null,
+        "fanedit_subtype": null,
+        "include_variants": false,
+        "content_form": null,
+        "playback_type": null,
+        "picture_format": null,
+        "programme_format": null,
+        "accessibility": [],
+        "role": "query"
+      },
+      "first_seen": "2026-12-24T00:00:00+00:00",
+      "last_seen": "2026-12-24T00:00:00+00:00"
+    }
+  }
+}
