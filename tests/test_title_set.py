@@ -112,3 +112,15 @@ def test_committed_scores_equal_a_fresh_run():
     fresh.pop("mediavocab")
     # The message holds the figures to commit, so that a CI log shows them.
     assert committed == fresh, json.dumps(fresh)
+
+
+def test_file_names_are_scored_apart_from_the_headline():
+    result = run.run()
+    files = result["by_kind"]["anime"]["rows"] + result["by_kind"]["scene"]["rows"]
+    assert result["file_names"]["rows"] == files
+    assert result["headline"]["rows"] == len(run.load()) - files
+    assert result["by_field"]["title"]["labelled"] == result["headline"]["rows"]
+    assert result["all_names"]["rows"] == len(run.load())
+    readme = (FOLDER / "README.md").read_text(encoding="utf-8")
+    for key in ("headline", "file_names", "all_names"):
+        assert f"{result[key]['rows']} names" in readme and f"{result[key]['f1']:.3f}" in readme
