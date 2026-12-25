@@ -1,5 +1,61 @@
 # Changelog
 
+## [4.0.9a1](https://github.com/TigreGotico/mediavocab/tree/4.0.9a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.8a2...4.0.9a1)
+
+**Merged pull requests:**
+
+- fix: warn when a merge drops an external ID that differs [\#155](https://github.com/TigreGotico/mediavocab/pull/155) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.8a2](https://github.com/TigreGotico/mediavocab/tree/4.0.8a2) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.8a1...4.0.8a2)
+
+**Merged pull requests:**
+
+- docs: the examples of each page run [\#151](https://github.com/TigreGotico/mediavocab/pull/151) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.8a1](https://github.com/TigreGotico/mediavocab/tree/4.0.8a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.7a1...4.0.8a1)
+
+**Merged pull requests:**
+
+- fix: keep a live mark that only looks like a phrase, and bound the tails read [\#147](https://github.com/TigreGotico/mediavocab/pull/147) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.7a1](https://github.com/TigreGotico/mediavocab/tree/4.0.7a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.6a1...4.0.7a1)
+
+**Merged pull requests:**
+
+- fix: let score read the other titles of both records [\#144](https://github.com/TigreGotico/mediavocab/pull/144) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.6a1](https://github.com/TigreGotico/mediavocab/tree/4.0.6a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.5a3...4.0.6a1)
+
+**Merged pull requests:**
+
+- fix: read channel, trailer and reaction words that mean something else [\#134](https://github.com/TigreGotico/mediavocab/pull/134) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.5a3](https://github.com/TigreGotico/mediavocab/tree/4.0.5a3) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.5a2...4.0.5a3)
+
+**Merged pull requests:**
+
+- docs: a specification of rules only, with value lists written from the code [\#139](https://github.com/TigreGotico/mediavocab/pull/139) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.5a2](https://github.com/TigreGotico/mediavocab/tree/4.0.5a2) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.5a1...4.0.5a2)
+
+**Merged pull requests:**
+
+- docs: a benchmarks page with two figures drawn from the committed results [\#142](https://github.com/TigreGotico/mediavocab/pull/142) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.5a1](https://github.com/TigreGotico/mediavocab/tree/4.0.5a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.4a1...4.0.5a1)
@@ -331,49 +387,25 @@
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/2.0.0a1...2.0.0a2)
 
-**Merged pull requests:**
-
-- docs: cite the spec clause that admits each code element [\#17](https://github.com/TigreGotico/mediavocab/pull/17) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [2.0.0a1](https://github.com/TigreGotico/mediavocab/tree/2.0.0a1) (2026-06-28)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.3.0a3...2.0.0a1)
-
-**Breaking changes:**
-
-- docs!: make the formal spec uniformly prescriptive; sync code to it [\#15](https://github.com/TigreGotico/mediavocab/pull/15) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [1.3.0a3](https://github.com/TigreGotico/mediavocab/tree/1.3.0a3) (2026-06-27)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.3.0a2...1.3.0a3)
 
-**Merged pull requests:**
-
-- docs: timeless documentation cleanup [\#13](https://github.com/TigreGotico/mediavocab/pull/13) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [1.3.0a2](https://github.com/TigreGotico/mediavocab/tree/1.3.0a2) (2026-06-27)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.3.0a1...1.3.0a2)
-
-**Merged pull requests:**
-
-- chore: point project URLs at the TigreGotico remote [\#11](https://github.com/TigreGotico/mediavocab/pull/11) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [1.3.0a1](https://github.com/TigreGotico/mediavocab/tree/1.3.0a1) (2026-06-27)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.2.0a1...1.3.0a1)
 
-**Merged pull requests:**
-
-- feat: add programme\_format & accessibility routing hints to Signals [\#9](https://github.com/TigreGotico/mediavocab/pull/9) ([JarbasAl](https://github.com/JarbasAl))
-
 ## [1.2.0a1](https://github.com/TigreGotico/mediavocab/tree/1.2.0a1) (2026-06-27)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.1.0...1.2.0a1)
-
-**Merged pull requests:**
-
-- feat: add PictureFormat & Structure taxonomy axes + AccessibilityKind.dubbed [\#7](https://github.com/TigreGotico/mediavocab/pull/7) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [1.1.0](https://github.com/TigreGotico/mediavocab/tree/1.1.0) (2026-06-23)
 
@@ -382,10 +414,6 @@
 ## [1.1.0a1](https://github.com/TigreGotico/mediavocab/tree/1.1.0a1) (2026-06-22)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.0.1a1...1.1.0a1)
-
-**Merged pull requests:**
-
-- feat: resolve 2026-05 taxonomy audit \(relations, genres, external-id reconciliation\) [\#5](https://github.com/TigreGotico/mediavocab/pull/5) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [1.0.1a1](https://github.com/TigreGotico/mediavocab/tree/1.0.1a1) (2026-05-11)
 

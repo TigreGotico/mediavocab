@@ -25,7 +25,7 @@ from mediavocab.models.work import Work, Release, _window_fault
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S,
-    TITLE_MIN, YEAR_WINDOW, any_title_agrees, best_ratio, compared_titles, disagree, other_version, same_name_form, same_written_artist, says_a_title, shared_medium, two_numbers,
+    TITLE_MIN, YEAR_WINDOW, any_title_agrees, best_ratio, both_numbered, compared_titles, disagree, other_version, same_name_form, same_written_artist, says_a_title, shared_medium, two_numbers,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -184,17 +184,25 @@ def score_breakdown(query: Work, candidate: Work) -> ScoreBreakdown:
     )
 
 
+def _main_title_ratio(mine: str, main: str, ours: List[str], theirs: List[str]) -> float:
+    """The best ratio of a main title and any title of the other side."""
+    ratio = best_ratio([mine], [t for t in (main, *theirs) if t])
+    return max(ratio, best_ratio([main], [t for t in (mine, *ours) if t])) if ours else ratio
+
+
 def _factors(query: Work, candidate: Work) -> tuple:
     """(title, year, media_type, content_form, country, language, series, bonus,
     total): what `score` multiplies and adds."""
     mine, main = compared_titles(query, candidate, shared_medium(query.media_type, candidate.media_type))
-    others = [*candidate.aka, *(lt.title for lt in candidate.localized_titles)]
-    titles = [main, *filter(says_a_title, others)]
-    title = best_ratio([mine], [t for t in titles if t])
-    # An other title keeps the form of its source, so try the given main title too.
-    if (len(titles) > 1 and title < 1.0 and (mine, main) != (query.title, candidate.title)
+    ours = list(filter(says_a_title, [*query.aka, *(lt.title for lt in query.localized_titles)]))
+    theirs = list(filter(says_a_title, [*candidate.aka, *(lt.title for lt in candidate.localized_titles)]))
+    if both_numbered(mine, main):
+        ours = theirs = []  # no other title joins two numbers of one title
+    title = _main_title_ratio(mine, main, ours, theirs)
+    # An other title keeps the form of its source, so try the given main titles too.
+    if ((ours or theirs) and title < 1.0 and (mine, main) != (query.title, candidate.title)
             and not two_numbers(mine, main)):
-        title = max(title, best_ratio([query.title], [t for t in (candidate.title, *titles[1:]) if t]))
+        title = max(title, _main_title_ratio(query.title, candidate.title, ours, theirs))
     if other_version(query, candidate, shared_medium(query.media_type, candidate.media_type)):
         title = 0.0
 
@@ -382,6 +390,15 @@ def _join_ids(ours: Dict[str, str], theirs: Dict[str, str]) -> Dict[str, str]:
     return {**theirs, **ours, **{k: v for k, v in theirs.items() if not ours.get(k, "").strip()}}
 
 
+def _join_record_ids(record: BaseModel, theirs: Dict[str, str], titles: str) -> None:
+    """``_join_ids`` for a Work or a Release, which holds one ID of each kind."""
+    ours = record.external_ids
+    for kind, value in theirs.items():
+        if value.strip() and ours.get(kind, "").strip() and ours[kind] != value:
+            _log_conflict(titles, f"external_ids[{kind}]", f"differs, {ours[kind]!r:.80} and {value!r:.80}")
+    _put(record, "external_ids", _join_ids(ours, theirs))
+
+
 def _one_credit(a: EntityRef, b: EntityRef) -> bool:
     """True when a merge holds one credit for two persons. Two names that only
     ``same_name_form`` joins stay apart when one has an external ID, so that the
@@ -538,7 +555,7 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
             if cur in (None, "") and new not in (None, ""):
                 _put(base, name, new)
             elif name == "external_ids":
-                _put(base, name, _join_ids(cur, new))
+                _join_record_ids(base, new, _titles(base, w))
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)  # current wins on key conflict
@@ -633,7 +650,7 @@ def merge_releases(*releases: Release,
             if cur in (None, "") and new not in (None, ""):
                 _put(base, name, new)
             elif name == "external_ids":
-                _put(base, name, _join_ids(cur, new))
+                _join_record_ids(base, new, _titles(base.work, r.work))
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)

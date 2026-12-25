@@ -4,10 +4,10 @@ import time
 
 import pytest
 
-from mediavocab import (Credit, EntityKind, EntityRef, MediaType, RelationRole, Signals, Work, compare_signals,
+from mediavocab import (Credit, EntityKind, EntityRef, MediaType, RelationRole, Release, Signals, Work, compare_signals,
                         signal_hash)
 from mediavocab.models.signals import match_quality, signals_from
-from mediavocab.text import IdentityConflict, compare, merge, score, score_breakdown, work_hash
+from mediavocab.text import IdentityConflict, compare, merge, merge_releases, score, score_breakdown, work_hash
 
 
 def _works(field, a, b, media_type=MediaType.MOVIE):
@@ -522,3 +522,69 @@ def test_many_subtitle_marks_take_linear_time(mark):
 def test_a_merge_gives_the_exact_name_its_own_credit(one, two):
     merged = merge(*[_song(*[(name, {}) for name in names], media_type=MediaType.MOVIE) for names in (one, two)])
     assert sorted(c.entity.name for c in merged.credits) == ["Li Na", "Lina"]
+
+
+# --- score reads the other titles of both records ------------------------------
+
+@pytest.mark.parametrize("one, two, expected", [
+    (("Luzes", ["Harbour Lights"]), ("Harbour Lights", []), 1.0),
+    (("Luzes", ["Harbour Lights"]), ("Harbour Lights", ["Fanale"]), 1.0),
+    # Two other titles are never compared with each other.
+    (("Luzes", ["Harbour Lights"]), ("Fanale", ["Harbour Lights"]), None),
+])
+def test_score_is_the_same_in_both_orders(one, two, expected):
+    a, b = (Work(title=title, aka=aka, media_type=MediaType.BOOK) for title, aka in (one, two))
+    assert score(a, b) == score(b, a)
+    assert score(a, b) == expected if expected else score(a, b) < 0.5
+
+
+@pytest.mark.parametrize("one, two", [
+    ("Alien 3", "Alien 2"), ("Rocky III", "Rocky II"), ("Dune Vol. 3", "Dune Vol. 2"),
+])
+def test_no_other_title_joins_two_numbered_main_titles(one, two):
+    a = Work(title=one, aka=[two], media_type=MediaType.BOOK)
+    b = Work(title=two, media_type=MediaType.BOOK)
+    assert score(a, b) == score(b, a) == 0.0
+
+
+# --- a phrase that ends in "live", and many brackets ---------------------------
+
+@pytest.mark.parametrize("tail", [
+    "(Love You Live)", "(Part I Live)", "(Disc I Live)", "(Act I Live)", "(Pt. I Live)", "(Remix, Long Live)",
+])
+def test_a_tail_that_only_looks_like_a_phrase_keeps_its_mark(tail):
+    assert _signals("title", "Hot Stuff", f"Hot Stuff {tail}", MediaType.MUSIC) == ["title"]
+
+
+@pytest.mark.parametrize("tail", ["(The Place Where We Live)", "(Born to Live)", "(Long Live)", "(Here I Live)"])
+def test_a_phrase_that_ends_in_live_is_no_mark(tail):
+    assert _signals("title", "Heaven", f"Heaven {tail}", MediaType.MUSIC) == []
+
+
+@pytest.mark.parametrize("bracket", ["(a) ", "(we live) "])
+def test_many_brackets_take_little_time(bracket):
+    title = "x " + bracket * 3000
+    start = time.perf_counter()
+    _signals("title", title, title + "y", MediaType.MUSIC)
+    assert time.perf_counter() - start < 0.3
+
+
+@pytest.mark.parametrize("tail", ["(Every Day I Live)", "(The Night I Live)", "(The Part I Live)", "(This Side I Live)"])
+def test_the_i_of_a_sentence_is_no_number(tail):
+    assert _signals("title", "Heaven", f"Heaven {tail}", MediaType.MUSIC) == []
+
+
+# --- an external ID that a merge drops ------------------------------------------
+
+@pytest.mark.parametrize("kind", ["work", "release"])
+def test_a_merge_warns_about_the_external_id_it_drops(caplog, kind):
+    def record(ids):
+        work = Work(title=f"Dropped {kind}", media_type=MediaType.MOVIE, external_ids=ids if kind == "work" else {})
+        return work if kind == "work" else Release(work=work, external_ids=ids)
+
+    join = merge if kind == "work" else merge_releases
+    merged = join(record({"imdb": "tt1", "tmdb": "7", "tvdb": ""}), record({"imdb": "tt2", "tmdb": "7", "tvdb": "9"}))
+    assert merged.external_ids == {"imdb": "tt1", "tmdb": "7", "tvdb": "9"}
+    warnings = [r.getMessage() for r in caplog.records if r.name == "mediavocab.text.compare"]
+    assert len(warnings) == 1
+    assert "external_ids[imdb]" in warnings[0] and "tt2" in warnings[0]

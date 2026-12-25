@@ -1,5 +1,5 @@
 {
- "mediavocab": "3.0.2a4",
+ "mediavocab": "4.0.0a1",
  "names": 400,
  "classifiers": {
   "classify_video": {
@@ -136,7 +136,7 @@
      "rows": 40,
      "said": 28,
      "precision": 1.0,
-     "recall": 0.821
+     "recall": 0.857
     }
    },
    "mistakes": [
@@ -249,16 +249,16 @@
      "like_this": 1
     },
     {
-     "name": "Geostorm (2017) 4K - A Chain Reaction (4/12) | Movieclips",
+     "name": "Canal+ Kids",
      "expected": [
-      "any",
-      "clip"
+      "tv",
+      "primary"
      ],
      "got": [
       "unknown",
-      "reaction"
+      "primary"
      ],
-     "like_this": 1
+     "like_this": 23
     }
    ]
   },
@@ -396,7 +396,7 @@
      "rows": 40,
      "said": 28,
      "precision": 1.0,
-     "recall": 0.821
+     "recall": 0.857
     }
    },
    "mistakes": [
@@ -509,16 +509,16 @@
      "like_this": 1
     },
     {
-     "name": "Geostorm (2017) 4K - A Chain Reaction (4/12) | Movieclips",
+     "name": "Canal+ Kids",
      "expected": [
-      "any",
-      "clip"
+      "tv",
+      "primary"
      ],
      "got": [
       "unknown",
-      "reaction"
+      "primary"
      ],
-     "like_this": 1
+     "like_this": 23
     }
    ]
   },

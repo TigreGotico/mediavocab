@@ -3,7 +3,7 @@
 covers: normalisation, comparison, hashing and the ISO helpers
 source: mediavocab/text/
 generated: no
-verify: python -c 't=open("docs/text-utilities.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import inspect, re, mediavocab.text as x; from mediavocab.text import compare as _, IDENTITY_FIELDS; from mediavocab.text.normalize import normalize; import sys; c=sys.modules["mediavocab.text.compare"]; n=lambda s: set(re.findall(r"`([a-z_]+)`", s)); assert n(t.split("strict merge):")[1].split("Import via")[0]) == IDENTITY_FIELDS and "set of %d field" % len(IDENTITY_FIELDS) in t; assert n(re.search(r"manifestation-level identity \((.*?)\)", t, re.S)[1]) == set(c._RELEASE_HASH_FIELDS); assert all(getattr(x, k) == float(v) for k, v in re.findall(r"^([A-Z_]+) += ([0-9.]+)$", t, re.M)); bad=[f for f, a in re.findall(r"^([a-z_0-9]+)\(([^)]*)\) *->", t, re.M) if not [p.strip(" *").split("=")[0] for p in re.split(r",\s*", a)] == list(inspect.signature(getattr(x, f)).parameters)[:a.count(",") + 1]]; ex=re.findall(r"^([a-z_]+)\(\w+\) +# (.*?) → \x27([^\x27]*)\x27", t, re.M); bad+=[(f, q) for f, a, r in ex for q in re.findall(r"\x27([^\x27]*)\x27", a) if getattr(x, f)(q) != r]; assert len(ex) == 5 and not bad, (ex, bad); exec(re.search(r"^```python\n(from typing.*?)^```$", t, re.S | re.M)[1]); r=x.parse_title("Blade Runner (1982) [Director\x27s Cut] [4K UHD]"); assert (r.title, r.year, r.source_format) == ("Blade Runner", 1982, "4K UHD")' && python -m pytest -q tests/text
+verify: python -c 't=open("docs/text-utilities.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import inspect, re, mediavocab.text as x; from mediavocab.text import compare as _, IDENTITY_FIELDS; from mediavocab.text.normalize import normalize; import sys; c=sys.modules["mediavocab.text.compare"]; n=lambda s: set(re.findall(r"`([a-z_]+)`", s)); assert n(t.split("strict merge):")[1].split("Import via")[0]) == IDENTITY_FIELDS and "set of %d field" % len(IDENTITY_FIELDS) in t; assert n(re.search(r"manifestation-level identity \((.*?)\)", t, re.S)[1]) == set(c._RELEASE_HASH_FIELDS); assert all(getattr(x, k) == float(v) for k, v in re.findall(r"^([A-Z_]+) += ([0-9.]+)$", t, re.M)); bad=[f for f, a in re.findall(r"^([a-z_0-9]+)\(([^)]*)\) *->", t, re.M) if not [p.strip(" *").split("=")[0] for p in re.split(r",\s*", a)] == list(inspect.signature(getattr(x, f)).parameters)[:a.count(",") + 1]]; ex=re.findall(r"^([a-z_]+)\(\w+\) +# (.*?) → \x27([^\x27]*)\x27", t, re.M); bad+=[(f, q) for f, a, r in ex for q in re.findall(r"\x27([^\x27]*)\x27", a) if getattr(x, f)(q) != r]; assert len(ex) == 1 and not bad, (ex, bad); exec(re.search(r"^```python\n(from typing.*?)^```$", t, re.S | re.M)[1]); r=x.parse_title("Blade Runner (1982) [Director\x27s Cut] [4K UHD]"); assert (r.title, r.year, r.source_format) == ("Blade Runner", 1982, "4K UHD")' && python -m pytest -q tests/text
 see: stability.md
 -->
 
@@ -13,7 +13,7 @@ classification and validation. It needs the two dependencies of the package,
 
 ## `mediavocab.text.normalize`
 
-```python
+```text
 strip_diacritics(text)         # 'café' → 'cafe'
 normalize(text)                # full pipeline; suitable for fuzzy comparison
 fuzzy_ratio(a, b) -> float     # SequenceMatcher on normalised strings, [0, 1]
@@ -173,14 +173,17 @@ A title with a part and a title without one are compared as they are.
 ### Live and remix marks
 
 For music, a title whose trailing bracket or " - " tail says "live" or "remix"
-does not agree with a title that has no such mark: "Lover" and "Lover (Live from
-Paris)" are two recordings. `compare`, `compare_signals`, `score` and
-`match_quality` all read the mark. "live" counts alone, at the end of the tail,
-or before a place or a year, so "(Live and Let Die)" is a name. "live" after
-"I", "we", "you", "they", "to" or "long" is part of a phrase, so "(The Place
-Where We Live)" is no mark. The record
-without the mark agrees when its `edition` says "live" or "remix". The words are
-in the `version_*.voc` files of each locale.
+does not agree with a title that has no such mark: "Lover" and "Lover (Live
+from Paris)" are two recordings. `compare`, `compare_signals`, `score` and
+`match_quality` all read the mark. "live" counts alone, at the end of the
+tail, or before a place or a year, so "(Live and Let Die)" is a name. "live"
+after "I", "we", "they", "to" or "long" is part of a phrase, so "(The Place
+Where We Live)" is no mark. "I" after a word such as "part" or "disc" is a
+number, so "(Part I Live)" is a mark; with "the", "every" or "this" before
+that word it is not. Only the last 8 brackets and tails of a title are read
+for a mark, and only the first 8 subtitle marks of a book title. The record
+without the mark agrees when its `edition` says "live" or "remix". The words
+are in the `version_*.voc` files of each locale.
 
 Two marked titles are compared as titles: "Live in Paris" and "Live in Tokyo"
 agree. `signal_hash` and `match_keys` do not read the mark.
@@ -197,7 +200,7 @@ agree. `signal_hash` and `match_keys` do not read the mark.
 
 ## `mediavocab.text.compare`
 
-```python
+```text
 TITLE_MIN  = 0.92
 ARTIST_MIN = 0.90
 YEAR_WINDOW = 1
@@ -219,6 +222,9 @@ release_hash(r) -> str            # stable SHA-256 over Release identity fields
 IDENTITY_FIELDS: frozenset[str]   # fields that trigger IdentityConflict on disagreement
 ```
 
+`score` compares the main title of each work with each title of the other, its
+`aka` and `localized_titles` included. It does not compare two other titles.
+
 `IDENTITY_FIELDS` is the authoritative set of 13 field names whose disagreement
 constitutes two different Works (and can raise `IdentityConflict` in strict merge):
 `title`, `media_type`, `content_form`, `year`, `country`, `language`, `runtime`,
@@ -232,7 +238,9 @@ external ID are a conflict too. The `work_hash` still reads the names.
 A value that only one record has is no conflict. A conflict raises
 `IdentityConflict`. `.fields` names the fields in conflict, `.field` is the
 first of them, and `.values` holds its two values. With `strict=False`, the
-first value stays, and one warning names both titles and the field.
+first value stays, and one warning names both titles and the field. `merge` also
+logs a warning for a dropped external ID of one kind, in strict mode too. An
+equal line comes once in a process.
 
 Without a `strategy`, `merge` takes the longest of two titles that `compare`
 takes as equal, and keeps the first `title` and `edition` on a conflict. A
@@ -304,7 +312,7 @@ does not mean another work, and a pair that shares a key can still conflict.
 
 ## `mediavocab.text.title_parse`
 
-```python
+```text
 parse_title(raw, lang=None) -> TitleParseResult
 ```
 
@@ -366,7 +374,7 @@ locales are read for each name.
 
 ## `mediavocab.text.classify`
 
-```python
+```text
 classify_video(title, description="", length=0,
                is_live=False, is_upcoming=False,
                is_official_artist=False, is_podcast=False,
@@ -400,6 +408,13 @@ via the optional `lang` parameter.
   "1ª Temporada".
 - An episode word without a season numbers an instalment of any medium, so
   "Folge 12" gives no medium. The English "episode 12" gives `podcast`.
+- "(Lyrics)" or "[Lyrics]" in the title gives `music_video`.
+- A title with a phrase of `talk_keywords.voc`, such as "how to play",
+  "drum cover" or "review", gets no answer from "(Lyrics)".
+- The reaction words of all locales are read in the title, not in the
+  description. Outside `lang="da-dk"`, only "første reaktion" and "blind
+  reaktion" count from the Danish words on their own. The other Danish words,
+  and "responds to", count beside a trailer word.
 - "Movie CLIP" and "Movieclips" in the title give the content form `excerpt`.
 - "FM" with a station frequency, or an AM station, gives `radio`. "Rádio" also
   needs a frequency or a station word such as "Web" or "Online".
@@ -409,7 +424,7 @@ via the optional `lang` parameter.
 
 ## `mediavocab.text.isbn`
 
-```python
+```text
 normalize_isbn(value) -> Optional[str]   # strips formatting; preserves trailing X
 isbn10_to_13(isbn10)  -> Optional[str]
 isbn13_to_10(isbn13)  -> Optional[str]   # None for 979-prefixed (no ISBN-10 form)
@@ -447,10 +462,14 @@ in scope.
 ## `mediavocab.text.iso`
 
 ```python
-validate_language(code)    # 'en' / 'eng' → 'en'; raises on unknown
-validate_country(code)     # 'us' / 'US' → 'US'; raises on unknown
-normalize_language(v)      # 'English' → 'en'
-normalize_country(v)       # 'United States' → 'US'
+from mediavocab.text import (
+    normalize_country, normalize_language, validate_country, validate_language,
+)
+
+print(validate_language("eng"))             # en
+print(validate_country("us"))               # US
+print(normalize_language("English"))        # en
+print(normalize_country("United States"))   # US
 ```
 
 Validation is strict: these helpers raise `ValueError` on unknown
