@@ -44,19 +44,20 @@ def _table(header, rows):
 
 
 def match_block(rows):
-    precision = min(r["precision"] for r in rows if r["precision"] is not None)
+    full = [r for r in rows if r["different"]]
+    precision = min(r["precision"] for r in full)
     alt = (f"compare_signals has a precision of {precision:.2f} or more in each medium that has different "
-           f"pairs; recall goes from {rows[0]['recall']:.2f} ({rows[0]['name']}) to "
-           f"{rows[-1]['recall']:.2f} ({rows[-1]['name']})")
+           f"pairs; there, recall goes from {full[0]['recall']:.2f} ({full[0]['name']}) to "
+           f"{full[-1]['recall']:.2f} ({full[-1]['name']})")
     return f"![{alt}](img/match-by-medium.png)\n\n" + _table(
         ["Medium", "Same pairs", "Different pairs", "Precision", "Recall"],
         [[r["name"], r["same"], r["different"], _number(r["precision"]), _number(r["recall"])] for r in rows])
 
 
 def titles_block(rows):
-    low = ", ".join(f"{r['f1']:.2f} on {r['name']}" for r in rows[:2])
+    low = " and ".join(f"{r['f1']:.2f} on {r['name']} names" for r in rows[:2])
     alt = (f"parse_title has an F1 of {rows[2]['f1']:.2f} or more on {len(rows) - 2} kinds of name, "
-           f"and {low} names")
+           f"and {low}")
     return f"![{alt}](img/title-score-by-kind.png)\n\n" + _table(
         ["Kind of name", "Names", "F1", "All fields right"],
         [[r["name"].replace("_", " and "), r["names"], _number(r["f1"]), _number(r["exact"])] for r in rows])

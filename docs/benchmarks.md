@@ -25,7 +25,7 @@ runtime is easy, and such pairs are part of the figure. The game pairs hold no d
 so they have no precision.
 
 <!-- figure: match -->
-![compare_signals has a precision of 0.96 or more in each medium that has different pairs; recall goes from 0.79 (anime) to 1.00 (game)](img/match-by-medium.png)
+![compare_signals has a precision of 0.96 or more in each medium that has different pairs; there, recall goes from 0.79 (anime) to 0.99 (episode)](img/match-by-medium.png)
 
 | Medium | Same pairs | Different pairs | Precision | Recall |
 | :--- | ---: | ---: | ---: | ---: |
@@ -50,7 +50,7 @@ and recall over all fields. **All fields right** is the share of names with no w
 missed field.
 
 <!-- figure: titles -->
-![parse_title has an F1 of 0.89 or more on 5 kinds of name, and 0.25 on anime, 0.53 on scene names](img/title-score-by-kind.png)
+![parse_title has an F1 of 0.89 or more on 5 kinds of name, and 0.25 on anime names and 0.53 on scene names](img/title-score-by-kind.png)
 
 | Kind of name | Names | F1 | All fields right |
 | :--- | ---: | ---: | ---: |
