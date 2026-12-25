@@ -74,6 +74,10 @@ agree: "Area 51" and "Area51".
 A year, a number with a leading zero and a number in brackets are no sequel
 numbers.
 
+One number can follow different words. "Vol. 3", "Volume 3", "v. 3", "Tome 3",
+"Band 3", "nº 3" and "#3" are one form, and so are "Part 2" and "Pt. 2". A
+volume and a part stay different.
+
 Two titles that are equal apart from a different year at the end, such as
 "annual 2009" and "annual 2010", do not agree. `score` and `match_quality` give
 0 for them. A year in brackets is not part of the title.
@@ -84,6 +88,13 @@ is a conflict. A tail that names a release or a binding ("A Novel", "EP",
 "Single", "TB", "Remastered") is no subtitle. `compare_signals` lets the two
 agree when both sides have the year and the artist, and these agree. `compare`
 reads no creator, so for it the pair always conflicts.
+
+`Signals.aka` holds other titles. `compare_signals` lets the title agree when
+any known title of one side agrees with any of the other, and `match_quality`
+takes the best of these titles: an equal title among all of them, else the best
+ratio over the main title and the first five others of each side. `compare` reads the main title only. `match_keys(record)` gives the candidate
+keys of a `Work` or `Signals`: the medium and each known title without a leading
+article.
 
 One artist field can name several artists with `,`, `;`, `&`, `+`, "and" or
 "feat.". "A & B" agrees with "A". A leading "The", "Dr", "Sir" and such, and a
@@ -107,6 +118,7 @@ RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S   # not read; goes in the next majo
 
 compare(a, b) -> List[Conflict]   # only overlapping disagreements
 score(query, candidate) -> float  # [0, 1] match quality
+match_keys(record) -> set[str]    # candidate keys of a Work or Signals
 merge(*works) -> Work             # longest title, else first non-empty value; aka unioned
 work_hash(w) -> str               # stable SHA-256 over Work identity fields
 release_hash(r) -> str            # stable SHA-256 over Release identity fields
@@ -148,6 +160,16 @@ them; codes and names are compared in the same form as `compare` uses, so
 `RADIO` / `AUDIO_DRAMA`): it also halves on `series_title`
 mismatch and on differing `season` / `episode`. It adds small bonuses
 for matching `variant_kind` and overlapping `content_genres`.
+
+### Find candidates
+
+`match_keys` is a fast index, and it is not complete. Two records of one work
+share no key when their titles differ in more than a leading article, or when
+their media differ. Without `aka`, about one true pair in four of the match set
+shares no key. With `aka` from the two sources of each pair, about one in forty
+shares none. Fill `aka` with every known title before you use keys. When no key matches, search by an
+outside id or with the title search of the catalogue, and compare the results
+with `compare_signals`. A missing shared key does not mean another work.
 
 ## `mediavocab.text.title_parse`
 

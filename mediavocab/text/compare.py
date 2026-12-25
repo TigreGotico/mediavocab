@@ -9,8 +9,9 @@ constant (A7 — disagreeing identity is a *different record*, never a merge).
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -19,7 +20,7 @@ from mediavocab.models.work import Work, Release
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
-    TITLE_MIN, YEAR_WINDOW, disagree, title_score,
+    TITLE_MIN, YEAR_WINDOW, best_ratio, disagree,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -120,6 +121,23 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     return conflicts
 
 
+_LEADING_ARTICLE = re.compile(r"^(?:the|an?) (?=.)")
+
+
+def match_keys(record: Any) -> Set[str]:
+    """Candidate keys of a ``Work`` or ``Signals``: the medium and the normalised
+    title without its leading article, one for each known title. Records of one
+    work share a key when they share a title; ``compare_signals`` then decides.
+    A missing shared key does not mean another work: fill ``aka`` first, and search
+    by an outside id or by the catalogue's title search too."""
+    if isinstance(record, Work):
+        medium, titles = record.media_type, record._known_titles()
+    else:
+        medium, titles = record.medium, [record.title or "", *record.aka]
+    prefix = medium.value if medium else ""
+    return {f"{prefix}:{_LEADING_ARTICLE.sub('', text)}" for text in map(normalize, titles) if text}
+
+
 def score(query: Work, candidate: Work) -> float:
     """[0.0, 1.0] match quality (spec: §6.5, A2 — missing fields don't penalise)."""
     return _factors(query, candidate)[-1]
@@ -166,7 +184,7 @@ def _factors(query: Work, candidate: Work) -> tuple:
     """(title, year, media_type, content_form, country, language, series, bonus,
     total): what `score` multiplies and adds."""
     titles = [candidate.title, *candidate.aka, *(lt.title for lt in candidate.localized_titles)]
-    title = max((title_score(query.title, t) for t in titles if t), default=0.0)
+    title = best_ratio([query.title], [t for t in titles if t])
 
     year = _factor("year", query.year, candidate.year, _shared_medium(query, candidate))
     media_type = _factor("media_type", query.media_type, candidate.media_type)

@@ -12,8 +12,8 @@ The script measures the mediavocab that Python imports, and prints its path.
 
 | Line in `results.json` | Precision | Recall | F1 |
 | :--- | ---: | ---: | ---: |
-| `headline` | 0.979 | 0.858 | 0.915 |
-| `headline_without_one_side_lacks` | 0.948 | 0.716 | 0.816 |
+| `headline` | 0.979 | 0.862 | 0.917 |
+| `headline_without_one_side_lacks` | 0.949 | 0.725 | 0.822 |
 | `headline_without_hard` | 0.979 | 0.868 | 0.920 |
 | `headline_without_hard_or_one_side_lacks` | 0.948 | 0.733 | 0.827 |
 
