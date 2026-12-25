@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.3a2](https://github.com/TigreGotico/mediavocab/tree/4.1.3a2) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.3a1...4.1.3a2)
+
+**Merged pull requests:**
+
+- test: add a strict xfail row for each open known defect [\#189](https://github.com/TigreGotico/mediavocab/pull/189) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.1.3a1](https://github.com/TigreGotico/mediavocab/tree/4.1.3a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.2a1...4.1.3a1)
@@ -360,10 +368,6 @@
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a6...3.0.2a7)
 
-**Merged pull requests:**
-
-- refactor: one table for the identity fields [\#58](https://github.com/TigreGotico/mediavocab/pull/58) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [3.0.2a6](https://github.com/TigreGotico/mediavocab/tree/3.0.2a6) (2026-12-24)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a5...3.0.2a6)
@@ -384,10 +388,6 @@
 ## [3.0.2a3](https://github.com/TigreGotico/mediavocab/tree/3.0.2a3) (2026-12-24)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a2...3.0.2a3)
-
-**Merged pull requests:**
-
-- test: known defects as strict xfails [\#57](https://github.com/TigreGotico/mediavocab/pull/57) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.0.2a2](https://github.com/TigreGotico/mediavocab/tree/3.0.2a2) (2026-12-24)
 
