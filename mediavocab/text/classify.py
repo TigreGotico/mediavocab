@@ -23,7 +23,7 @@ mediavocab types. Nothing domain-specific leaks out.
   6. Behind-the-scenes / reaction → content_form=BEHIND_SCENES / REACTION
   7. Trailer → content_form=TRAILER, movie clip → content_form=EXCERPT
      (both keep the media_type of step 5)
-  8. Music video keywords or OAC badge → MUSIC_VIDEO
+  8. Music video keywords, "(Lyrics)" or OAC badge → MUSIC_VIDEO
   9. Anime keywords → SHORT_FILM or MOVIE + genre=anime
  10. Concert keywords → MOVIE + ProgrammeFormat.CONCERT
  11. Stand-up keywords → MOVIE + ProgrammeFormat.STAND_UP
@@ -94,6 +94,27 @@ _TV_NAME_RE = re.compile(
     re.IGNORECASE,
 )
 
+# "My Gaming Channel" is a page of a video site, and the English Channel is a sea.
+_NO_CHANNEL_RE = re.compile(
+    r"\b(?:english|youtube|second|main) channel\b|\b(?:my|our|your)\s+(?:[\w'’]+\s+){0,2}?channel\b", re.IGNORECASE)
+
+
+def _names_a_channel(title: str) -> bool:
+    # Capitals tell nothing in a title that has only one case.
+    if title.isupper() or title.islower():
+        title = title.title()
+    return bool(_TV_NAME_RE.search(_NO_CHANNEL_RE.sub("", title)))
+
+
+# Words of a trailer word or a reaction word that means something else.
+_NOT_A_TRAILER_RE = re.compile(
+    r"\btrailer park boys\b"
+    r"|\b(?:trailer|tráiler) (?:loading|hitch|wiring|brakes|axle|de carga|de caballos|de remolque)\b",
+    re.IGNORECASE)
+_NOT_A_REACTION_RE = re.compile(r"\b(?:chain|chemical|allergic) reaction\b", re.IGNORECASE)
+
+_LYRICS_RE = re.compile(r"[(\[]\s*(?:lyrics|with lyrics)\s*[)\]]", re.IGNORECASE)
+
 # "Season 2023/24" is the year of a league or an orchestra, not a season number.
 _SEASON_YEAR_RE = re.compile(r"\bseason\s?(?:\d{4}|\d{2}[/-]\d{2})\b", re.IGNORECASE)
 
@@ -121,6 +142,14 @@ _NAME_AM_RE = re.compile(
     r'(?<![^\W_])(?!(?i:the|who)\b)[^\W\d_]{2,}\d* '
     r'(?:(?:AM|am)(?=\s*(?:$|[|,:()\[\]–—-])| (?i:ao vivo|en vivo|en direct|(?:en )?directo)\b)|AM(?= LIVE\b))'
 )
+
+
+def _names_a_station(title: str) -> bool:
+    """A station name in a title that no live flag or other word explains."""
+    named = _AO_VIVO_RE.sub("", title) if _RECORD_WORD_RE.search(title) else title
+    return bool(_FM_STATION_RE.search(title)
+                or _RADIO_NAME_RE.search(title) and _STATION_WORD_RE.search(named)
+                or _AM_STATION_RE.search(_TIME_RE.sub("", title)))
 
 
 def _is_am_station(text: str) -> bool:
@@ -187,6 +216,54 @@ def _words_of_all_locales(voc_name: str) -> str:
 @lru_cache(maxsize=1)
 def _trailer_re() -> re.Pattern:
     return re.compile(rf"\b(?:{_words_of_all_locales('trailer_keywords')})\b", re.IGNORECASE)
+
+
+@lru_cache(maxsize=1)
+def _reaction_re() -> re.Pattern:
+    return re.compile(rf"\b(?:{_words_of_all_locales('reaction_keywords')})\b", re.IGNORECASE)
+
+
+def _reaction_words(danish: bool) -> set:
+    from mediavocab.locale import voc_set
+    locales = [p.parent.name for p in (Path(__file__).parents[1] / "locale").glob("*/reaction_keywords.voc")]
+    return set().union(*(voc_set("reaction_keywords", lang) for lang in locales
+                         if danish or lang != "da-dk"))
+
+
+# Everyday words of news and talk: "Ministeren svarer på kritik". Outside Danish
+# they name a reaction video only beside a trailer word.
+_CLEAR_DANISH = {"første reaktion", "blind reaktion"}
+_EVERYDAY_ENGLISH = {"responds to"}
+
+
+def _alternation(words: set) -> str:
+    return "|".join(map(re.escape, sorted(words, key=len, reverse=True)))
+
+
+@lru_cache(maxsize=None)
+def _reaction_res(danish: bool) -> re.Pattern:
+    if danish:
+        return re.compile(rf"\b(?:{_alternation(_reaction_words(True))})\b", re.IGNORECASE)
+    plain = _reaction_words(False) - _EVERYDAY_ENGLISH
+    everyday = _reaction_words(True) - _reaction_words(False) - _CLEAR_DANISH | _EVERYDAY_ENGLISH
+    everyday = _alternation(everyday)
+    return re.compile(
+        rf"\b(?:{_alternation(plain | _CLEAR_DANISH)})\b"
+        rf"|\btrailer(?:en)?[\s-]+(?:(?:deutsch|german)[\s-]+)?(?:{everyday})\b"
+        rf"|\b(?:{everyday})\s+(?:(?:på|auf|zum|to|the|den)\s+)?(?:[\w'’:]+\s+){{0,4}}?trailer(?:en)?\b",
+        re.IGNORECASE)
+
+
+def _is_reaction(title: str, lang: Optional[str]) -> bool:
+    """The title alone decides: a description uses these words of any event."""
+    danish = (lang or "").lower().startswith("da")
+    return bool(_reaction_res(danish).search(_NOT_A_REACTION_RE.sub("", title)))
+
+
+@lru_cache(maxsize=1)
+def _talk_re() -> re.Pattern:
+    """Talk, lessons and covers of a song."""
+    return re.compile(rf"\b(?:{_words_of_all_locales('talk_keywords')})\b", re.IGNORECASE)
 
 
 def _is_avance(title: str, season: Optional[re.Match]) -> bool:
@@ -288,7 +365,7 @@ def classify_video(
 
         # A live stream is not by itself a TV channel: a weak guess.
         result.media_type = MediaType.TV
-        result.confidence = 0.70 if _TV_NAME_RE.search(title) else 0.50
+        result.confidence = 0.70 if _names_a_channel(title) else 0.50
         return result
 
     # ------------------------------------------------------------------
@@ -346,7 +423,7 @@ def classify_video(
         result.confidence = 0.82
         return result
 
-    if _match("reaction_keywords", combined, lang):
+    if _is_reaction(title, lang):
         result.content_form = ContentForm.REACTION
         result.confidence = 0.78
         return result
@@ -354,8 +431,7 @@ def classify_video(
     # ------------------------------------------------------------------
     # 7. Trailer / teaser
     # ------------------------------------------------------------------
-    # "Trailer Park Boys" is the name of a series.
-    if (_trailer_re().search(re.sub(r"(?i)\btrailer park boys\b", "", combined))
+    if (_trailer_re().search(_NOT_A_TRAILER_RE.sub("", combined))
             or _is_avance(title, season)):
         result.content_form = ContentForm.TRAILER
         # Keep whatever media_type was already set (or leave None)
@@ -370,7 +446,8 @@ def classify_video(
     # ------------------------------------------------------------------
     # 8. Music video
     # ------------------------------------------------------------------
-    if _match("music_video_keywords", combined, lang) or is_official_artist:
+    if _match("music_video_keywords", combined, lang) or (
+            _LYRICS_RE.search(title) and not _talk_re().search(title)) or is_official_artist:
         result.media_type = MediaType.MUSIC_VIDEO
         result.confidence = 0.88 if is_official_artist else 0.80
         _detect_music_genres(combined, result, lang)
@@ -464,10 +541,7 @@ def classify_video(
     # ------------------------------------------------------------------
     # 18. A station name, or nothing
     # ------------------------------------------------------------------
-    named = _AO_VIVO_RE.sub("", title) if _RECORD_WORD_RE.search(title) else title
-    if (_FM_STATION_RE.search(title)
-            or _RADIO_NAME_RE.search(title) and _STATION_WORD_RE.search(named)
-            or _AM_STATION_RE.search(_TIME_RE.sub("", title))):
+    if _names_a_station(title):
         result.media_type = MediaType.RADIO
         result.confidence = 0.75
         return result
