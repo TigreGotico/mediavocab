@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.7.1a1](https://github.com/TigreGotico/mediavocab/tree/3.7.1a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.7.0a2...3.7.1a1)
+
+**Merged pull requests:**
+
+- fix: keep playback type, formats and accessibility in merge\_signals [\#110](https://github.com/TigreGotico/mediavocab/pull/110) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.7.0a2](https://github.com/TigreGotico/mediavocab/tree/3.7.0a2) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.7.0a1...3.7.0a2)
