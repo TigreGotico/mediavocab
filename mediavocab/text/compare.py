@@ -424,6 +424,8 @@ def _said_as(text: str) -> str:
 
 def _composed(entity: EntityRef) -> EntityRef:
     """``entity`` with its name in NFC, so that two encodings of a name are one person."""
+    if unicodedata.is_normalized("NFC", entity.name):
+        return entity
     return entity.model_copy(update={"name": unicodedata.normalize("NFC", entity.name)})
 
 
@@ -454,7 +456,9 @@ def _lost_of_credit(held: List[Credit], kept: Credit, credit: Credit) -> List[tu
     # The credit that holds it most often says it all, so the others are read only when it does not.
     if not says([kept]):
         return []
-    persons = [_composed(credit.entity), _composed(kept.entity)]
+    persons = [_composed(credit.entity)]
+    if kept.entity != credit.entity:
+        persons.append(_composed(kept.entity))
     return says([c for c in held if any(_one_credit(_composed(c.entity), p) for p in persons)])
 
 
