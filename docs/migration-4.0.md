@@ -18,11 +18,11 @@ existing database. Then update mediavocab.
 | `merge`, `merge_all` and `merge_releases` are strict by default. | `IdentityConflict: identity conflict on 'year': [1984, 2021]` | Give `strict=False`. The first value stays and a warning is logged. |
 | `Work` has one country field. `production_country`, `publication_country`, `broadcaster_country` and `COUNTRY_SLOT_FOR` are gone. | `ValidationError: Work has no production_country: give country='US'`. A dump of 3.x with a country raises too. | Read and give `country`. Change stored dumps with [the code below](#dumps-of-3x). |
 | `Work` and `Signals` keep a country as its ISO 3166-1 code. | A value that is no country becomes empty: `'Europe' is not a country: left empty`. | Give a code or a country name. Put other text in `extra`. |
-| `Work`, `Release`, `Entity`, `Credit` and the models inside them refuse a field that they do not have. | `ValidationError: Extra inputs are not permitted` | Put the value in `extra`. |
+| `Work`, `Release`, `Entity`, `Credit`, the models inside them, `Stream`, `License` and `Conflict` refuse a field that they do not have. | `ValidationError: Extra inputs are not permitted` | Put the value in `extra`. |
 | `Work`, `Release`, `Entity`, `Credit` and `Signals` check each assignment. | `ValidationError` at the assignment | Assign a value of the field type. |
 | A negative runtime is refused. | `Work` raises. `Signals` leaves it empty and logs a warning. | Give `None` for an unknown runtime. |
 | `mediavocab.text.RUNTIME_TOLERANCE_S` and `all_cuts` are gone. | `AttributeError` or `ImportError` | Use `RUNTIME_HASH_QUANTUM_S` and `derived_from`. |
-| `merge` refuses two pieces of music whose artists share no name. | `IdentityConflict: identity conflict on 'artist'` | Give `strict=False`, or keep the two records. |
+| `merge` refuses two pieces of music whose artists share no name and no external ID. | `IdentityConflict: identity conflict on 'artist'` | Give `strict=False`, or keep the two records. |
 | `MergeStrategy` refuses a field that it does not have. | `ValidationError: Extra inputs are not permitted` | Remove the argument. |
 | `compare_signals` reports `content_form`. | A trailer and the film give a conflict. | To take a trailer and its film as one, ignore a conflict whose `signal` is `content_form`. |
 | `ExternalIds.from_dict` holds each ID one time. | `to_dict` gives `anilist_id` and `tmdb_movie`, not also `anilist` and `tmdb`. | Read the field name. |
@@ -70,7 +70,7 @@ another hash:
 - a `country` "England", "Scotland", "Wales", "Northern Ireland", "Britain",
   "Kosovo", `XKX`, `XC` or `XG`;
 - a `country` or a `region` in a spelling that the ISO tables add, for example
-  "Bahamas, The";
+  "Bahamas, The" or "Deutschland";
 - `Signals` with a negative runtime.
 
 `work_hash` is a fingerprint of the identity fields, not an ID. It changes when
@@ -100,7 +100,8 @@ gives an old country name, and `Work` raises.
 
 ## Stored data
 
-- A pickle of a 3.x model is not supported: make it again from the source.
+- A pickle of a 3.x model is not supported. It can load without an error and
+  fail later. Make it again from the source.
 - A dump of a 3.x model loads, unless it holds a value that 4.0 refuses: a
   filled old country name, an unknown field or a negative `Work` runtime. The
   error names the field.

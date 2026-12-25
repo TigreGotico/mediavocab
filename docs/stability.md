@@ -37,11 +37,16 @@ version. Each item below gives a different hash in version 2 and version 3.
 
 - A title text where "ft" or "ft." comes before a fort: Benning, Bragg,
   Knox, Laramie, Lauderdale, McHenry, Sumter, Ticonderoga or Worth, after a
-  comma, a preposition or an article. The words stay: "Hello, Ft. Bragg" is
-  "hello ft bragg".
+  comma or one of an, around, for, in, into, on, outside, to or via. The words
+  stay: "Hello, Ft. Bragg" is "hello ft bragg". "By Ft. Bragg" is still a
+  credit. After at, from, of, near, the, a or little, the words stayed in
+  version 2 already.
 - A title text where "ft." comes after a word and a one-digit number or a
-  year, and no word of a length comes next. It is a credit: "Levels 2 ft. X"
-  is "levels 2".
+  year. It is a credit: "Levels 2 ft. X" is "levels 2". It stays a length if
+  the word before the number is a, an, at, ft, from, little, near, of or the.
+  It also stays a length if the next word is above, apart, away, below, deep,
+  down, from, high, in, into, long, man, of, off, on, over, tall, under, up,
+  wide or woman.
 - A title text that starts with a platform tag and keeps only a number
   without it: "[PS2] 1917" is "1917".
 - An `edition` or a `source_format` that holds a space, a sign or brackets.
@@ -53,7 +58,7 @@ version. Each item below gives a different hash in version 2 and version 3.
 - A `country` "England", "Scotland", "Wales", "Northern Ireland" or "Britain"
   (`GB`), "Kosovo" or `XKX` (`XK`), and `XC` or `XG`.
 - A `country` or a `region` in a spelling that version 3 adds to the ISO
-  tables, for example "Bahamas, The".
+  tables, for example "Bahamas, The" or "Deutschland".
 - A `signal_hash` of Signals with a negative runtime.
 
 Each item below gives a different hash in version 1 and in a later version.

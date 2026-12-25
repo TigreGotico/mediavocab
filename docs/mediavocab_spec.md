@@ -1983,8 +1983,9 @@ def normalize(text: str) -> str:
               Latin letter or a digit
             - for "ft", "ft." and "feat" without a dot: the word before it is
               not at, from, of, near, the, a or little
-            - for "ft" and "ft.": the next word is no fort, or no comma,
-              preposition or article comes before the word
+            - for "ft" and "ft.": the next word is no fort, or what comes
+              before the word is neither a comma nor one of an, around, for,
+              in, into, on, outside, to or via
             - for "ft" after a number: never, it is a length
             - for "ft." after a number: the number has one digit or is a year,
               a word comes before the number, that word is not a, an, at, ft,
@@ -2114,8 +2115,9 @@ def work_hash(w: Work) -> str:
     - a known language code (two or three letters) or English name is the
       ISO 639-1 code; another value is taken in lower case;
     - a known alpha-2 or alpha-3 code or English name of a current country,
-      or an everyday spelling of it in `COUNTRY_KEYS` ("UK", "Holland",
-      "St. Lucia") is the alpha-2 code; another value, such as "USSR", is
+      an everyday spelling of it in `COUNTRY_KEYS` ("UK", "Holland",
+      "St. Lucia"), or one of a closed list of own names ("Deutschland",
+      "España", "日本") is the alpha-2 code; another value, such as "USSR", is
       taken in upper case. `Work` and `Signals` keep "England" as `GB`, so
       only a release `region` "England" is taken in upper case.
 
@@ -2167,7 +2169,7 @@ def release_hash(r: Release) -> str:
     change its identity. `packaging` is excluded because deluxe / reissue / box-set
     labels are description-layer (A6).
 
-    Stability: input list is frozen for the v1.x line."""
+    Stability: input list is frozen for a major version line."""
 ```
 
 ### 6.5 `compare` and `score`
@@ -2318,8 +2320,8 @@ def merge(*works: Work, strategy: MergeStrategy | None = None,
     """Combine partial records. Contract:
 
     1. Each input is compared with the result so far, by `compare()`, and two
-       artists (§6.3) of a piece of music that share no name are a conflict
-       too. A value that only one side has is no conflict. Two main titles that differ are no conflict when
+       artists (§6.3) of a piece of music that share no name and no external ID
+       are a conflict too. A value that only one side has is no conflict. Two main titles that differ are no conflict when
        nothing else differs, they carry no other live or remix mark, and one is
        a known title of the other record; the title that loses goes into `aka`.
        On a conflict, the default raises
@@ -2442,7 +2444,7 @@ ALEXA_DEVICE_ID            = "alexa_device_id"
 
 Provider-namespaced keys (`bandcamp_album_id`) follow the
 `<provider>_<entity>_id` pattern. Well-known key spellings are frozen for
-the v1.x line: renames are a breaking change.
+a major version line: renames are a breaking change.
 
 Per A7, when a fact has a typed field (e.g. `Release.bitrate`), it lives
 there and not in `external_ids`. The dict is for *third-party identifiers*,

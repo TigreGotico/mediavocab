@@ -199,7 +199,8 @@ Import via `from mediavocab.text import IDENTITY_FIELDS` or
 `from mediavocab.text.compare import IDENTITY_FIELDS`.
 
 `merge` and `merge_releases` compare each record with the result so far, by
-`compare`. For music, two artists that share no name are a conflict too.
+`compare`. For music, two artists that share no name and no
+external ID are a conflict too. The `work_hash` still reads the names.
 A value that only one record has is no conflict. A conflict raises
 `IdentityConflict`. `.fields` names the fields in conflict, `.field` is the
 first of them, and `.values` holds its two values. With `strict=False`, the
