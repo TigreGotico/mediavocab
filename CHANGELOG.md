@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.3a1](https://github.com/TigreGotico/mediavocab/tree/4.1.3a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.2a1...4.1.3a1)
+
+**Merged pull requests:**
+
+- fix: the title ratio is the same in both orders [\#190](https://github.com/TigreGotico/mediavocab/pull/190) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.1.2a1](https://github.com/TigreGotico/mediavocab/tree/4.1.2a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.1a1...4.1.2a1)
