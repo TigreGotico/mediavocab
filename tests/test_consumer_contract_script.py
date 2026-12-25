@@ -10,6 +10,7 @@ import re
 import runpy
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,26 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = runpy.run_path(str(ROOT / "scripts" / "consumer_contract.py"))
 pin_status, verdicts = SCRIPT["pin_status"], SCRIPT["verdicts"]
+
+def test_the_comparison_needs_no_packaging_outside_the_venv(tmp_path, monkeypatch):
+    """CI runs the script with an interpreter that has no ``packaging``."""
+    for name in ("packaging", "packaging.version"):
+        monkeypatch.setitem(sys.modules, name, None)
+    ran = []
+
+    def fake_run(command, **kwargs):
+        ran.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout="9.9.9\n")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    installed, summary = [], tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    SCRIPT["compare_with_release"](lambda *args: installed.append(args), Path("venv/bin/python"),
+                                   {"test_a": "boom"}, tmp_path, {})
+    assert installed == [("--no-deps", "--reinstall-package", "mediavocab", "mediavocab==9.9.9")]
+    assert ran[0][0] == "venv/bin/python" and ran[0][2:] == ["--newest", "mediavocab"]
+    assert "compared with mediavocab 9.9.9" in summary.read_text()
+
 
 # change: (files under mediavocab/, pattern, replacement)
 CHANGES = {
