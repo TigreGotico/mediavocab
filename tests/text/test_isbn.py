@@ -91,3 +91,8 @@ def test_isbn13_to_10_rejects_non_978_prefix():
     from mediavocab.text.isbn import isbn13_to_10
     # Well-formed 979- ISBN-13
     assert isbn13_to_10("9791000000000") is None
+
+
+def test_a_digit_that_is_not_decimal_is_dropped():
+    assert normalize_isbn("978030640615\u00b2") is None
+    assert isbn13_to_10("978\u00b2306406157") is None

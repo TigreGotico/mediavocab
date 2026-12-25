@@ -22,7 +22,8 @@ from mediavocab.models.work import Work, Release, _window_fault
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S,
-    TITLE_MIN, YEAR_WINDOW, any_title_agrees, best_ratio, both_numbered, compared_titles, disagree, other_version, same_name_form, same_written_artist, says_a_title, shared_medium, two_numbers,
+    TITLE_MIN, YEAR_WINDOW, any_title_agrees, best_ratio, both_numbered, compared_titles, disagree, may_be_one_work,
+    other_version, outline, same_name_form, same_written_artist, says_a_title, shared_medium, two_numbers,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -468,28 +469,51 @@ def _slot_key(appearance) -> tuple:
     return appearance.disc, appearance.position
 
 
+def _by_title(works: list, places: dict) -> Dict[str, list]:
+    """Each work with its outline, under its title."""
+    out: Dict[str, list] = {}
+    for work in works:
+        out.setdefault(work.title, []).append((work, outline(work, places)))
+    return out
+
+
+def _has_one(work: Work, places: dict, others: Dict[str, list]) -> bool:
+    """True when a work of ``others`` (``_by_title``) has no conflict with ``work``."""
+    # A work of the same title most often ends the search, so it is tried first.
+    if any(not _work_conflicts(work, other) for other, _ in others.get(work.title, ())):
+        return True
+    ours = outline(work, places)
+    return any(may_be_one_work(ours, theirs) and not _work_conflicts(work, other)
+               for title, same in others.items() if title != work.title for other, theirs in same)
+
+
 def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> None:
     """Join two track lists that hold the same works in each slot that both fill."""
     old = getattr(record, field)
+    if not tracks:
+        return
     slots: Dict[tuple, list] = {}
     for a in old:
         slots.setdefault(_slot_key(a), []).append(a.work)
     theirs: Dict[tuple, list] = {}
     for a in tracks:
         theirs.setdefault(_slot_key(a), []).append(a.work)
+    places: dict = {}
     for slot in slots.keys() & theirs.keys():
         for ours, others in ((slots[slot], theirs[slot]), (theirs[slot], slots[slot])):
-            if not all(any(not _work_conflicts(w, o) for o in others) for w in ours):
+            facts = _by_title(others, places)
+            if not all(_has_one(w, places, facts) for w in ours):
                 _log_conflict(titles, field, f"differs at disc {slot[0]}, position {slot[1]}")
                 return
     shown: Dict[tuple, set] = {}
     for a in old:
         shown.setdefault(_slot_key(a), set()).add(_words_of(a.title_override or a.work.title))
+    seen = _by_title([b.work for b in old], places)
     added = []
     losses: Dict[str, dict] = {}
     for a in tracks:
         slot, title = _slot_key(a), a.title_override or a.work.title
-        if slot not in slots and all(_work_conflicts(a.work, b.work) for b in old):
+        if slot not in slots and not _has_one(a.work, places, seen):
             added.append(a)
         # One work is one track, so the other title or the second slot of it goes.
         elif _words_of(title) not in shown.get(slot, ()):
@@ -500,10 +524,20 @@ def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> No
 
 
 def _join_relations(record: BaseModel, relations: list, conflicts) -> None:
-    old = record.relations
-    _extend(record, "relations", [
-        r for r in relations
-        if not any(o.kind == r.kind and not conflicts(o.target, r.target) for o in old)])
+    if not relations:
+        return
+    places: dict = {}
+    seen: Dict[Any, list] = {}
+    for o in record.relations:
+        work = o.target if isinstance(o.target, Work) else o.target.work
+        seen.setdefault(o.kind, []).append((o.target, outline(work, places)))
+    added = []
+    for r in relations:
+        ours = outline(r.target if isinstance(r.target, Work) else r.target.work, places)
+        if not any(may_be_one_work(ours, theirs) and not conflicts(target, r.target)
+                   for target, theirs in seen.get(r.kind, ())):
+            added.append(r)
+    _extend(record, "relations", added)
 
 
 def merge(*works: Work, strategy: Optional[MergeStrategy] = None,

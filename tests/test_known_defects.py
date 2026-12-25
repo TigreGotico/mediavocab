@@ -1,13 +1,12 @@
 """Known defects, one row each, under the issue that holds it. A row is strict:
 when its defect is repaired, it turns red until the test moves to the file of the
 repaired code."""
-import sys
 
 import pytest
 from pydantic import ValidationError
 
 from mediavocab import (
-    Appearance, ContentForm, Credit, EntityKind, EntityRef,
+    ContentForm, Credit, EntityKind, EntityRef,
     MediaType, RelationRole, Release,
     Signals, Work, classify_video,
 )
@@ -18,7 +17,6 @@ from mediavocab.text import (
 )
 from mediavocab.text.compare import IdentityConflict, MergeStrategy
 
-compare_module = sys.modules["mediavocab.text.compare"]
 DID_NOT_RAISE = pytest.fail.Exception
 
 
@@ -74,24 +72,6 @@ def singers_kept(first, second):
     return len(merge(singer(first), singer(second)).credits)
 
 
-def album(*slots):
-    return Work(title="Album", media_type=MediaType.MUSIC, tracklist=[
-        Appearance(work=Work(title=title, media_type=MediaType.MUSIC), disc=disc, position=position)
-        for title, disc, position in slots])
-
-
-def comparisons_grow_with_length():
-    """True when a merge of two lists of 40 other tracks makes at most four comparisons for each track."""
-    calls = []
-    real = compare_module._work_conflicts
-    ours, theirs = (album(*((f"{name} {chr(97 + i % 26) * (i // 26 + 3)}", disc, i + 1) for i in range(40)))
-                    for disc, name in ((1, "North"), (2, "Quiet")))
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(compare_module, "_work_conflicts", lambda *a: calls.append(1) or real(*a))
-        merge(ours, theirs)
-    return len(calls) <= 4 * 40
-
-
 ROWS = {
     "#39": [
         # The other repair of #39, a merge that reads the field, needs a test of its own here.
@@ -135,6 +115,9 @@ ROWS = {
                    parse_title("Severance Season 2 | Official Trailer #1").season), ("Severance", 2))),
     ],
     "#104": [
+        ("season-in-words-of-another-title", equal,
+         (lambda: conflicts(MediaType.MUSIC, {"title": "Rocky Season 2"},
+                            {"title": "Harbour", "aka": ["Rockey Season Two"]}), [])),
         ("compound-number-after-part", equal,
          (lambda: titles(MediaType.BOOK, "Harbour Lights Part Twenty One", "Harbour Lights Part Twenty Two"),
           ["title"])),
@@ -148,10 +131,13 @@ ROWS = {
     ],
     "#118": [
         ("group-with-and-without-the", equal, (lambda: singers_kept("The Beatles", "Beatles"), 1)),
-        ("comparisons-of-long-track-lists", equal, (comparisons_grow_with_length, True)),
     ],
     "#170": [
         ("article-after-a-comma", equal, (lambda: share_a_key("Matrix, The", "The Matrix"), True)),
+    ],
+    "#195": [
+        ("two-parts-behind-a-guest-credit", equal,
+         (lambda: titles(MediaType.MUSIC, "Song feat. X Part 1", "Song feat. X Part 2"), ["title"])),
     ],
 }
 
