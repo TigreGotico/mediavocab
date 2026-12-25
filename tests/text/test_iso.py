@@ -180,6 +180,14 @@ def test_the_own_name_of_a_country_is_its_code(name, code):
     assert Work(title="x", media_type=MediaType.MOVIE, country=unicodedata.normalize("NFD", name)).country == code
 
 
-@pytest.mark.parametrize("name", ["DDR", "GDR", "SUN", "CSK"])
+# The alpha-3 codes of ISO 3166-3 (iso-codes 4.20.1), without ATF, which is a
+# current code too, and GDR, the sports code of East Germany.
+FORMER_ALPHA_3 = [
+    "AFI", "ANT", "ATB", "ATN", "BUR", "BYS", "CSK", "CTE", "DDR", "DHY", "FXX", "GEL", "HVO", "JTN", "MID",
+    "NHB", "NTZ", "PCI", "PCZ", "PUS", "RHO", "SCG", "SKM", "SUN", "TMP", "VDR", "WAK", "YMD", "YUG", "ZAR",
+]
+
+
+@pytest.mark.parametrize("name", [*FORMER_ALPHA_3, "GDR"])
 def test_the_code_of_a_former_state_stays_as_written(name):
     assert Signals(country=name).country == name

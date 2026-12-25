@@ -66,3 +66,8 @@ def test_two_names_with_one_external_id_are_one_artist(first, second):
 def test_two_names_with_two_external_ids_stay_two_artists():
     with pytest.raises(IdentityConflict):
         merge(_by("Ye", musicbrainz="x"), _by("Kanye West", musicbrainz="y"), strict=True)
+
+
+def test_an_empty_external_id_does_not_count():
+    with pytest.raises(IdentityConflict):
+        merge(_by("Prince", musicbrainz=""), _by("Queen", musicbrainz=""), strict=True)

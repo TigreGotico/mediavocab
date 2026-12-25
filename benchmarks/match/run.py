@@ -24,7 +24,8 @@ def load() -> list:
     rows = []
     for name in ("pairs.jsonl", "hard.jsonl", "hand.jsonl"):
         with (HERE / name).open(encoding="utf-8") as lines:
-            rows += [json.loads(line) | {"hard": name != "pairs.jsonl"} for line in lines]
+            rows += [json.loads(line) | {"hard": name != "pairs.jsonl", "hand": name == "hand.jsonl"}
+                     for line in lines]
     return rows
 
 
@@ -83,7 +84,9 @@ def false_matches(rows: list) -> dict:
 
 
 def run() -> dict:
-    rows = [measure(row) for row in load()]
+    rows, hand = [], []
+    for row in load():
+        (hand if row["hand"] else rows).append(measure(row))
     headline = [r for r in rows if r["kind"] != OUTSIDE_HEADLINE]
     hard = [r for r in headline if r["kind"] != EASY]
     plain = [r for r in headline if not r["hard"]]
@@ -100,6 +103,7 @@ def run() -> dict:
         "by_medium_without_one_side_lacks": {
             m: scores([r for r in hard if r["medium"] == m]) for m in media},
         "by_kind": by_kind(rows),
+        "hand": scores(hand) | {"by_kind": by_kind(hand)},
     }
 
 

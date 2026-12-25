@@ -17,7 +17,12 @@ from mediavocab.text._iso_data import (
 _LOG = logging.getLogger(__name__)
 # States that no longer exist. A value that names one stays as written.
 _FORMER_COUNTRIES = frozenset({
-    "an", "bu", "cs", "dd", "su", "tp", "yd", "yu", "zr", "csk", "ddr", "gdr", "sun", "ussr", "soviet union",
+    "an", "bu", "cs", "dd", "su", "tp", "yd", "yu", "zr",
+    # The alpha-3 codes of ISO 3166-3, without ATF, which is a current code too.
+    "afi", "ant", "atb", "atn", "bur", "bys", "csk", "cte", "ddr", "dhy", "fxx", "gel", "hvo",
+    "jtn", "mid", "nhb", "ntz", "pci", "pcz", "pus", "rho", "scg", "skm", "sun", "tmp", "vdr",
+    "wak", "ymd", "yug", "zar",
+    "gdr", "ussr", "soviet union",
     "yugoslavia", "socialist federal republic of yugoslavia", "czechoslovakia",
     "east germany", "german democratic republic", "german democratic republic (gdr)",
     "west germany", "serbia and montenegro", "netherlands antilles", "zaire",

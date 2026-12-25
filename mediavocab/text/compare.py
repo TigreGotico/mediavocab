@@ -361,7 +361,7 @@ def _words_of(text: str) -> str:
 
 def _same_person(a: EntityRef, b: EntityRef) -> bool:
     """External IDs of one kind decide; without them, the name does."""
-    shared = a.external_ids.keys() & b.external_ids.keys()
+    shared = [k for k, v in a.external_ids.items() if v and b.external_ids.get(k)]
     if shared:
         return all(a.external_ids[k] == b.external_ids[k] for k in shared)
     return _words_of(a.name) == _words_of(b.name)

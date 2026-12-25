@@ -12,8 +12,8 @@ The script measures the mediavocab that Python imports, and prints its path.
 
 | Line in `results.json` | Precision | Recall | F1 |
 | :--- | ---: | ---: | ---: |
-| `headline` | 0.991 | 0.893 | 0.940 |
-| `headline_without_one_side_lacks` | 0.981 | 0.811 | 0.888 |
+| `headline` | 0.991 | 0.893 | 0.939 |
+| `headline_without_one_side_lacks` | 0.980 | 0.810 | 0.887 |
 | `headline_without_hard` | 0.989 | 0.883 | 0.933 |
 | `headline_without_hard_or_one_side_lacks` | 0.973 | 0.762 | 0.855 |
 
@@ -197,7 +197,8 @@ The sources give fewer pairs than wanted for some kinds:
 ## Hand-written pairs
 
 `hand.jsonl` holds titles that no source of the set has. A person wrote them, and
-their ids mean nothing outside the file. `run.py` scores them with the hard pairs.
+their ids mean nothing outside the file. `run.py` scores them on their own, in
+the `hand` part of `results.json`. No other part counts them.
 
 | `kind` | `same` | The two titles |
 | :--- | :--- | :--- |
