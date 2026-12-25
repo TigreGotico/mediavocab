@@ -72,7 +72,7 @@ missed field.
 | scene (file names) | 69 | 0.528 | 0.000 |
 
 The anime and scene names are file names, so the first row leaves them out. The parser is the same
-in both figures. It reads titles well and file names badly: it gets the title of 3 of the
+in all rows. It reads titles well and file names badly: it gets the title of 3 of the
 140 file names right. In the anime and scene names, the source format has an F1 of 0.920 and
 0.897.
 <!-- /figure -->

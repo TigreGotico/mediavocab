@@ -74,7 +74,7 @@ def titles_block(rows):
            f"{worst['name']} names ({worst['f1']:.2f}), and {every['f1']:.2f} on all names; on file names it has "
            f"{first['f1']:.2f} ({first['name']}) and {second['f1']:.2f} ({second['name']})")
     files = (f"The {first['name']} and {second['name']} names are file names, so the first row leaves them out. "
-             f"The parser is the same\nin both figures. It reads titles well and file names badly: it gets the "
+             f"The parser is the same\nin all rows. It reads titles well and file names badly: it gets the "
              f"title of {first['title_right'] + second['title_right']} of the\n"
              f"{first['names'] + second['names']} file names right. In the {first['name']} and {second['name']} "
              f"names, the source format has an F1 of {first['source_format_f1']:.3f} and\n"

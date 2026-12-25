@@ -176,7 +176,7 @@ def _factors(query: Work, candidate: Work) -> tuple:
     ours = list(filter(says_a_title, [*query.aka, *(lt.title for lt in query.localized_titles)]))
     theirs = list(filter(says_a_title, [*candidate.aka, *(lt.title for lt in candidate.localized_titles)]))
     if both_numbered(mine, main):
-        ours = theirs = []  # no other title joins two numbers when both titles have one
+        ours = theirs = []  # no other title joins two numbers of one title: "Rocky 2" and "Rocky 3"
     title = _main_title_ratio(mine, main, ours, theirs)
     # An other title keeps the form of its source, so try the given main titles too.
     if ((ours or theirs) and title < 1.0 and (mine, main) != (query.title, candidate.title)
