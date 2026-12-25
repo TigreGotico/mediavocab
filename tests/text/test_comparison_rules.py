@@ -2,7 +2,7 @@
 import pytest
 
 from mediavocab import MediaType, Signals, Work, compare_signals, signal_hash
-from mediavocab.models.signals import match_quality
+from mediavocab.models.signals import match_quality, signals_from
 from mediavocab.text import IdentityConflict, compare, merge, score, score_breakdown, work_hash
 
 
@@ -355,3 +355,37 @@ def test_two_volume_numbers_are_two_titles(a, b):
 def test_one_volume_number_in_two_forms_is_one_title(a, b):
     assert _signals("title", a, b, MediaType.BOOK) == []
     assert _signals("title", b, a, MediaType.BOOK) == []
+
+
+@pytest.mark.parametrize("a, b", [
+    ("Jujutsu Kaisen Volume 0", "Jujutsu Kaisen Vol. 2"),
+    ("Saga #0", "Saga Vol. 7"),
+    ("Harbour Lights Part 0", "Harbour Lights Pt. 2"),
+    ("Harbour Lights Vol. 0", "Harbour Lights Vol. 1"),
+    ("Harbour Lights (Vol 0)", "Harbour Lights (Vol 1)"),
+    ("Harbour Lights (Part One)", "Harbour Lights (Part Two)"),
+    ("Harbour Lights (Volume One)", "Harbour Lights (Volume Two)"),
+])
+def test_zero_and_number_words_are_volume_numbers(a, b):
+    for x, y in ((a, b), (b, a)):
+        assert _signals("title", x, y, MediaType.BOOK) == ["title"]
+        assert _works("title", x, y, MediaType.BOOK) == ["title"]
+
+
+@pytest.mark.parametrize("a, b", [
+    ("Harbour Lights (Vol 0)", "Harbour Lights Vol. 0"),
+    ("Harbour Lights (Volume Two)", "Harbour Lights Vol. 2"),
+    ("Harbour Lights (Part Time)", "Harbour Lights"),
+])
+def test_zero_and_number_words_in_two_forms_are_one_title(a, b):
+    assert _signals("title", a, b, MediaType.BOOK) == []
+    assert _signals("title", b, a, MediaType.BOOK) == []
+
+
+@pytest.mark.parametrize("main, aka", [("Harbour Lights (Vol 2)", "Luzes"), ("Luzes", "Harbour Lights (Vol 2)")])
+def test_another_volume_among_the_other_titles_does_not_score_in_either_order(main, aka):
+    one = Work(title="Harbour Lights (Vol 1)", media_type=MediaType.BOOK)
+    two = Work(title=main, media_type=MediaType.BOOK, aka=[aka])
+    assert max(score(one, two), score(two, one)) < 0.9
+    signals = [signals_from(w) for w in (one, two)]
+    assert match_quality(*signals) == match_quality(*signals[::-1]) < 0.9

@@ -133,6 +133,8 @@ def _number_at(words: List[str], i: int) -> Optional[int]:
     if _ARABIC.fullmatch(word):
         return int(word)
     if i and words[i - 1] in _COUNTED:
+        if word == "0":
+            return 0
         return _NUMBER_WORDS.get(word) or _ROMAN.get(word) or _ordinal(word)
     # One letter is a word: "I", "C".
     return _ROMAN.get(word) if len(word) > 1 else None
@@ -162,7 +164,7 @@ def _other_inner_number(na: str, nb: str) -> bool:
     if len(differ) != 1:
         return False
     first, second = _number_at(x, differ[0]), _number_at(y, differ[0])
-    return bool(first and second and first != second)
+    return first is not None and second is not None and first != second
 
 
 def _sequel(normalized: str) -> Tuple[str, Optional[int], bool]:
@@ -177,9 +179,9 @@ def _sequel(normalized: str) -> Tuple[str, Optional[int], bool]:
                 return " ".join(words[:-2] + [last]), number, False
         number = int(last) if _ARABIC.fullmatch(last) else _ROMAN.get(last)
         counted = words[-2] in _COUNTED
-        if not number and counted:
-            number = _NUMBER_WORDS.get(last) or _ordinal(last)
-        if number:
+        if number is None and counted:
+            number = 0 if last == "0" else _NUMBER_WORDS.get(last) or _ordinal(last)
+        if number is not None:
             # After "part" a single letter is no word.
             return " ".join(words[:-1]), number, len(last) == 1 and last.isalpha() and not counted
     return " ".join(words), None, False
@@ -202,10 +204,11 @@ def _other_number(x: tuple, y: tuple) -> bool:
     from the year at their end. A number on one side only differs when it is not
     1 and the other title is the rest of the numbered one."""
     (rest_a, number_a, _), (rest_b, number_b, _) = x, y
-    if number_a and number_b:
+    if number_a is not None and number_b is not None:
         return number_a != number_b
-    if number_a or number_b:
-        return (number_a or number_b) != 1 and rest_a.replace(" ", "") == rest_b.replace(" ", "")
+    if number_a is not None or number_b is not None:
+        only = number_b if number_a is None else number_a
+        return only != 1 and rest_a.replace(" ", "") == rest_b.replace(" ", "")
     # "Annual 2009" and "Annual 2010"; the rest of each title is all of it here.
     year_a, year_b = _YEAR_AT_END.fullmatch(rest_a), _YEAR_AT_END.fullmatch(rest_b)
     return bool(year_a and year_b and year_a[1] == year_b[1] and year_a[2] != year_b[2])
@@ -221,7 +224,7 @@ _NUMBERED = re.compile(
     re.IGNORECASE)
 # The same mark and number in brackets, with no number in a later bracket.
 _BRACKETED_NUMBER = re.compile(
-    rf"(?<!\s)\s*[(\[]\s*((?:{_VOLUME_MARK}|{_PART_MARK})\s*(?:[0-9]{{1,3}}|[ivxl]+))\s*[)\]]"
+    rf"(?<!\s)\s*[(\[]\s*((?:{_VOLUME_MARK}|{_PART_MARK})\s*(?:[0-9]{{1,3}}|[^\W\d_]+))\s*[)\]]"
     r"(?:\s*[(\[][^()\[\]0-9]*[)\]])*$",
     re.IGNORECASE)
 
@@ -511,7 +514,7 @@ def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
     if not pair:
         return False
     (rest_a, number_a, _), (rest_b, number_b, _) = pair
-    if number_a and number_b:
+    if number_a is not None and number_b is not None:
         return number_a == number_b and _reaches(rest_a, rest_b)
     # "Dune: Part One" is "Dune": no number is 1 only after a word such as "part".
     numbered, other = (rest_a, rest_b) if number_a else (rest_b, rest_a)
@@ -522,7 +525,7 @@ def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
 def _stem(title: str) -> str:
     """The title without its sequel number or the year at its end."""
     rest, number, _ = _sequel(normalize(title))
-    year = None if number else _YEAR_AT_END.fullmatch(rest)
+    year = None if number is not None else _YEAR_AT_END.fullmatch(rest)
     return year[1] if year else rest
 
 
@@ -585,8 +588,10 @@ def best_ratio(ours: List[str], theirs: List[str], others: Optional[int] = None)
     if len(ours) == len(theirs) == 1:
         return title_score(ours[0], theirs[0])
     left, right = ([(t, normalize(t)) for t in titles] for titles in (ours, theirs))
-    # Titles that normalize() writes alike score 1.0, the most there is.
-    if not {text for _, text in left if text}.isdisjoint(text for _, text in right):
+    # Titles that normalize() writes alike score 1.0, the most there is, unless
+    # it dropped a bracket with another volume number.
+    alike = {text for _, text in left if text} & {text for _, text in right}
+    if alike and any(title_score(a, b) == 1.0 for a, x in left if x in alike for b, y in right if x == y):
         return 1.0
     # The ratio of every pair costs too much for records with many other titles.
     if others is not None:

@@ -81,8 +81,10 @@ numbers.
 One number can follow different words. "Vol. 3", "Volume 3", "v. 3", "Tome 3",
 "Band 3", "nº 3" and "#3" are one form, and so are "Part 2" and "Pt. 2". A
 volume and a part stay different. When both titles have such a word and a
-number, the number also counts with a leading zero or in brackets: "(Vol 02)"
-is "Vol. 2", and "(Vol 1)" is not "(Vol 2)".
+number, 0 counts, and the number also counts with a leading zero or in
+brackets: "(Vol 02)" is "Vol. 2", "(Part One)" is "Part 1", and "(Vol 1)" is not
+"(Vol 2)". "(Book 2)", "(Vol 2.5)", "(Vol. 1-3)" and "(Volume 2 of 5)" are not
+read.
 
 Two titles that are equal apart from a different year at the end, such as
 "annual 2009" and "annual 2010", do not agree. `score` and `match_quality` give
