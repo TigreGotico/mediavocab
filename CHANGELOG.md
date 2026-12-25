@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.5a2](https://github.com/TigreGotico/mediavocab/tree/4.0.5a2) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.5a1...4.0.5a2)
+
+**Merged pull requests:**
+
+- docs: a benchmarks page with two figures drawn from the committed results [\#142](https://github.com/TigreGotico/mediavocab/pull/142) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.5a1](https://github.com/TigreGotico/mediavocab/tree/4.0.5a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.4a1...4.0.5a1)
@@ -382,10 +390,6 @@
 ## [1.1.0a1](https://github.com/TigreGotico/mediavocab/tree/1.1.0a1) (2026-06-22)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.0.1a1...1.1.0a1)
-
-**Merged pull requests:**
-
-- feat: resolve 2026-05 taxonomy audit \(relations, genres, external-id reconciliation\) [\#5](https://github.com/TigreGotico/mediavocab/pull/5) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [1.0.1a1](https://github.com/TigreGotico/mediavocab/tree/1.0.1a1) (2026-05-11)
 
