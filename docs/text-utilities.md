@@ -102,6 +102,26 @@ trailing "CBE", "OBE" or "MBE", do not count. A name that
 is only a part of another name is another artist: "Prince" is not "Prince
 Royce".
 
+### Live and remix marks
+
+For music, a title whose trailing bracket or " - " tail says "live" or "remix"
+does not agree with a title that has no such mark: "Lover" and "Lover (Live from
+Paris)" are two recordings. `compare`, `compare_signals`, `score` and
+`match_quality` all read the mark. "live" counts alone, at the end of the tail,
+or before a place or a year, so "(Live and Let Die)" is a name. The record
+without the mark agrees when its `edition` says "live" or "remix". The words are
+in the `version_*.voc` files of each locale.
+
+Two marked titles are compared as titles: "Live in Paris" and "Live in Tokyo"
+agree. `signal_hash` and `match_keys` do not read the mark.
+
+### Known limits
+
+- Two releases of one artist with the same title and no mark agree, such as a
+  single and an album. No field of `Signals` tells them apart.
+- A live album whose title one catalogue writes without "Live" does not agree
+  with the title that has it.
+
 ## `mediavocab.text.compare`
 
 ```python
