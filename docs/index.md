@@ -70,9 +70,8 @@ so `[]` says that no field conflicts.
 - Series and episodes: [works](mediavocab_spec.md#53-works), [store records](patterns/storing.md) and
   [write a provider](patterns/writing-a-provider.md).
 - Books in volumes: [volumes and parts](mediavocab_spec.md#65-compare-and-score) and
-  [match two records](patterns/matching.md).
-- Podcasts: [channels and programmes](mediavocab_spec.md#53-works) and
-  [playlists and channels](patterns/playlists-and-channels.md).
+  [text utilities](text-utilities.md#mediavocabtextidentity).
+- Podcasts: [channels and programmes](mediavocab_spec.md#53-works).
 
 ## Pages
 
