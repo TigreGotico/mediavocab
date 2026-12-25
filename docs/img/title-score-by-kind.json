@@ -4,9 +4,14 @@
   "names": 461,
   "f1": 0.9537,
   "exact": 0.9328,
-  "file_names": false,
-  "all_names": 601,
-  "all_names_f1": 0.7518
+  "file_names": false
+ },
+ {
+  "name": "all names",
+  "names": 601,
+  "f1": 0.7518,
+  "exact": 0.7171,
+  "file_names": false
  },
  {
   "name": "plain",

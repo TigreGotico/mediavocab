@@ -32,18 +32,17 @@ def match_data():
 
 def titles_data():
     """One row for each kind of name: titles first, then file names, the lowest F1 first.
-    The first row is the headline, the titles without the file names."""
+    The first two rows are the headline, the titles without the file names, and all names."""
     results = _results("titles")
     rows = [{"name": kind, "names": s["rows"], "f1": s["f1"], "exact": s["exact"],
              "title_right": s["by_field"]["title"]["right"],
              "source_format_f1": s["by_field"]["source_format"]["f1"],
              "file_names": kind in ("anime", "scene")}
             for kind, s in results["by_kind"].items()]
-    headline = results["headline"]
-    total = {"name": "titles without file names", "names": headline["rows"], "f1": headline["f1"],
-             "exact": headline["exact"], "file_names": False, "all_names": results["all_names"]["rows"],
-             "all_names_f1": results["all_names"]["f1"]}
-    return [total, *sorted(rows, key=lambda r: (r["file_names"], r["f1"]))]
+    totals = [{"name": name, "names": results[key]["rows"], "f1": results[key]["f1"],
+               "exact": results[key]["exact"], "file_names": False}
+              for key, name in (("headline", "titles without file names"), ("all_names", "all names"))]
+    return [*totals, *sorted(rows, key=lambda r: (r["file_names"], r["f1"]))]
 
 
 def _number(value):
@@ -68,18 +67,17 @@ def match_block(rows):
 
 def titles_block(rows):
     rows = [{**r, "name": r["name"].replace("_", " and ")} for r in rows]
-    total = rows[0]
-    worst = next(r for r in rows[1:] if not r["file_names"])
+    titles, every = rows[:2]
+    worst = next(r for r in rows[2:] if not r["file_names"])
     first, second = [r for r in rows if r["file_names"]]
-    alt = (f"parse_title has an F1 of {total['f1']:.2f} on the titles without file names, lowest on {worst['name']} names "
-           f"({worst['f1']:.2f}); on file names it has {first['f1']:.2f} ({first['name']}) and "
-           f"{second['f1']:.2f} ({second['name']})")
-    files = (f"The {first['name']} and {second['name']} names are file names, so the first row leaves them out.\n"
-             f"Over all {total['all_names']} names, the same parser has an F1 of {total['all_names_f1']:.3f}. "
-             f"The difference\nfrom {total['f1']:.3f} comes from the names in the figure, not from the parser.\n"
-             f"The title is right in {first['title_right']} of {first['names']} {first['name']} names and "
-             f"{second['title_right']} of {second['names']} {second['name']} names. In the\n"
-             f"same names, the source format has an F1 of {first['source_format_f1']:.3f} and "
+    alt = (f"parse_title has an F1 of {titles['f1']:.2f} on the titles without file names, lowest on "
+           f"{worst['name']} names ({worst['f1']:.2f}), and {every['f1']:.2f} on all names; on file names it has "
+           f"{first['f1']:.2f} ({first['name']}) and {second['f1']:.2f} ({second['name']})")
+    files = (f"The {first['name']} and {second['name']} names are file names, so the first row leaves them out. "
+             f"The parser is the same\nin both figures. It reads titles well and file names badly: it gets the "
+             f"title of {first['title_right'] + second['title_right']} of the\n"
+             f"{first['names'] + second['names']} file names right. In the {first['name']} and {second['name']} "
+             f"names, the source format has an F1 of {first['source_format_f1']:.3f} and\n"
              f"{second['source_format_f1']:.3f}.")
     return f"![{alt}](img/title-score-by-kind.png)\n\n" + _table(
         ["Kind of name", "Names", "F1", "All fields right"],

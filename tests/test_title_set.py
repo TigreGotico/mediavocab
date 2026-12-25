@@ -122,5 +122,5 @@ def test_file_names_are_scored_apart_from_the_headline():
     assert result["by_field"]["title"]["labelled"] == result["headline"]["rows"]
     assert result["all_names"]["rows"] == len(run.load())
     readme = (FOLDER / "README.md").read_text(encoding="utf-8")
-    for key in ("headline", "all_names"):
+    for key in ("headline", "file_names", "all_names"):
         assert f"{result[key]['rows']} names" in readme and f"{result[key]['f1']:.3f}" in readme
