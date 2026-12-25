@@ -64,6 +64,10 @@ _CLEANUP_RE = re.compile(r"(?:[\s,;:\[\(\{【]|(?<=\s)[-–—])+$")
 _LEADING_RE = re.compile(r"^[\s,;:\]\)\}】\-–—]+")
 _OTHER_SCRIPT_RE = re.compile(r"[\u0600-\u06ff\u3040-\u30ff\u3400-\u9fff]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
+_NON_LATIN_LETTER_RE = re.compile(r"[^\W\d_A-Za-z\u00aa\u00ba\u00c0-\u024f\u1e00-\u1eff]")
+# What follows a bracket that starts a name: "(500) Days of Summer".
+_WORD_AFTER_RE = re.compile(r"\s+[^\W\d_]")
+_NUMBER_ONLY_RE = re.compile(r"\s*\d*\s*(?=[\[(]|$)")
 # The last " - " tail of a name.
 _LAST_TAIL_RE = re.compile(r"(?<=\s[-–—]\s)[^-–—()\[\]{}【】|]+$")
 # A year that ends a tail without a comma is read as the year of the name.
@@ -263,6 +267,9 @@ def _find_marks(text: str, lang: Optional[str]) -> List[_Mark]:
     count = rf"\b\d+\s+(?:{_words('episode_count', lang)})\b"
     marks += [_Mark(*m.span()) for m in re.finditer(count, text, re.IGNORECASE)]
     for m in _LANG_BRACKET_RE.finditer(text):
+        # "[REC] 2" is a name: a language mark has more than a number after it.
+        if m.start() == 0 and _NUMBER_ONLY_RE.match(text, m.end()):
+            continue
         code = m.group(0).strip("[]() ")
         known = not _mark("marker_bracket", lang).fullmatch(code)
         marks.append(_Mark(*m.span(), hint=code.lower() if known else None, always=m.group(2) is None))
@@ -455,12 +462,13 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
 
     def _collect_aka(mo):
         content = mo.group(1).strip()
+        leads = not mo.string[:mo.start()].strip() and _WORD_AFTER_RE.match(mo.string, mo.end())
         if _EPISODE_END in mo.string[:mo.start()]:
             return ""
         if re.fullmatch(r"\d{4}", content):
             return mo.group(0)
         if re.fullmatch(r"[\d\s\-–—]+", content):
-            return ""
+            return mo.group(0) if leads else ""
         if _END in content or _EPISODE_END in content:
             return _END
         if len(content) < 4:
@@ -471,6 +479,13 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         if bracket_marks.fullmatch(content):
             return ""
         if (rx := _re("title_bracket", lang)) and rx.match(content):
+            return mo.group(0)
+        # Words that no list knows are a part of the name, unless they stand
+        # in another script or in a line that carries tags of a release.
+        rest = mo.string[:mo.start()] + mo.string[mo.end():]
+        tagged = year is not None or source_format or language_hint
+        if bool(_NON_LATIN_LETTER_RE.search(content)) == bool(_NON_LATIN_LETTER_RE.search(rest)) and (
+                leads or not tagged):
             return mo.group(0)
         aka.extend(_split_scripts(content))
         return ""

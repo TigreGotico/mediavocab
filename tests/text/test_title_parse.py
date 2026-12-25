@@ -138,7 +138,7 @@ class TestFormat:
 
 class TestAKA:
     def test_parenthetical_short_phrases_kept_in_aka(self):
-        r = parse_title("The Matrix (Or: Reloaded Edition Notes)")
+        r = parse_title("The Matrix (Or: Reloaded Edition Notes) 1999")
         assert any("Reloaded" in a for a in r.aka)
 
     def test_resolution_does_not_pollute_aka(self):
@@ -471,3 +471,46 @@ def test_a_year_that_ends_a_tail_is_still_the_year():
     r = parse_title("Artist - Live at X 1979")
     assert (r.title, r.year) == ("Artist - Live at X", 1979)
 
+
+@pytest.mark.parametrize("raw", [
+    "Sweet Dreams (Are Made of This)",
+    "You Make Me Feel (Mighty Real)",
+    "Another Brick in the Wall (Part 2)",
+    "(I Can't Get No) Satisfaction",
+    "(500) Days of Summer",
+    "[REC] 2",
+    "[REC]",
+])
+def test_a_bracket_that_no_list_knows_stays_in_the_name(raw):
+    r = parse_title(raw)
+    assert r.title == raw
+    assert r.aka == []
+
+
+@pytest.mark.parametrize("raw", [
+    "Some Name (Official)",
+    "Some Name (Music Video)",
+    "Some Name (Lyric Video)",
+    "Some Name (Old Time Radio)",
+    "Some Name (Full Movie)",
+])
+def test_a_tag_in_a_bracket_leaves(raw):
+    r = parse_title(raw)
+    assert r.title == "Some Name"
+    assert r.aka == []
+
+
+@pytest.mark.parametrize("raw, title, aka", [
+    ("Pulse (Kairo) [2001]", "Pulse", "Kairo"),
+    ("Snowdrop (Floco de neve) Dublado 720p", "Snowdrop", "Floco de neve"),
+    ("Dynamite (다이너마이트)", "Dynamite", "다이너마이트"),
+])
+def test_another_name_is_still_an_aka(raw, title, aka):
+    r = parse_title(raw)
+    assert r.title == title
+    assert r.aka == [aka]
+
+
+def test_a_name_keeps_its_leading_bracket_with_a_year():
+    r = parse_title("(Don't Fear) The Reaper (1976)")
+    assert (r.title, r.year, r.aka) == ("(Don't Fear) The Reaper", 1976, [])

@@ -262,6 +262,14 @@ and `compare_signals` reads it there. Such a mark gives no `aka`, no edition and
 no year. The one exception is a year after a comma, as in "(Live at Paris, 1972)". A mark in another piece between pipes
 leaves with that piece.
 
+A bracket leaves the title when a list knows its content: a year, a
+language, a format, an edition or an upload tag such as "(Music Video)". Other
+words are a part of the name, as in "Sweet Dreams (Are Made of This)". A round
+bracket of other words gives an `aka` and leaves the title in two cases. Its
+letters are Latin and those of the rest are not, or the reverse. Or the line has
+a year, a language or a format, as in "Pulse (Kairo) [2001]", and the bracket
+does not start the name.
+
 The title ends at an upload mark: a language, a picture size, a codec, a
 season or an episode. Most of these words are also words of names, as in
 "Street Fighter 2 HD Remix". Such a mark counts only in a bracket, at the end,

@@ -47,6 +47,8 @@ label too. When a reader cannot decide a field, the row is not in the set.
   one, is `aka`: in brackets, in another script or after a dash. A slash inside
   one script stays in the title.
 - A subtitle is part of the name, after a colon or a dash.
+- Words in brackets that are no year, language, format, edition or upload mark
+  are part of the name, as in "Sweet Dreams (Are Made of This)".
 - "(TV)" after the name of an anime marks the series. It is not part of the
   title and it names no source.
 - A trailer has the title of its film.
@@ -126,7 +128,7 @@ that pass alone can fail together.
 | Test data of [anitopy](https://github.com/igorcmoura/anitopy) | [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) | anime names |
 | Wikipedia article titles (en, pt, ja) | CC BY-SA 4.0 | names of works and programmes |
 | Item names of the Internet Archive | as each row says | names of uploads |
-| Release and release group names of [MusicBrainz](https://musicbrainz.org) | CC0 1.0 | names with a live or remix mark |
+| Release and release group names of [MusicBrainz](https://musicbrainz.org) | CC0 1.0 | names with a live or remix mark and names with words in brackets |
 
 The rows of each source keep its licence. A disambiguation in brackets at the
 end of a Wikipedia title is not part of the name. The names of guessit that
