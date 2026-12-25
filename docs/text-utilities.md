@@ -139,9 +139,9 @@ they have an equal one. Else it keeps both credits, so no ID moves. So `merge`
 of "Pink" with an ID and "P!nk" without one holds two credits, and its
 `work_hash` is not that of "Pink". An exact name joins its own credit before a
 form of it: "Lina" and "Li Na" stay two credits when one record has both and
-the other has one of them.
-Лель", cannot be compared. `compare_signals` then lets the artist agree only
-when both records have a year or a runtime that agrees. Such a pair does not
+the other has one of them. Two names with no script in common, such as "Katya
+Lel" and "Катя Лель", cannot be compared. `compare_signals` then lets the artist
+agree only when both records have a year or a runtime that agrees. Such a pair does not
 vouch for a subtitle.
 
 ### Spellings of one title
