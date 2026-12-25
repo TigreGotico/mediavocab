@@ -1,23 +1,23 @@
 {
- "mediavocab": "3.0.2a7",
+ "mediavocab": "3.2.0a1",
  "headline": {
-  "positive": 937,
+  "positive": 1057,
   "negative": 1142,
-  "precision": 0.9763,
-  "recall": 0.8356,
-  "f1": 0.9005,
-  "signal_hash_equal": 0.0288,
-  "match_key_equal": 0.8901,
+  "precision": 0.9786,
+  "recall": 0.8221,
+  "f1": 0.8936,
+  "signal_hash_equal": 0.0596,
+  "match_key_equal": 0.8486,
   "match_key_collision": 0.4842
  },
  "headline_without_one_side_lacks": {
-  "positive": 433,
+  "positive": 553,
   "negative": 1142,
-  "precision": 0.9383,
-  "recall": 0.6674,
-  "f1": 0.78,
-  "signal_hash_equal": 0.0624,
-  "match_key_equal": 0.7621,
+  "precision": 0.9518,
+  "recall": 0.6781,
+  "f1": 0.792,
+  "signal_hash_equal": 0.1139,
+  "match_key_equal": 0.7107,
   "match_key_collision": 0.4842
  },
  "headline_without_hard": {
@@ -41,13 +41,13 @@
   "match_key_collision": 0.5276
  },
  "all_pairs": {
-  "positive": 1085,
+  "positive": 1205,
   "negative": 1142,
-  "precision": 0.9763,
-  "recall": 0.7226,
-  "f1": 0.8305,
-  "signal_hash_equal": 0.0249,
-  "match_key_equal": 0.7687,
+  "precision": 0.9786,
+  "recall": 0.722,
+  "f1": 0.8309,
+  "signal_hash_equal": 0.0523,
+  "match_key_equal": 0.7444,
   "match_key_collision": 0.4842
  },
  "false_matches": {
@@ -158,23 +158,23 @@
  },
  "by_medium": {
   "anime": {
-   "positive": 116,
+   "positive": 125,
    "negative": 89,
    "precision": 1.0,
-   "recall": 0.7759,
-   "f1": 0.8738,
-   "signal_hash_equal": 0.0345,
-   "match_key_equal": 0.7414,
+   "recall": 0.776,
+   "f1": 0.8739,
+   "signal_hash_equal": 0.032,
+   "match_key_equal": 0.72,
    "match_key_collision": 0.1236
   },
   "book": {
-   "positive": 130,
+   "positive": 159,
    "negative": 217,
-   "precision": 0.9643,
-   "recall": 0.6231,
-   "f1": 0.757,
-   "signal_hash_equal": 0.0231,
-   "match_key_equal": 0.7692,
+   "precision": 0.9674,
+   "recall": 0.5597,
+   "f1": 0.7092,
+   "signal_hash_equal": 0.0189,
+   "match_key_equal": 0.6604,
    "match_key_collision": 0.5899
   },
   "episode": {
@@ -188,55 +188,65 @@
    "match_key_collision": 0.5806
   },
   "film": {
-   "positive": 372,
+   "positive": 380,
    "negative": 363,
    "precision": 0.9971,
-   "recall": 0.914,
-   "f1": 0.9537,
+   "recall": 0.9132,
+   "f1": 0.9533,
    "signal_hash_equal": 0.0,
-   "match_key_equal": 0.9516,
+   "match_key_equal": 0.9474,
    "match_key_collision": 0.4077
   },
+  "game": {
+   "positive": 21,
+   "negative": 0,
+   "precision": 1.0,
+   "recall": 0.9524,
+   "f1": 0.9756,
+   "signal_hash_equal": 0.2381,
+   "match_key_equal": 0.2381,
+   "match_key_collision": null
+  },
   "music": {
-   "positive": 110,
+   "positive": 148,
    "negative": 171,
-   "precision": 0.8632,
-   "recall": 0.7455,
-   "f1": 0.8,
-   "signal_hash_equal": 0.1091,
-   "match_key_equal": 0.9273,
+   "precision": 0.9023,
+   "recall": 0.8108,
+   "f1": 0.8541,
+   "signal_hash_equal": 0.2905,
+   "match_key_equal": 0.9459,
    "match_key_collision": 0.6784
   },
   "series": {
-   "positive": 127,
+   "positive": 142,
    "negative": 178,
-   "precision": 0.9826,
-   "recall": 0.8898,
-   "f1": 0.9339,
-   "signal_hash_equal": 0.063,
-   "match_key_equal": 0.9134,
+   "precision": 0.9835,
+   "recall": 0.838,
+   "f1": 0.9049,
+   "signal_hash_equal": 0.0563,
+   "match_key_equal": 0.8521,
    "match_key_collision": 0.4382
   }
  },
  "by_medium_without_one_side_lacks": {
   "anime": {
-   "positive": 43,
+   "positive": 52,
    "negative": 89,
    "precision": 1.0,
-   "recall": 0.4186,
-   "f1": 0.5902,
-   "signal_hash_equal": 0.093,
-   "match_key_equal": 0.3023,
+   "recall": 0.4808,
+   "f1": 0.6494,
+   "signal_hash_equal": 0.0769,
+   "match_key_equal": 0.3269,
    "match_key_collision": 0.1236
   },
   "book": {
-   "positive": 126,
+   "positive": 155,
    "negative": 217,
-   "precision": 0.9625,
-   "recall": 0.6111,
-   "f1": 0.7476,
-   "signal_hash_equal": 0.0238,
-   "match_key_equal": 0.7619,
+   "precision": 0.9659,
+   "recall": 0.5484,
+   "f1": 0.6996,
+   "signal_hash_equal": 0.0194,
+   "match_key_equal": 0.6516,
    "match_key_collision": 0.5899
   },
   "episode": {
@@ -250,33 +260,43 @@
    "match_key_collision": 0.5806
   },
   "film": {
-   "positive": 131,
+   "positive": 139,
    "negative": 363,
-   "precision": 0.9903,
-   "recall": 0.7786,
-   "f1": 0.8718,
+   "precision": 0.9909,
+   "recall": 0.7842,
+   "f1": 0.8755,
    "signal_hash_equal": 0.0,
-   "match_key_equal": 0.8626,
+   "match_key_equal": 0.8561,
    "match_key_collision": 0.4077
   },
+  "game": {
+   "positive": 21,
+   "negative": 0,
+   "precision": 1.0,
+   "recall": 0.9524,
+   "f1": 0.9756,
+   "signal_hash_equal": 0.2381,
+   "match_key_equal": 0.2381,
+   "match_key_collision": null
+  },
   "music": {
-   "positive": 76,
+   "positive": 114,
    "negative": 171,
-   "precision": 0.803,
-   "recall": 0.6974,
-   "f1": 0.7465,
-   "signal_hash_equal": 0.1579,
-   "match_key_equal": 0.8947,
+   "precision": 0.875,
+   "recall": 0.7982,
+   "f1": 0.8349,
+   "signal_hash_equal": 0.3772,
+   "match_key_equal": 0.9298,
    "match_key_collision": 0.6784
   },
   "series": {
-   "positive": 42,
+   "positive": 57,
    "negative": 178,
-   "precision": 0.9355,
-   "recall": 0.6905,
-   "f1": 0.7945,
-   "signal_hash_equal": 0.1905,
-   "match_key_equal": 0.7381,
+   "precision": 0.9459,
+   "recall": 0.614,
+   "f1": 0.7447,
+   "signal_hash_equal": 0.1404,
+   "match_key_equal": 0.6316,
    "match_key_collision": 0.4382
   }
  },
@@ -414,72 +434,121 @@
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.7
   },
+  "positive/accent": {
+   "pairs": 9,
+   "share_of_side": 0.0075,
+   "compare_signals_match": 0.7778,
+   "signal_hash_equal": 0.1111,
+   "match_key_equal": 1.0
+  },
+  "positive/and_sign": {
+   "pairs": 6,
+   "share_of_side": 0.005,
+   "compare_signals_match": 0.1667,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "positive/apostrophe": {
+   "pairs": 5,
+   "share_of_side": 0.0041,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 0.2,
+   "match_key_equal": 0.8
+  },
+  "positive/article_position": {
+   "pairs": 7,
+   "share_of_side": 0.0058,
+   "compare_signals_match": 0.4286,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
   "positive/different_title": {
    "pairs": 148,
-   "share_of_side": 0.1364,
+   "share_of_side": 0.1228,
    "compare_signals_match": 0.0068,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "positive/digits_and_signs": {
+   "pairs": 15,
+   "share_of_side": 0.0124,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 0.2,
+   "match_key_equal": 0.8
+  },
+  "positive/number_spelling": {
+   "pairs": 31,
+   "share_of_side": 0.0257,
+   "compare_signals_match": 0.5484,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "positive/one_side_lacks": {
    "pairs": 504,
-   "share_of_side": 0.4645,
+   "share_of_side": 0.4183,
    "compare_signals_match": 0.9802,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "positive/other_language": {
    "pairs": 80,
-   "share_of_side": 0.0737,
+   "share_of_side": 0.0664,
    "compare_signals_match": 0.8,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.9
   },
+  "positive/packaging_word": {
+   "pairs": 48,
+   "share_of_side": 0.0398,
+   "compare_signals_match": 0.7917,
+   "signal_hash_equal": 0.6458,
+   "match_key_equal": 0.7917
+  },
   "positive/runtime_differs": {
    "pairs": 52,
-   "share_of_side": 0.0479,
+   "share_of_side": 0.0432,
    "compare_signals_match": 0.8846,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "positive/same_title": {
    "pairs": 158,
-   "share_of_side": 0.1456,
+   "share_of_side": 0.1311,
    "compare_signals_match": 0.9051,
    "signal_hash_equal": 0.1646,
    "match_key_equal": 1.0
   },
   "positive/subtitle_or_article": {
    "pairs": 32,
-   "share_of_side": 0.0295,
+   "share_of_side": 0.0266,
    "compare_signals_match": 0.25,
    "signal_hash_equal": 0.0312,
    "match_key_equal": 0.2188
   },
   "positive/title_variant": {
    "pairs": 59,
-   "share_of_side": 0.0544,
+   "share_of_side": 0.049,
    "compare_signals_match": 0.1525,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0339
   },
   "positive/volume_spelling": {
-   "pairs": 13,
-   "share_of_side": 0.012,
-   "compare_signals_match": 0.1538,
+   "pairs": 12,
+   "share_of_side": 0.01,
+   "compare_signals_match": 0.1667,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0
   },
   "positive/year_differs_more": {
    "pairs": 21,
-   "share_of_side": 0.0194,
+   "share_of_side": 0.0174,
    "compare_signals_match": 0.0,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
   "positive/year_off_by_one": {
    "pairs": 18,
-   "share_of_side": 0.0166,
+   "share_of_side": 0.0149,
    "compare_signals_match": 0.9444,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
