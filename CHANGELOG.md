@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.8a1](https://github.com/TigreGotico/mediavocab/tree/4.0.8a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.7a1...4.0.8a1)
+
+**Merged pull requests:**
+
+- fix: keep a live mark that only looks like a phrase, and bound the tails read [\#147](https://github.com/TigreGotico/mediavocab/pull/147) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.7a1](https://github.com/TigreGotico/mediavocab/tree/4.0.7a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.6a1...4.0.7a1)
@@ -378,10 +386,6 @@
 ## [1.3.0a3](https://github.com/TigreGotico/mediavocab/tree/1.3.0a3) (2026-06-27)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.3.0a2...1.3.0a3)
-
-**Merged pull requests:**
-
-- docs: timeless documentation cleanup [\#13](https://github.com/TigreGotico/mediavocab/pull/13) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [1.3.0a2](https://github.com/TigreGotico/mediavocab/tree/1.3.0a2) (2026-06-27)
 
