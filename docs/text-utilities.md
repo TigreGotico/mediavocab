@@ -267,13 +267,28 @@ read as any other text, so "Song - 2011 Remix" gives "Song - Remix" and the year
 month, a date or a year, so "(Live, Episode 5)" is read as any other bracket. A
 mark in another piece between pipes leaves with that piece.
 
-A bracket leaves the title when a list knows its content: a year, a
-language, a format, an edition or an upload tag such as "(Music Video)". Other
-words are a part of the name, as in "Sweet Dreams (Are Made of This)". A round
-bracket of other words gives an `aka` and leaves the title in two cases. Its
-letters are Latin and those of the rest are not, or the reverse. Or the line has
-a year, a language or a format, as in "Pulse (Kairo) [2001]", and the bracket
-does not start the name.
+What a bracket does depends on its content:
+
+| Content of the bracket | `title` | Also |
+| :--- | :--- | :--- |
+| a year, or a name with a country and a year | leaves | `year`; the name goes to `aka` |
+| a language mark, a format, a picture size or a codec | leaves | `language_hint` or `source_format` |
+| an edition that the lists know, as in "(Director's Cut)" | leaves | `edition` |
+| an upload mark, as in "(Official Video)" | leaves | |
+| a tag of `tag_bracket.voc`, as in "(Trailer)" | leaves | `aka` |
+| a live or remix mark | stays | |
+| "from" or "feat" words | stays | |
+| fewer than four characters | stays | |
+| three or more digits, not a year | leaves; stays when it starts the name | |
+| other words in a round bracket | stays | `aka` |
+| other words in a square bracket | stays | |
+
+Other words in a round bracket also leave the title in two cases, and stay in
+`aka`. The first case is a script change: the bracket has Latin letters only and
+the rest of the line does not, or the reverse. The second case is a line with a
+year, a language or a format, when the bracket does not start the name. So the
+title depends on the rest of the line: "Sweet Dreams (Are Made of This)" keeps
+its bracket, and "Sweet Dreams (Are Made of This) (1983)" gives "Sweet Dreams".
 
 The title ends at an upload mark: a language, a picture size, a codec, a
 season or an episode. Most of these words are also words of names, as in

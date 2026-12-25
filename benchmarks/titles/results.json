@@ -1,25 +1,25 @@
 {
  "mediavocab": "3.7.0a1",
  "headline": {
-  "rows": 593,
-  "exact": 0.7386,
-  "labelled": 1040,
-  "right": 743,
-  "wrong": 179,
-  "missed": 141,
-  "precision": 0.8059,
-  "recall": 0.7144,
-  "f1": 0.7574
+  "rows": 601,
+  "exact": 0.7171,
+  "labelled": 1051,
+  "right": 751,
+  "wrong": 196,
+  "missed": 143,
+  "precision": 0.793,
+  "recall": 0.7146,
+  "f1": 0.7518
  },
  "by_field": {
   "title": {
-   "labelled": 593,
-   "right": 441,
-   "wrong": 152,
+   "labelled": 601,
+   "right": 448,
+   "wrong": 153,
    "missed": 0,
-   "precision": 0.7437,
-   "recall": 0.7437,
-   "f1": 0.7437
+   "precision": 0.7454,
+   "recall": 0.7454,
+   "f1": 0.7454
   },
   "year": {
    "labelled": 94,
@@ -67,13 +67,13 @@
    "f1": 0.0
   },
   "edition": {
-   "labelled": 6,
+   "labelled": 8,
    "right": 2,
    "wrong": 1,
-   "missed": 3,
+   "missed": 5,
    "precision": 0.6667,
-   "recall": 0.3333,
-   "f1": 0.4444
+   "recall": 0.25,
+   "f1": 0.3636
   },
   "source_format": {
    "labelled": 94,
@@ -94,13 +94,13 @@
    "f1": 0.7207
   },
   "aka": {
-   "labelled": 14,
-   "right": 12,
-   "wrong": 6,
+   "labelled": 15,
+   "right": 13,
+   "wrong": 22,
    "missed": 2,
-   "precision": 0.6667,
-   "recall": 0.8571,
-   "f1": 0.75
+   "precision": 0.3714,
+   "recall": 0.8667,
+   "f1": 0.52
   }
  },
  "by_kind": {
@@ -109,11 +109,11 @@
    "exact": 0.0141,
    "labelled": 185,
    "right": 40,
-   "wrong": 87,
+   "wrong": 89,
    "missed": 72,
-   "precision": 0.315,
+   "precision": 0.3101,
    "recall": 0.2162,
-   "f1": 0.2564,
+   "f1": 0.2548,
    "by_field": {
     "title": {
      "labelled": 71,
@@ -199,7 +199,7 @@
     "aka": {
      "labelled": 0,
      "right": 0,
-     "wrong": 4,
+     "wrong": 6,
      "missed": 0,
      "precision": 0.0,
      "recall": null,
@@ -311,24 +311,24 @@
    }
   },
   "plain": {
-   "rows": 129,
-   "exact": 0.9535,
-   "labelled": 130,
-   "right": 124,
-   "wrong": 12,
-   "missed": 0,
-   "precision": 0.9118,
-   "recall": 0.9538,
-   "f1": 0.9323,
+   "rows": 137,
+   "exact": 0.8613,
+   "labelled": 141,
+   "right": 132,
+   "wrong": 25,
+   "missed": 2,
+   "precision": 0.8408,
+   "recall": 0.9362,
+   "f1": 0.8859,
    "by_field": {
     "title": {
-     "labelled": 129,
-     "right": 123,
-     "wrong": 6,
+     "labelled": 137,
+     "right": 130,
+     "wrong": 7,
      "missed": 0,
-     "precision": 0.9535,
-     "recall": 0.9535,
-     "f1": 0.9535
+     "precision": 0.9489,
+     "recall": 0.9489,
+     "f1": 0.9489
     },
     "year": {
      "labelled": 0,
@@ -376,13 +376,13 @@
      "f1": null
     },
     "edition": {
-     "labelled": 0,
+     "labelled": 2,
      "right": 0,
      "wrong": 0,
-     "missed": 0,
+     "missed": 2,
      "precision": null,
-     "recall": null,
-     "f1": null
+     "recall": 0.0,
+     "f1": 0.0
     },
     "source_format": {
      "labelled": 0,
@@ -403,26 +403,26 @@
      "f1": null
     },
     "aka": {
-     "labelled": 0,
-     "right": 0,
-     "wrong": 0,
+     "labelled": 1,
+     "right": 1,
+     "wrong": 12,
      "missed": 0,
-     "precision": null,
-     "recall": null,
-     "f1": null
+     "precision": 0.0769,
+     "recall": 1.0,
+     "f1": 0.1429
     }
    }
   },
   "podcast_radio": {
    "rows": 74,
-   "exact": 0.973,
+   "exact": 0.9595,
    "labelled": 101,
    "right": 99,
-   "wrong": 2,
+   "wrong": 3,
    "missed": 0,
-   "precision": 0.9802,
+   "precision": 0.9706,
    "recall": 0.9802,
-   "f1": 0.9802,
+   "f1": 0.9754,
    "by_field": {
     "title": {
      "labelled": 74,
@@ -508,24 +508,24 @@
     "aka": {
      "labelled": 0,
      "right": 0,
-     "wrong": 0,
+     "wrong": 1,
      "missed": 0,
-     "precision": null,
+     "precision": 0.0,
      "recall": null,
-     "f1": null
+     "f1": 0.0
     }
    }
   },
   "portuguese": {
    "rows": 100,
-   "exact": 0.97,
+   "exact": 0.96,
    "labelled": 184,
    "right": 180,
-   "wrong": 3,
+   "wrong": 4,
    "missed": 1,
-   "precision": 0.9836,
+   "precision": 0.9783,
    "recall": 0.9783,
-   "f1": 0.9809,
+   "f1": 0.9783,
    "by_field": {
     "title": {
      "labelled": 100,
@@ -611,11 +611,11 @@
     "aka": {
      "labelled": 6,
      "right": 5,
-     "wrong": 0,
+     "wrong": 1,
      "missed": 1,
-     "precision": 1.0,
+     "precision": 0.8333,
      "recall": 0.8333,
-     "f1": 0.9091
+     "f1": 0.8333
     }
    }
   },

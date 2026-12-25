@@ -140,7 +140,7 @@ class TestFormat:
 
 class TestAKA:
     def test_parenthetical_short_phrases_kept_in_aka(self):
-        r = parse_title("The Matrix (Or: Reloaded Edition Notes) 1999")
+        r = parse_title("The Matrix (Or: Reloaded Edition Notes)")
         assert any("Reloaded" in a for a in r.aka)
 
     def test_resolution_does_not_pollute_aka(self):
@@ -472,32 +472,35 @@ def test_a_year_that_ends_a_tail_is_still_the_year():
     assert (r.title, r.year) == ("Artist - Live at X", 1979)
 
 
-@pytest.mark.parametrize("raw", [
-    "Sweet Dreams (Are Made of This)",
-    "You Make Me Feel (Mighty Real)",
-    "Another Brick in the Wall (Part 2)",
-    "(I Can't Get No) Satisfaction",
-    "(500) Days of Summer",
-    "[REC] 2",
-    "[REC]",
+@pytest.mark.parametrize("raw, aka", [
+    ("Sweet Dreams (Are Made of This)", ["Are Made of This"]),
+    ("You Make Me Feel (Mighty Real)", ["Mighty Real"]),
+    ("Another Brick in the Wall (Part 2)", ["Part 2"]),
+    ("City of God (Cidade de Deus)", ["Cidade de Deus"]),
+    ("(I Can't Get No) Satisfaction", ["I Can't Get No"]),
+    ("(500) Days of Summer", []),
+    ("[REC] 2", []),
+    ("[REC]", []),
 ])
-def test_a_bracket_that_no_list_knows_stays_in_the_name(raw):
+def test_a_bracket_that_no_list_knows_stays_in_the_name(raw, aka):
     r = parse_title(raw)
-    assert r.title == raw
-    assert r.aka == []
+    assert (r.title, r.aka, r.language_hint) == (raw, aka, None)
 
 
-@pytest.mark.parametrize("raw", [
-    "Some Name (Official)",
-    "Some Name (Music Video)",
-    "Some Name (Lyric Video)",
-    "Some Name (Old Time Radio)",
-    "Some Name (Full Movie)",
+@pytest.mark.parametrize("tag", [
+    "Music Video", "Lyric Video", "Lyrics", "Audio", "Trailer", "Teaser", "Audiobook",
+    "Unabridged", "Abridged", "Podcast", "Old Time Radio", "Reissue", "Limited Edition",
+    "miniseries", "English", "Japanese", "German Edition",
 ])
-def test_a_tag_in_a_bracket_leaves(raw):
+def test_a_tag_in_a_bracket_leaves_the_title_and_stays_in_aka(tag):
+    r = parse_title(f"Some Name ({tag})")
+    assert (r.title, r.aka) == ("Some Name", [tag])
+
+
+@pytest.mark.parametrize("raw, lang", [("[ITA] Some Name", "ita"), ("[ENG] 1917 (2019)", "eng")])
+def test_a_language_code_at_the_start_is_a_tag(raw, lang):
     r = parse_title(raw)
-    assert r.title == "Some Name"
-    assert r.aka == []
+    assert (r.title, r.language_hint) == (raw.split("] ")[1].split(" (")[0], lang)
 
 
 @pytest.mark.parametrize("raw, title, aka", [
@@ -513,7 +516,7 @@ def test_another_name_is_still_an_aka(raw, title, aka):
 
 def test_a_name_keeps_its_leading_bracket_with_a_year():
     r = parse_title("(Don't Fear) The Reaper (1976)")
-    assert (r.title, r.year, r.aka) == ("(Don't Fear) The Reaper", 1976, [])
+    assert (r.title, r.year, r.aka) == ("(Don't Fear) The Reaper", 1976, ["Don't Fear"])
 
 
 
@@ -559,7 +562,7 @@ _AFTER_A_LIVE_TAIL = [
     (" HD", {}),
     (" Official Video", {}),
     (" (Official Video)", {}),
-    (" (Kairo)", {"aka": ["Kairo"]}),
+    (" (Kairo)", {"title": "X - Live at Y (Kairo)", "aka": ["Kairo"]}),
 ]
 
 

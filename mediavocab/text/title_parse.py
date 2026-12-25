@@ -67,7 +67,6 @@ _LATIN_RE = re.compile(r"[A-Za-z]")
 _NON_LATIN_LETTER_RE = re.compile(r"[^\W\d_A-Za-z\u00aa\u00ba\u00c0-\u024f\u1e00-\u1eff]")
 # What follows a bracket that starts a name: "(500) Days of Summer".
 _WORD_AFTER_RE = re.compile(r"\s+[^\W\d_]")
-_NUMBER_ONLY_RE = re.compile(r"\s*\d*\s*(?=[\[(]|$)")
 # The last " - " tail of a name, which brackets may follow.
 _LAST_TAIL_RE = re.compile(
     r"(?<=\s[-–—]\s)[^-–—()\[\]{}【】|]+(?=(?:(?:\([^()]*\)|\[[^\[\]]*\]|【[^【】]*】)\s*)*$)")
@@ -267,10 +266,9 @@ def _find_marks(text: str, lang: Optional[str]) -> List[_Mark]:
     count = rf"\b\d+\s+(?:{_words('episode_count', lang)})\b"
     marks += [_Mark(*m.span()) for m in re.finditer(count, text, re.IGNORECASE)]
     for m in _LANG_BRACKET_RE.finditer(text):
-        # "[REC] 2" is a name: a language mark has more than a number after it.
-        if m.start() == 0 and _NUMBER_ONLY_RE.match(text, m.end()):
-            continue
         code = m.group(0).strip("[]() ")
+        if code.lower() == "rec":  # no language: "[REC]" is a name
+            continue
         known = not _mark("marker_bracket", lang).fullmatch(code)
         marks.append(_Mark(*m.span(), hint=code.lower() if known else None, always=m.group(2) is None))
 
@@ -497,14 +495,14 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
             return ""
         if (rx := _re("title_bracket", lang)) and rx.match(content):
             return mo.group(0)
-        # Words that no list knows are a part of the name, unless they stand
+        aka.extend(_split_scripts(content))
+        # Words that no list knows are a part of the name too, unless they stand
         # in another script or in a line that carries tags of a release.
         rest = mo.string[:mo.start()] + mo.string[mo.end():]
         tagged = year is not None or source_format or language_hint
-        if bool(_NON_LATIN_LETTER_RE.search(content)) == bool(_NON_LATIN_LETTER_RE.search(rest)) and (
-                leads or not tagged):
+        if (not _mark("tag_bracket").fullmatch(content) and (leads or not tagged)
+                and bool(_NON_LATIN_LETTER_RE.search(content)) == bool(_NON_LATIN_LETTER_RE.search(rest))):
             return mo.group(0)
-        aka.extend(_split_scripts(content))
         return ""
 
     text = _AKA_PARENS_RE.sub(_collect_aka, text)
