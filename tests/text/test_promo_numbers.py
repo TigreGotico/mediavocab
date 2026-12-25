@@ -15,7 +15,8 @@ from mediavocab.text import parse_title
     ("Official Trailer 12 Angry Men", "12 Angry Men"),
     ("TV Spot #4 - Dune", "TV Spot #4 - Dune"),
     ("Movie Clip #3 - Heat", "Movie Clip #3 - Heat"),
-    ("Promo #2: The Bear", "Promo #2: The Bear"),
+    ("Official Promo #2: The Bear", "Official Promo #2: The Bear"),
+    ("Official Clip #3 - Heat", "Official Clip #3 - Heat"),
     ("Teaser #1 - Severance", "Teaser #1 - Severance"),
     ("Sneak Peek #2 - The Boys", "Sneak Peek #2 - The Boys"),
     ("Offizieller Trailer #2 - Dune", "Offizieller Trailer #2 - Dune"),
@@ -36,7 +37,37 @@ def test_a_number_is_not_the_title(raw):
 @pytest.mark.parametrize("raw, title, episode", [
     ("Trailer Park Boys #3 - The Kids", "Trailer Park Boys", 3),
     ("The Daily Show #12 - Guests", "The Daily Show", 12),
+    ("Hot Spot #3 - Beach", "Hot Spot", 3),
+    ("Blind Spot #3 - Ice", "Blind Spot", 3),
+    ("Sweet Spot #7: Golf", "Sweet Spot", 7),
+    ("Paper Clip #2 - Office", "Paper Clip", 2),
+    ("Spot #3 - The Dog", "Spot", 3),
+    ("Promo #2: The Bear", "Promo", 2),
+    ("Preview #4 - Autumn", "Preview", 4),
 ])
 def test_another_number_stays_an_episode(raw, title, episode):
     result = parse_title(raw)
     assert (result.title, result.episode) == (title, episode)
+
+
+@pytest.mark.parametrize("name, title", [
+    ("65", "65"), ("21", "21"), ("9", "9"), ("24: Live Another Day", "24: Live Another Day"),
+    ("42 - The Jackie Robinson Story", "42 - The Jackie Robinson Story"),
+])
+def test_a_work_that_is_a_number_keeps_its_name(name, title):
+    for raw in (f"Official Trailer {name} (2023)", f"Official Teaser {name} (2023)"):
+        assert parse_title(raw).title == title
+
+
+@pytest.mark.parametrize("raw, title", [
+    ("21 (2008)", "21"), ("9 (2009)", "9"),
+    ("!!! | Myth Takes", "!!!"), ("$ | Heist (1971)", "$"), ("\u00f7 | Ed Sheeran", "\u00f7"),
+    ("??? | Short Film", "???"),
+])
+def test_a_name_of_symbols_or_a_number_is_no_upload_mark(raw, title):
+    assert parse_title(raw).title == title
+
+
+def test_the_year_leaves_the_title_when_the_name_is_only_a_mark():
+    result = parse_title("Official Trailer (2024)")
+    assert (result.title, result.year) == ("Official Trailer", 2024)

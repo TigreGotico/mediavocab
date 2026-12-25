@@ -1,3 +1,6 @@
-# Words before a "#" number that numbers a promo, not an episode.
+# Marks before a "#" number that numbers a promo, not an episode. One common
+# word such as "clip" or "spot" also ends names, so those need two words.
+tráiler
 trailer oficial
 tráiler oficial
+avance oficial

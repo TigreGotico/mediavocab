@@ -197,16 +197,18 @@ def _episode_re(lang: Optional[str]) -> re.Pattern:
 
 @lru_cache(maxsize=None)
 def _promo_re() -> re.Pattern:
-    """A promo word at the end of a text, so that a "#" after it numbers the promo."""
-    words = "|".join(_words(name) for name in ("trailer_keywords", "clip_keywords", "marker_promo"))
-    return re.compile(rf"(?<!\w)(?:{words})\s*$", re.IGNORECASE)
+    """A promo mark at the end of a text, so that a "#" after it numbers the promo."""
+    return re.compile(rf"(?<!\w)(?:{_words('marker_promo')})\s*$", re.IGNORECASE)
 
 
 @lru_cache(maxsize=None)
 def _trailer_mark(lang: Optional[str]) -> re.Pattern:
-    """An upload mark of a trailer, with the number of the trailer."""
+    """An upload mark of a trailer, with the number of the trailer.
+
+    A number without "#" is that of the trailer only up to 5: "9" and "21" are names.
+    """
     return re.compile(
-        rf"{_mark('marker_trailer', lang).pattern}(?:\s*#\d+|\s+\d{{1,2}}(?=\s*(?:$|[-–—:|(\[])))?",
+        rf"{_mark('marker_trailer', lang).pattern}(?:\s*#\d+|\s+[1-5](?=\s*(?:$|[-–—:|(\[])))?",
         re.IGNORECASE)
 
 
@@ -355,6 +357,8 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
                 text = text[:m.start()] + " " + text[m.end():]
                 break
 
+    unyeared = text
+
     # --- Source format FIRST so "[DVD]" isn't mis-detected as a language code ---
     source_format: Optional[str] = None
     for voc_name, fmt_label in _FORMAT_LOCALE if _any_format(lang).search(text) else ():
@@ -444,9 +448,10 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         return ""
 
     text = _AKA_PARENS_RE.sub(_collect_aka, text)
-    # The first piece between pipes that holds a word: a mark alone is no name.
-    segments = text.split("|")
-    text = next((p for p in segments if re.search(r"\w", p)), segments[0]).rstrip()
+    # The first piece between pipes that holds more than marks.
+    if "|" in text:
+        segments = text.split("|")
+        text = next((p for p in segments if _clean(p.replace(_END, " "))), segments[0]).rstrip()
 
     # --- Cut / edition ---
     _BRACKET_CONTENT_RE = re.compile(r"\[([^\[\]]{2,40})\]")
@@ -502,7 +507,7 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
     aka.extend(second)
 
     if not title:
-        title = _PIPE_SPLIT_RE.sub("", raw.strip()).strip() or raw.strip()
+        title = _clean(_PIPE_SPLIT_RE.sub("", unyeared)) or raw.strip()
 
     return TitleParseResult(
         title=title,
