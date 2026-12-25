@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.9a3](https://github.com/TigreGotico/mediavocab/tree/4.0.9a3) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.9a2...4.0.9a3)
+
+**Merged pull requests:**
+
+- docs: docstrings say what a thing does [\#149](https://github.com/TigreGotico/mediavocab/pull/149) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.9a2](https://github.com/TigreGotico/mediavocab/tree/4.0.9a2) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.9a1...4.0.9a2)
@@ -377,11 +385,6 @@
 ## [2.0.0a3](https://github.com/TigreGotico/mediavocab/tree/2.0.0a3) (2026-09-16)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/2.0.0a2...2.0.0a3)
-
-**Merged pull requests:**
-
-- translate\(da-dk\): add Danish media vocabulary, full parity with en-us [\#22](https://github.com/TigreGotico/mediavocab/pull/22) ([andlo](https://github.com/andlo))
-- docs: state the SPEC\_VERSION vs package-version policy [\#21](https://github.com/TigreGotico/mediavocab/pull/21) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [2.0.0a2](https://github.com/TigreGotico/mediavocab/tree/2.0.0a2) (2026-06-28)
 
