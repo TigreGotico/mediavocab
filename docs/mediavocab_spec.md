@@ -2241,7 +2241,9 @@ disagrees.
 | `edition`, `source_format` | they are equal when case is ignored |
 
 A sequel number is a number at the end of a title, in Arabic (1 to 999) or
-Roman (up to XXXIX, or C) form. No number is the same as 1 only after a word such as "part"; for a bare 1 the
+Roman (up to XXXIX, or C) form. Titles that are equal apart from one number at
+the same place differ. An ordinal next to a word such as "part" is a number.
+No number is the same as 1 only after a word such as "part"; for a bare 1 the
 title ratio alone decides. One Roman letter
 counts only when the rest of the two titles is equal. A year, a number with a
 leading zero and a number in brackets are no sequel numbers. When only one title
@@ -2257,19 +2259,35 @@ Two titles that end in the same number after a word for a volume ("volume",
 not one.
 For a book, a title with a subtitle on one side only does not agree either,
 unless `compare_signals` has the year and the artist on both sides and these agree.
-Music, films and series have no subtitle rule: the title ratio and the sequel numbers decide.
+Music, films and series have no subtitle rule: the title ratio and the sequel numbers decide, and for
+music also the live and remix marks.
 The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
 a name that is only a part of another name is another artist. A title of a
 person ("Dr", "Sir") and letters after a name ("CBE") do not count. A tail that
 names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
 A tail that is no subtitle ("Educated: A Memoir") is left to the title ratio.
-`score` and `match_quality` do not know the subtitle rule.
+`score` and `match_quality` do not know the subtitle rule. Two artist
+names with no script in common cannot be compared: the artist then agrees only
+when a year or a runtime agrees.
+
+"&" and "and", "A Novel" after a book title, and a number word and its digits
+in a title of two words or more are compared as one spelling, in the main
+titles only and not in `aka`. A main title as it is given also agrees with
+the same text in `aka`.
+
+For an episode, a number in front of a title that is the episode number is
+dropped, and "(1)", ", Part I" and "(Part One)" at the end are one spelling.
+
+For music, a "live" or "remix" mark in a trailing bracket or " - " tail of one
+title only is a title conflict, unless the `edition` of the other record says
+the same. No other title removes this conflict.
 
 `Signals.aka` holds the other titles of a work. In `compare_signals` the title
 agrees when a main title of one side agrees with any title of the other, by the
 same rules. Two other titles are never compared with each other. An other title
 with no letter or digit, or of one Latin letter, does not count, and `score`
-leaves it out also. When the two main titles are two numbers of one title, no
+leaves it out also: a main title "V" does not agree with an other title "V".
+When the two main titles are two numbers of one title, no
 other title joins them, and `match_quality` gives 0. Otherwise the title part of
 `match_quality` takes an equal title, else the best ratio over `title` and the
 first five of `aka` on each side, so the order of `aka` counts.
