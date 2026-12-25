@@ -48,17 +48,16 @@ country slot non-empty.
 
 `country` is the value of the slot that is set, or `""`. The constructor takes
 it as an input and puts it in the slot of the media type. A value stays as
-written. `model_copy(update={"country": ...})` keeps the slot that is set.
-Pydantic does not check a `model_copy` update, so a value of any type stays as
-given. `country` follows the slot, also after `media_type` changes. It takes no
-assignment. A dump holds `country` and the three slots. The validation JSON
-schema lists the slots, and the serialization schema also lists `country`.
+written. When the input holds `country` and a slot name, the two values must be
+equal. An empty slot beside `country="PT"` raises.
 
-When the input holds all three slot names, as each full dump does, the slots
-decide and `country` has no effect. To change the country of a dumped Work,
-build the Work and use `model_copy(update={"country": ...})`, or build a Work
-from fields. When one `model_copy` update holds `country` and a slot name,
-`country` can replace the slot value without an error.
+A dump holds the three slots and not `country`. To change the country of a
+dumped Work, set the slot. `country` also takes no assignment.
+
+`model_copy(update={"country": ...})` keeps the slot that is set. Pydantic does
+not check a `model_copy` update, so a value of any type stays as given. When one
+update holds `country` and a slot name, `country` can replace the slot value
+without an error.
 
 ```python
 from mediavocab import MediaType, Work

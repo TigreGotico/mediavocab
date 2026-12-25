@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from mediavocab.models.signals import Signals
     from mediavocab.models.external_ids import ExternalIds
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from mediavocab._iso_date import IsoDate, iso_compare
 from mediavocab.models.entity import Credit, EntityRef
@@ -45,10 +45,6 @@ from mediavocab.taxonomy import (
 _CFG = ConfigDict(extra="ignore", populate_by_name=True)
 _LOG = logging.getLogger(__name__)
 _COUNTRY_SLOTS = ("production_country", "publication_country", "broadcaster_country")
-_TWO_COUNTRIES = (
-    "Work: at most one of production_country / publication_country / "
-    "broadcaster_country may be set"
-)
 
 
 # A MediaType-to-country-slot table. Used for editorial validation and as a
@@ -284,24 +280,23 @@ class Work(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _accept_country(cls, data):
-        """Put ``country`` into the slot of the media type."""
+        """Put ``country`` into the slot of the media type.
+
+        A dump of the major version holds ``country`` and no slot.
+        """
         if not isinstance(data, dict) or "country" not in data:
             return data
         data = dict(data)
         country = data.pop("country")
-        # A full dump holds all three slots. They decide, also after an edit.
-        if all(slot in data for slot in _COUNTRY_SLOTS):
+        if country is None:
             return data
-        slots = (data.get("production_country"), data.get("publication_country"),
-                 data.get("broadcaster_country"))
-        # A dump holds the value in its slot too. None and "" are no country.
-        if country is None or country == "" or country in slots:
-            return data
-        if any(slots):
-            raise ValueError(_TWO_COUNTRIES)
-        media_type = data.get("media_type")
-        slot = COUNTRY_SLOT_FOR.get(media_type) if isinstance(media_type, str) else None
-        data[slot or "production_country"] = country
+        given = [data[slot] for slot in _COUNTRY_SLOTS if slot in data]
+        if any(value != country for value in given):
+            raise ValueError("Work: country and a country slot have different values")
+        if not given:
+            media_type = data.get("media_type")
+            slot = COUNTRY_SLOT_FOR.get(media_type) if isinstance(media_type, str) else None
+            data[slot or "production_country"] = country
         return data
 
     @model_validator(mode="after")
@@ -317,15 +312,21 @@ class Work(BaseModel):
         # country_slot input, §6.3). All-empty is valid (co-productions, etc.).
         slots = [self.production_country, self.publication_country, self.broadcaster_country]
         if sum(1 for s in slots if s) > 1:
-            raise ValueError(_TWO_COUNTRIES)
+            raise ValueError(
+                "Work: at most one of production_country / publication_country / "
+                "broadcaster_country may be set"
+            )
         return self
 
-    @computed_field
     @property
     def country(self) -> str:
-        """The one non-empty country slot, or ``""`` (§6.3 country_slot).
+        """The one non-empty country slot, or `""` (§6.3 country_slot).
 
-        An input of the constructor and of ``model_copy``, and a key of a dump.
+        A resolver over the per-MediaType slots
+        (`production_country` / `publication_country` / `broadcaster_country`)
+        — attribute-style for parity with the other Work fields. Not a stored
+        field and not serialised, so it never double-emits the slot value (A7).
+        The constructor and ``model_copy`` take it as an input.
         """
         return (
             self.production_country
@@ -367,7 +368,7 @@ class Work(BaseModel):
             raise ValueError("Work.from_signals() requires signals.medium to be set")
 
         # Map the Signals country hint to the appropriate Work slot.
-        country_val = "" if "country" in overrides else signals.country or ""
+        country_val = "" if overrides.get("country") is not None else signals.country or ""
         country_slot_name = COUNTRY_SLOT_FOR.get(media_type, "production_country")
         country_kwargs: Dict[str, str] = {}
         if country_val:
