@@ -27,10 +27,6 @@ novella
 miniseries
 reissue
 limited edition
-english
-french
-german
-japanese
 french edition
 german edition
 japanese edition
@@ -43,3 +39,10 @@ official visualiser
 # Italian: the package has no it-it locale.
 video ufficiale
 audio ufficiale
+full album
+full episode
+full concert
+documentary
+short film
+karaoke
+with lyrics

@@ -72,6 +72,8 @@ _LAST_TAIL_RE = re.compile(
     r"(?<=\s[-–—]\s)[^-–—()\[\]{}【】|]+(?=(?:(?:\([^()]*\)|\[[^\[\]]*\]|【[^【】]*】)\s*)*$)")
 # The year of "(2015 Reissue)" or "(Reissue 2015)".
 _TAG_YEAR_RE = re.compile(r"^(?:19|20)\d\d\s+|\s+(?:19|20)\d\d$")
+# What may follow the name of a language: "(Spanish Sub)".
+_LANGUAGE_TAIL_RE = re.compile(r"\s+(?:dub|dubbed|sub|subbed|version)$", re.IGNORECASE)
 _ANY_YEAR_RE = re.compile(r"(?<!\d)(?:18|19|20)\d\d(?!\d)")
 _COMMA_YEAR_RE = re.compile(r",[^()]*?\b((?:18|19|20)\d\d)\b")
 # A remix is another recording, so "[HD Remix]" is not a mark.
@@ -502,7 +504,9 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
         # in another script or in a line that carries tags of a release.
         rest = mo.string[:mo.start()] + mo.string[mo.end():]
         tagged = year is not None or source_format or language_hint
-        if (not _mark("tag_bracket").fullmatch(_TAG_YEAR_RE.sub("", content)) and (leads or not tagged)
+        tag = (_mark("tag_bracket").fullmatch(_TAG_YEAR_RE.sub("", content))
+               or _mark("tag_language").fullmatch(_LANGUAGE_TAIL_RE.sub("", content)))
+        if (not tag and (leads or not tagged)
                 and bool(_NON_LATIN_LETTER_RE.search(content)) == bool(_NON_LATIN_LETTER_RE.search(rest))):
             return mo.group(0)
         return ""

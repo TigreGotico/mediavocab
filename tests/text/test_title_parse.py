@@ -495,6 +495,9 @@ def test_a_bracket_that_no_list_knows_stays_in_the_name(raw, aka):
     "Áudio Oficial", "Audio Oficial", "Clip Officiel", "Vidéo Officielle", "Video Officielle",
     "Audio Officiel", "Offizielles Video", "Offizielles Musikvideo", "Video Ufficiale",
     "Audio Ufficiale", "Official", "Visualizer", "Visualiser", "Official Visualizer",
+    "Full Album", "Full Episode", "Full Concert", "Documentary", "Short Film", "Karaoke",
+    "With Lyrics", "Spanish", "Hindi", "Catalan", "Spanish Sub", "Korean Subbed",
+    "Portuguese Version",
 ])
 def test_a_tag_in_a_bracket_leaves_the_title_and_stays_in_aka(tag):
     r = parse_title(f"Some Name ({tag})")

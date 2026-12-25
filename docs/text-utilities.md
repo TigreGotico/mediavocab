@@ -267,19 +267,23 @@ read as any other text, so "Song - 2011 Remix" gives "Song - Remix" and the year
 month, a date or a year, so "(Live, Episode 5)" is read as any other bracket. A
 mark in another piece between pipes leaves with that piece.
 
-What a bracket does depends on its content:
+What a bracket does depends on its content. The first row that fits counts:
 
 | Content of the bracket | `title` | Also |
 | :--- | :--- | :--- |
 | a year, or a name with a country and a year | leaves | `year`; the name goes to `aka` |
-| a language mark, a format, a picture size or a codec | leaves | `language_hint` or `source_format` |
+| a language mark, as in "(Spanish Dub)" | leaves | `language_hint` |
+| a format, as in "(DVD)" | leaves | `source_format` |
+| a picture size or a codec, as in "(1080p)", "(x264)" or "[FLAC]" | leaves | no field |
+| a season or an episode, as in "(Season 2)" or "(Episode 5)" | leaves | `season` or `episode` |
 | an edition that the lists know, as in "(Director's Cut)" | leaves | `edition` |
 | an upload mark, as in "(Official Video)" | leaves | |
-| a tag of `tag_bracket.voc`, as in "(Trailer)" | leaves | `aka` |
+| a tag of `tag_bracket.voc` or `tag_language.voc` in a round bracket, as in "(Trailer)" | leaves | `aka` |
 | a live or remix mark | stays | |
-| "from" or "feat" words | stays | |
-| fewer than four characters | stays | |
-| three or more digits, not a year | leaves; stays when it starts the name | |
+| "from" or "feat" words in a round bracket | stays | |
+| other content of fewer than four characters in a round bracket, not three digits | stays | |
+| two or three letters in a square bracket, as in "[Foo]", but not "[REC]" | leaves | `language_hint`, none for "[ISO]" |
+| three or more digits in a round bracket, not a year | leaves; stays when it starts the name | |
 | other words in a round bracket | stays | `aka` |
 | other words in a square bracket | stays | |
 
