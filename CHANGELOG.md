@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.4.2a1](https://github.com/TigreGotico/mediavocab/tree/3.4.2a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.4.1a2...3.4.2a1)
+
+**Merged pull requests:**
+
+- fix: read the number after a promo word as no episode [\#94](https://github.com/TigreGotico/mediavocab/pull/94) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.4.1a2](https://github.com/TigreGotico/mediavocab/tree/3.4.1a2) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.4.1a1...3.4.1a2)
