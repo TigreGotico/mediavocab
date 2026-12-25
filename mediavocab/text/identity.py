@@ -299,7 +299,12 @@ def _known(titles: List[str], medium: Optional[MediaType], places: dict) -> List
         text = normalize(title)
         if text:
             whole = _characters(text, places)
-            rest = _characters(_sequel(text)[0], places) if _may_number(text, text) else whole
+            rest = whole
+            if _may_number(text, text):
+                before = _sequel(text)[0]
+                # "Dune: Part One" is "Dune": the word goes with its number.
+                head, _, word = before.rpartition(" ")
+                rest = _characters(head if before != text and word in _COUNTED else before, places)
             heads = _heads(title) if medium == MediaType.BOOK else set()
             out.append(_Known(title, text, whole, rest, heads, bool(_numbered(title))))
     return out
@@ -365,6 +370,7 @@ def any_title_agrees(ours: List[str], theirs: List[str], medium: Optional[MediaT
             # The shared characters rule out most pairs before the costly ratio.
             if ((x.numbered and y.numbered
                  or _may_reach(x.whole, y.whole)
+                 or x.text.replace(" ", "") == y.text.replace(" ", "")
                  or (x.rest, y.rest) != (x.whole, y.whole) and _may_reach(x.rest, y.rest))
                     and _same_title(x.title, y.title, medium)):
                 return True

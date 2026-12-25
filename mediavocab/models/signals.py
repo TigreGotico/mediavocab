@@ -113,7 +113,8 @@ class Signals(BaseModel):
     title: Optional[str] = None
     # Other titles of the same work. A title agrees when any known title does;
     # no hash reads them.
-    aka: List[str] = Field(default_factory=list)
+    # A dump without other titles stays readable for models with no such field.
+    aka: List[str] = Field(default_factory=list, exclude_if=lambda titles: not titles)
     artist: Optional[str] = None       # for music/podcast: artist; for video: director
     year: Optional[int] = None
     country: Optional[str] = None      # ISO 3166-1 alpha-2
@@ -283,7 +284,10 @@ def signals_from(work: Work) -> Signals:
             artist = " & ".join(names)
             break
     # What Work.from_signals stored, for a Work with no such credit.
-    artist = artist or work.extra.get("signals_meta", {}).get("artist")
+    meta = work.extra.get("signals_meta")
+    stored = meta.get("artist") if isinstance(meta, dict) else None
+    if not artist and isinstance(stored, str):
+        artist = stored
     return Signals(
         title=work.title,
         aka=list(dict.fromkeys(t for t in work._known_titles()[1:] if t != work.title)),
