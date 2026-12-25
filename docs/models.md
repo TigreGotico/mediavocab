@@ -394,7 +394,7 @@ Fields: `title`, `aka`, `artist`, `year`, `country`, `runtime`, `medium`,
 `series_title` is the series of an episode. A provider that answers for an episode filters its source
 by it and sets it on the signals that it returns. A query with the series name as `title` finds the
 series record, not the episode. `compare_signals` reports a conflict when both sides give a series and
-the names differ, and `match_quality` halves. `signal_hash` does not read it, so two episodes that
+the names differ by the rule of `compare`, and `match_quality` halves. `signal_hash` does not read it, so two episodes that
 differ only in the series have one hash. A dump without a series has no `series_title` key. A dump with
 one does not load in a mediavocab without the field.
 
