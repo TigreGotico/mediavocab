@@ -53,7 +53,9 @@ _AKA_PARENS_RE = re.compile(r"\(([^()]{3,60})\)")
 # "Name: The <cut>": the colon or dash and the article belong to the cut.
 _BEFORE_CUT = r"\s*[:\-–—]\s*(?:the\s+)?"
 # A final dash is part of the name when no space precedes it: "咲-Saki-".
-_CLEANUP_RE = re.compile(r"(?:[\s,;:\[\(\{【]|(?<=\s)[-–—])+$")
+# The lookbehinds let a match start only where a run starts, so the search does
+# not start again at each character of a long run.
+_CLEANUP_RE = re.compile(r"(?<![\s,;:\[\(\{【])(?<!\s[-–—])(?:[\s,;:\[\(\{【]|(?<=\s)[-–—])+$")
 _LEADING_RE = re.compile(r"^[\s,;:\]\)\}】\-–—]+")
 _OTHER_SCRIPT_RE = re.compile(r"[\u0600-\u06ff\u3040-\u30ff\u3400-\u9fff]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
