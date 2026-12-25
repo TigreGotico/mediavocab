@@ -621,6 +621,14 @@ def two_numbers(a: str, b: str) -> bool:
     return _other_inner_number(na, nb)
 
 
+def both_numbered(a: str, b: str) -> bool:
+    """``two_numbers``, and neither title is the one without a number."""
+    if not two_numbers(a, b):
+        return False
+    x, y = (_sequel(normalize(title))[1] for title in _one_form(a, b))
+    return (x is None) == (y is None)
+
+
 def best_ratio(ours: List[str], theirs: List[str], others: Optional[int] = None) -> float:
     """The highest title_score of a title of one side and one of the other. With
     ``others``, the ratio reads the first title and that many more of each side;

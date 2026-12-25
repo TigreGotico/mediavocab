@@ -1,4 +1,4 @@
-"""Signals — the three pipeline roles (spec §5.10).
+"""Signals — the three pipeline roles.
 
 Same shape, three different jobs distinguished by direction of flow:
 

@@ -41,6 +41,8 @@ print(stored == later, row["keys"])             # True ['movie:blade runner']
 4. One row is left: `merge` the two, keep the ID, and write the keys and the hash again.
 5. More than one row is left, or `merge` raises: do not choose without more data.
 
+`add` stores nothing when it answers "ask".
+
 ```python
 import json
 
@@ -103,4 +105,4 @@ older, compute the keys and the hashes again from the stored fields. The
 [stability policy](../stability.md#title-normalisation-version) lists what changes.
 
 ---
-[← Match two records](matching.md) · [Home](../index.md) · [Writing a metadata provider →](writing-a-provider.md)
+[← Match two records](matching.md) · [Home](../index.md) · [Write a metadata provider →](writing-a-provider.md)
