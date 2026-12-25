@@ -1,7 +1,6 @@
 """Known defects, one row each, under the issue that holds it. A row is strict:
 when its defect is repaired, it turns red until the test moves to the file of the
 repaired code."""
-import logging
 import sys
 
 import pytest
@@ -64,18 +63,6 @@ def titles(medium, ours, theirs):
 def share_a_key(ours, theirs):
     a, b = (Work(title=t, media_type=MediaType.MOVIE, year=1999) for t in (ours, theirs))
     return bool(match_keys(a) & match_keys(b))
-
-
-def warns_on_merge(first, second):
-    warned = []
-    handler = logging.Handler(logging.WARNING)
-    handler.emit = warned.append
-    logging.getLogger("mediavocab").addHandler(handler)
-    try:
-        merge(first, second)
-    finally:
-        logging.getLogger("mediavocab").removeHandler(handler)
-    return bool(warned)
 
 
 def singer(name, role="Singer", note="", **ids):
@@ -160,18 +147,7 @@ ROWS = {
           ["Der Wüstenplanet"])),
     ],
     "#118": [
-        ("another-role-text-without-a-warning", equal,
-         (lambda: warns_on_merge(singer("Jonny Greenwood", "Guitar"), singer("Jonny Greenwood", "Keyboards")), True)),
-        ("another-note-without-a-warning", equal,
-         (lambda: warns_on_merge(singer("Jonny Greenwood", note="Homer"), singer("Jonny Greenwood", note="Bart")),
-          True)),
         ("group-with-and-without-the", equal, (lambda: singers_kept("The Beatles", "Beatles"), 1)),
-        ("lost-name-without-a-warning", equal,
-         (lambda: warns_on_merge(singer("Prince", imdb="nm1"), singer("Cher", imdb="nm1")), True)),
-        ("same-title-in-another-slot-without-a-warning", equal,
-         (lambda: warns_on_merge(album(("Interlude", 1, 2)), album(("Interlude", 1, 4))), True)),
-        ("demo-beside-the-track-without-a-warning", equal,
-         (lambda: warns_on_merge(album(("Alpha", 1, 1)), album(("Alpha (Demo)", 1, 5))), True)),
         ("comparisons-of-long-track-lists", equal, (comparisons_grow_with_length, True)),
     ],
     "#170": [
