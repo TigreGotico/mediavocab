@@ -8,7 +8,7 @@ from mediavocab import (
     Credit, EntityKind, EntityRef, LocalizedTitle, MediaType, RelationRole,
     Signals, Work, compare_signals, match_quality, merge_signals, signal_hash, signals_from,
 )
-from mediavocab.text import match_keys
+from mediavocab.text import compare, match_keys, score
 
 
 def _conflicts(title_a, title_b, aka_a=(), aka_b=(), medium=MediaType.MOVIE, **both):
@@ -22,10 +22,35 @@ def _conflicts(title_a, title_b, aka_a=(), aka_b=(), medium=MediaType.MOVIE, **b
 @pytest.mark.parametrize("aka_a,aka_b", [
     (["Le Démon du village"], []),
     ([], ["A Rural Demon"]),
-    (["Demonio rural"], ["Demonio Rural"]),
 ])
-def test_any_known_title_of_one_side_agrees_with_any_of_the_other(aka_a, aka_b):
+def test_a_known_title_of_one_side_agrees_with_the_main_title_of_the_other(aka_a, aka_b):
     assert _conflicts("A Rural Demon", "Le Démon du village", aka_a, aka_b) == []
+
+
+@pytest.mark.parametrize("a,b,shared,medium", [
+    ("The Fellowship of the Ring", "The Two Towers", "The Lord of the Rings", MediaType.MOVIE),
+    ("Rose", "Dalek", "Doctor Who", MediaType.EPISODIC_SERIES),
+    ("A Rural Demon", "Le Démon du village", "Demonio rural", MediaType.MOVIE),
+])
+def test_two_other_titles_alone_join_nothing(a, b, shared, medium):
+    assert _conflicts(a, b, [shared], [shared], medium) == ["title"]
+    x, y = (Signals(title=t, aka=[shared], medium=medium) for t in (a, b))
+    assert match_quality(x, y) == match_quality(x.model_copy(update={"aka": []}), y.model_copy(update={"aka": []}))
+
+
+@pytest.mark.parametrize("short", ["!", "★", "V", "x"])
+def test_a_sign_or_one_latin_letter_joins_nothing(short):
+    assert _conflicts("Alpha One", "Zeta Movie", [short], [short]) == ["title"]
+    assert _conflicts("Alpha One", short, [short]) == ["title"]
+    x, y = (Work(title="Alpha One", aka=[short], media_type=MediaType.MOVIE),
+            Work(title=short, media_type=MediaType.MOVIE))
+    assert score(y, x) == score(y, x.model_copy(update={"aka": []}))
+    assert [c.field for c in compare(x, y)] == ["title"]
+
+
+@pytest.mark.parametrize("short", ["愛", "7"])
+def test_one_cjk_character_or_digit_is_a_title(short):
+    assert _conflicts("Alpha One", short, [short]) == []
 
 
 def test_other_titles_that_differ_keep_the_conflict():
@@ -48,10 +73,9 @@ def test_an_other_title_passes_the_subtitle_rule_of_books():
     assert _conflicts("Duna", "Dune: Messiah", ["Dune"], [], book, year=1969, artist="Frank Herbert") == []
 
 
-@pytest.mark.parametrize("short", ["", "  ", "!"])
+@pytest.mark.parametrize("short", ["", "  "])
 def test_an_empty_other_title_joins_nothing(short):
-    assert _conflicts("A Rural Demon", "Le Démon du village", [short], [short]) == (
-        [] if short == "!" else ["title"])
+    assert _conflicts("A Rural Demon", "Le Démon du village", [short], [short]) == ["title"]
 
 
 def test_the_hash_does_not_read_other_titles():
@@ -159,7 +183,6 @@ def _quality(title_a, title_b, aka_a=(), aka_b=()):
 @pytest.mark.parametrize("aka_a,aka_b", [
     (["Le Démon du village"], []),
     ([], ["A Rural Demon"]),
-    (["Demonio rural"], ["Demonio Rural"]),
 ])
 def test_match_quality_takes_the_best_title(aka_a, aka_b):
     assert _quality("A Rural Demon", "Le Démon du village", aka_a, aka_b) == 1.0
@@ -187,7 +210,7 @@ def test_a_dump_without_other_titles_has_no_aka_key():
 def test_two_titles_that_agree_as_main_titles_agree_as_other_titles(a, b):
     assert _conflicts(a, b) == []
     assert _conflicts("Pervoe delo", b, [a]) == []
-    assert _conflicts("Pervoe delo", "Second Case", [a], [b]) == []
+    assert _conflicts(a, "Second Case", [], [b]) == []
 
 
 @pytest.mark.parametrize("meta", [None, "x", [], {"artist": 5}, {"artist": ["A"]}, {"artist": None}])
