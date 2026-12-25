@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.0.12a1](https://github.com/TigreGotico/mediavocab/tree/4.0.12a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.11a5...4.0.12a1)
+
+**Merged pull requests:**
+
+- fix: merge measures a title without its outer spaces and stores it so [\#177](https://github.com/TigreGotico/mediavocab/pull/177) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.11a5](https://github.com/TigreGotico/mediavocab/tree/4.0.11a5) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.11a4...4.0.11a5)
+
 ## [4.0.11a4](https://github.com/TigreGotico/mediavocab/tree/4.0.11a4) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.11a3...4.0.11a4)
@@ -350,17 +362,9 @@
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a1...3.0.2a2)
 
-**Merged pull requests:**
-
-- test: a match set with scores [\#47](https://github.com/TigreGotico/mediavocab/pull/47) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [3.0.2a1](https://github.com/TigreGotico/mediavocab/tree/3.0.2a1) (2026-12-24)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.1a2...3.0.2a1)
-
-**Merged pull requests:**
-
-- fix: scores, availability, licences, merge, classification and schema.org [\#36](https://github.com/TigreGotico/mediavocab/pull/36) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.0.1a2](https://github.com/TigreGotico/mediavocab/tree/3.0.1a2) (2026-12-24)
 
