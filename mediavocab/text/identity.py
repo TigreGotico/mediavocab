@@ -197,15 +197,19 @@ _FORMAT_TAIL = re.compile(
     r"a novel|a memoir|ep|single|tb|(?:(?:19|20)\d\d )?remaster(?:ed)?(?: (?:19|20)\d\d)?")
 
 
-# For a film or a series a subtitle more often names another work, and the
-# creator does not tell the two apart.
-_SUBTITLE_MEDIA = {MediaType.BOOK, MediaType.MUSIC}
+def shared_medium(a: Optional[MediaType], b: Optional[MediaType]) -> Optional[MediaType]:
+    """The medium that a pair of records is compared by. None when the two name
+    different media, so that the order of the records does not matter."""
+    a = None if a in PIPELINE_SENTINELS else a
+    b = None if b in PIPELINE_SENTINELS else b
+    return None if a and b and a != b else a or b
 
 
 def one_sided_subtitle(a: str, b: str, medium: Optional[MediaType]) -> bool:
-    """True when one title of a book or a piece of music is the other with a
-    subtitle: "Dune" and "Dune: Part One"."""
-    if medium not in _SUBTITLE_MEDIA:
+    """True when one title of a book is the other with a subtitle: "Dune" and
+    "Dune: Part One". In other media the tail more often names a version, a
+    movement or another work, which the creator does not tell apart."""
+    if medium != MediaType.BOOK:
         return False
     heads_a, heads_b = _heads(a), _heads(b)
     return bool(heads_b and normalize(a) in heads_b or heads_a and normalize(b) in heads_a)
@@ -296,7 +300,7 @@ def _known(titles: List[str], medium: Optional[MediaType], places: dict) -> List
         if text:
             whole = _characters(text, places)
             rest = _characters(_sequel(text)[0], places) if _may_number(text, text) else whole
-            heads = _heads(title) if medium in _SUBTITLE_MEDIA else set()
+            heads = _heads(title) if medium == MediaType.BOOK else set()
             out.append(_Known(title, text, whole, rest, heads, bool(_numbered(title))))
     return out
 

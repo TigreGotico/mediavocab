@@ -57,8 +57,7 @@ from mediavocab.taxonomy import (
 from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
     FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, any_title_agrees, best_title_score,
-    disagree,
-    one_sided_subtitle, title_score,
+    disagree, one_sided_subtitle, shared_medium, title_score,
 )
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
@@ -202,15 +201,9 @@ class SignalConflict(BaseModel):
     theirs: Any
 
 
-def _shared_medium(ours: Signals, theirs: Signals) -> Optional[MediaType]:
-    if ours.medium is None or ours.medium in PIPELINE_SENTINELS:
-        return theirs.medium
-    return ours.medium
-
-
 def _vouched(ours: Signals, theirs: Signals) -> bool:
     """The year and the creator are on both sides and agree. Only then is a
-    subtitle on one side of a book or a piece of music no difference."""
+    subtitle on one side of a book no difference."""
     if not (ours.year and theirs.year and ours.artist and theirs.artist):
         return False
     return (not disagree("year", ours.year, theirs.year)
@@ -219,7 +212,7 @@ def _vouched(ours: Signals, theirs: Signals) -> bool:
 
 def _same_work_title(ours: Signals, theirs: Signals) -> bool:
     """For two main titles that disagree: a vouched subtitle, or another title."""
-    medium = _shared_medium(ours, theirs)
+    medium = shared_medium(ours.medium, theirs.medium)
     if one_sided_subtitle(ours.title, theirs.title, medium) and _vouched(ours, theirs):
         return True
     if not ours.aka and not theirs.aka:
@@ -235,7 +228,7 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     not contradictory).
     """
     conflicts: List[SignalConflict] = []
-    shared = _shared_medium(ours, theirs)
+    shared = shared_medium(ours.medium, theirs.medium)
     for field, rule in _COMPARED:
         a, b = getattr(ours, field), getattr(theirs, field)
         if a is None or b is None:
@@ -326,7 +319,7 @@ def match_quality(local: Signals, candidate: Signals) -> float:
             score *= best_title_score([local.title, *local.aka], [candidate.title, *candidate.aka])
         else:
             score *= title_score(local.title, candidate.title)
-    if disagree("year", local.year, candidate.year, _shared_medium(local, candidate)):
+    if disagree("year", local.year, candidate.year, shared_medium(local.medium, candidate.medium)):
         score *= 0.5
     if disagree("media_type", local.medium, candidate.medium):
         score *= 0.5
