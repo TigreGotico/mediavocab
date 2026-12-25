@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.6a1](https://github.com/TigreGotico/mediavocab/tree/4.0.6a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.5a3...4.0.6a1)
+
+**Merged pull requests:**
+
+- fix: read channel, trailer and reaction words that mean something else [\#134](https://github.com/TigreGotico/mediavocab/pull/134) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.5a3](https://github.com/TigreGotico/mediavocab/tree/4.0.5a3) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.5a2...4.0.5a3)
@@ -378,10 +386,6 @@
 ## [1.3.0a1](https://github.com/TigreGotico/mediavocab/tree/1.3.0a1) (2026-06-27)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/1.2.0a1...1.3.0a1)
-
-**Merged pull requests:**
-
-- feat: add programme\_format & accessibility routing hints to Signals [\#9](https://github.com/TigreGotico/mediavocab/pull/9) ([JarbasAl](https://github.com/JarbasAl))
 
 ## [1.2.0a1](https://github.com/TigreGotico/mediavocab/tree/1.2.0a1) (2026-06-27)
 
