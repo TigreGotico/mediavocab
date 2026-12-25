@@ -142,7 +142,9 @@ def main(venv: Path) -> int:
 
 def compare_with_release(install, python: Path, head: dict, scratch: Path, env: dict) -> None:
     """Run the contract tests with the released mediavocab and compare the failures."""
-    released = newest("mediavocab")
+    # newest() needs packaging, which the venv has and the outer interpreter may not.
+    released = subprocess.run([str(python), __file__, "--newest", "mediavocab"],
+                              check=True, capture_output=True, text=True).stdout.strip()
     install("--no-deps", "--reinstall-package", "mediavocab", f"mediavocab=={released}")
     # A copy, so that the checkout is not on sys.path.
     shutil.copytree(ROOT / "tests" / "contract", scratch / "release" / "contract")
@@ -155,5 +157,7 @@ def compare_with_release(install, python: Path, head: dict, scratch: Path, env: 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--report"]:
         report()
+    elif sys.argv[1:2] == ["--newest"]:
+        print(newest(sys.argv[2]))
     else:
         sys.exit(main(Path(sys.argv[1] if sys.argv[1:] else ROOT / "build/consumer-venv").resolve()))
