@@ -107,7 +107,8 @@ RUNTIME_TOLERANCE_S = RUNTIME_HASH_QUANTUM_S   # not read; goes in the next majo
 
 compare(a, b) -> List[Conflict]   # only overlapping disagreements
 score(query, candidate) -> float  # [0, 1] match quality
-merge(*works) -> Work             # longest title, else first non-empty value; aka unioned
+merge(*works) -> Work             # longest title, else first non-empty value; lists joined
+merge_releases(*releases) -> Release
 work_hash(w) -> str               # stable SHA-256 over Work identity fields
 release_hash(r) -> str            # stable SHA-256 over Release identity fields
 
@@ -122,10 +123,11 @@ constitutes two different Works (and can raise `IdentityConflict` in strict merg
 Import via `from mediavocab.text import IDENTITY_FIELDS` or
 `from mediavocab.text.compare import IDENTITY_FIELDS`.
 
-A strict `merge` raises `IdentityConflict` when the two `work_hash` values
-differ. `.fields` names the fields that `compare` reports, or the hash inputs
-that differ when `compare` reports none. `.field` is the first of them, and
-`.values` holds its two values.
+`merge` and `merge_releases` compare each record with the result so far, by
+`compare`. A value that only one record has is no conflict. With
+`strict=True` a conflict raises `IdentityConflict`. `.fields` names the fields
+in conflict, `.field` is the first of them, and `.values` holds its two values.
+Without `strict`, the first value stays and one warning is logged.
 
 `work_hash` deliberately excludes `credits`, `aka`, and
 `content_genres`: those are mutable, not part of canonical identity.

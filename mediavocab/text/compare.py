@@ -9,13 +9,16 @@ constant (A7 — disagreeing identity is a *different record*, never a merge).
 from __future__ import annotations
 
 import hashlib
+import logging
 from dataclasses import dataclass
+from functools import cmp_to_key, lru_cache
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from mediavocab.taxonomy import MediaType, PIPELINE_SENTINELS, ReleaseStatus
-from mediavocab.models.work import Work, Release
+from mediavocab._iso_date import iso_compare
+from mediavocab.models.work import Work, Release, _window_fault
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S, RUNTIME_TOLERANCE_S,
@@ -24,6 +27,8 @@ from mediavocab.text.identity import (  # noqa: F401  (the constants are public 
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
 )
+
+_LOG = logging.getLogger(__name__)
 
 
 class IdentityConflict(ValueError):
@@ -218,21 +223,70 @@ def _pick_title(base: str, new: str, strategy: str) -> str:
     return base
 
 
-def _check_identity_agreement(works):
-    """Raise IdentityConflict if two inputs have different work_hash values
-    (spec: §6.6 rule 1). It names the fields that compare() reports, or the
-    hash inputs that differ when compare() reports none."""
-    base = works[0]
-    for w in works[1:]:
-        if work_hash(w) == work_hash(base):
+# A record that does not state one of these has no value for it, so the default
+# does not win against a value that a source gives.
+_DEFAULTED = frozenset({"release_status", "match_confidence", "stream_mode"})
+
+
+@lru_cache(maxsize=1024)
+def _log_conflict(field: str, ours: str, theirs: str) -> None:
+    _LOG.warning("merge: %s differs, %s and %s: kept the first", field, ours, theirs)
+
+
+def _report(conflicts: List[Conflict], strict: bool) -> None:
+    if not conflicts:
+        return
+    if strict:
+        first = conflicts[0]
+        raise IdentityConflict(first.field, [first.ours, first.theirs],
+                               [c.field for c in conflicts])
+    for c in conflicts:
+        _log_conflict(c.field, repr(c.ours)[:80], repr(c.theirs)[:80])
+
+
+def _work_conflicts(a: Work, b: Work) -> List[Conflict]:
+    """``compare()``, and two countries that stand in different slots."""
+    conflicts = compare(a, b)
+    if (disagree("country", a.country, b.country)
+            and not any(c.field in _COUNTRY_SLOTS for c in conflicts)):
+        conflicts.append(Conflict(field="country", ours=a.country, theirs=b.country))
+    return conflicts
+
+
+def _join_windows(release: Release, windows: list) -> None:
+    """Append each window that leaves the list valid (§5.5)."""
+    for window in windows:
+        old = release.availability_windows
+        if window in old:
             continue
-        fields = [c.field for c in compare(base, w)] or [
-            next(slot for x in (base, w) for slot in _COUNTRY_SLOTS if getattr(x, slot))
-            if name == "country" else name
-            for name, ours, theirs in zip(_HASHED, _hash_keys(base), _hash_keys(w))
-            if ours != theirs]
-        name = "country" if fields[0] in _COUNTRY_SLOTS else fields[0]
-        raise IdentityConflict(fields[0], [getattr(base, name), getattr(w, name)], fields)
+        new = [*old, window]
+        if _window_fault(new, cmp_to_key(iso_compare)) and _window_fault(new, str):
+            _log_conflict("availability_windows", repr(old)[:80], repr(window)[:80])
+        else:
+            release.availability_windows = new
+
+
+def _join(record: BaseModel, field: str, items: list, key=lambda item: item) -> None:
+    """Append each of ``items`` whose key the list lacks. The order is stable."""
+    old = getattr(record, field)
+    seen = {key(item) for item in old}
+    added = []
+    for item in items:
+        k = key(item)
+        if k not in seen:
+            seen.add(k)
+            added.append(item)
+    if added:
+        setattr(record, field, [*old, *added])
+
+
+def _credit_key(credit) -> tuple:
+    name = " ".join(credit.entity.name.split()).casefold()
+    return name, credit.relation_role, credit.role.casefold()
+
+
+def _slot_key(appearance) -> tuple:
+    return appearance.disc, appearance.position
 
 
 def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
@@ -242,21 +296,18 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
     Holds identity constant and unions description fields as enrichment (A7);
     disagreeing identity is a *different record*, never a merge.
 
-    With `strict=True`, identity fields (work_hash inputs) must agree across
-    inputs; disagreement raises `IdentityConflict`. Default `strict=False`
-    keeps the loose merge behaviour callers have relied on — incompatible
-    inputs are reconciled by first-wins on each identity field.
+    Each record is compared with the result so far, by `compare()`. A value
+    that only one side has is no conflict. On a conflict, `strict=True` raises
+    `IdentityConflict`. The default keeps the first value and logs a warning.
 
-    Scalar mutable fields use `strategy` tie-breakers (title_strategy etc.).
-    Only None / "" are treated as "no opinion"; 0 / 0.0 / False are real
-    values. release_status collapses to the highest-confidence value
+    Scalar fields use the `strategy` tie-breakers, else the first value wins.
+    None and "" are no value; 0 and False are values. A `release_status` that a
+    record does not state is no value. Of two stated ones, the higher wins
     (RELEASED > WITHDRAWN > ANNOUNCED > IN_PRODUCTION > CANCELLED > UNKNOWN).
+    Lists are joined, the first record first.
     """
     if not works:
         raise ValueError("merge() requires at least one Work")
-
-    if strict:
-        _check_identity_agreement(works)
 
     base = works[0].model_copy(deep=True)
     LIST_FIELDS = (
@@ -265,6 +316,7 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
     )
 
     for w in works[1:]:
+        _report(_work_conflicts(base, w), strict)
         for name in type(w).model_fields:
             if name in LIST_FIELDS:
                 continue
@@ -280,6 +332,12 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
             if name == "edition":
                 setattr(base, name, _pick_title(cur, new, strategy.edition_strategy))
                 continue
+            if name in _DEFAULTED:
+                if name not in w.model_fields_set:
+                    continue
+                if name not in base.model_fields_set:
+                    setattr(base, name, new)
+                    continue
             # release_status collapse — highest-confidence rank wins (§6.6 rule 5).
             if name == "release_status":
                 if _RELEASE_STATUS_RANK.get(new, 0) > _RELEASE_STATUS_RANK.get(cur, 0):
@@ -295,29 +353,13 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
                 merged.update(cur)  # current wins on key conflict
                 setattr(base, name, merged)
 
-        # Union list-of-strings fields preserving order
         for list_field in ("aka", "content_genres", "original_languages"):
-            seen = set(getattr(base, list_field))
-            extra = [x for x in getattr(w, list_field) if x not in seen]
-            if extra:
-                setattr(base, list_field, list(getattr(base, list_field)) + extra)
-
-        # localized_titles dedup on (language, normalised title)
-        if w.localized_titles:
-            seen = {(lt.language, normalize(lt.title)) for lt in base.localized_titles}
-            for lt in w.localized_titles:
-                key = (lt.language, normalize(lt.title))
-                if key not in seen:
-                    base.localized_titles = list(base.localized_titles) + [lt]
-                    seen.add(key)
-
-        # credits / tracklist / relations: take incoming when base is empty
-        if not base.credits and w.credits:
-            base.credits = list(w.credits)
-        if not base.tracklist and w.tracklist:
-            base.tracklist = list(w.tracklist)
-        if not base.relations and w.relations:
-            base.relations = list(w.relations)
+            _join(base, list_field, getattr(w, list_field))
+        _join(base, "localized_titles", w.localized_titles,
+              lambda lt: (lt.language, normalize(lt.title)))
+        _join(base, "credits", w.credits, _credit_key)
+        _join(base, "tracklist", w.tracklist, _slot_key)
+        _join(base, "relations", w.relations, lambda r: (r.kind, work_hash(r.target)))
 
     return base
 
@@ -339,14 +381,16 @@ def merge_all(works: List[Work], strategy: MergeStrategy = DEFAULT_STRATEGY,
 
 
 def merge_releases(*releases: Release,
-                   strategy: MergeStrategy = DEFAULT_STRATEGY) -> Release:
+                   strategy: MergeStrategy = DEFAULT_STRATEGY,
+                   strict: bool = False) -> Release:
     """Combine partial Release records (spec: §6.6, A7). Same contract as
     `merge` scoped to Release identity.
 
-    Identity inputs are `release_hash` inputs (§6.4): work, region, container,
-    codec, bitrate, platform, resolution, audio_language. Disagreement on
-    any of these makes the inputs different Releases — the caller should
-    not be merging them.
+    Identity is the work, as `compare()` reads it, and region, container,
+    codec, bitrate, platform, resolution and audio_language, as `release_hash`
+    reads them. A value that only one side has is no conflict. On a conflict,
+    `strict=True` raises `IdentityConflict`. The default keeps the first value
+    and logs a warning.
 
     Description fields (packaging, edition, license, region_locked,
     regions_available, availability_windows, uri, image, chapters,
@@ -366,31 +410,35 @@ def merge_releases(*releases: Release,
     )
 
     for r in releases[1:]:
+        conflicts = _work_conflicts(base.work, r.work)
+        for f in _RELEASE_HASH_FIELDS:
+            ours, theirs = getattr(base, f), getattr(r, f)
+            if ours and theirs and _release_key(f, ours) != _release_key(f, theirs):
+                conflicts.append(Conflict(field=f, ours=ours, theirs=theirs))
+        _report(conflicts, strict)
         for name in type(r).model_fields:
             if name in LIST_FIELDS or name == "work":
                 continue
             cur = getattr(base, name)
             new = getattr(r, name)
-            if cur in (None, "") and new not in (None, ""):
+            unstated = name in _DEFAULTED and name not in base.model_fields_set
+            if unstated and name in r.model_fields_set:
+                setattr(base, name, new)
+            elif cur in (None, "") and new not in (None, ""):
                 setattr(base, name, new)
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)
                 setattr(base, name, merged)
 
-        # Union list-of-strings fields preserving order
         for list_field in ("subtitle_languages", "regions_available"):
-            seen = set(getattr(base, list_field))
-            extra_items = [x for x in getattr(r, list_field) if x not in seen]
-            if extra_items:
-                setattr(base, list_field,
-                        list(getattr(base, list_field)) + extra_items)
-
-        # Accumulating list fields — take incoming when base is empty
-        for list_field in ("availability_windows", "chapters", "accessibility",
-                           "contents", "relations"):
-            if not getattr(base, list_field) and getattr(r, list_field):
-                setattr(base, list_field, list(getattr(r, list_field)))
+            _join(base, list_field, getattr(r, list_field))
+        _join_windows(base, r.availability_windows)
+        _join(base, "chapters", r.chapters, lambda c: c.offset)
+        _join(base, "accessibility", r.accessibility,
+              lambda a: (a.kind, a.language, a.sdh, a.forced))
+        _join(base, "contents", r.contents, _slot_key)
+        _join(base, "relations", r.relations, lambda x: (x.kind, release_hash(x.target)))
 
     return base
 
@@ -446,6 +494,19 @@ _RELEASE_HASH_FIELDS = (
 )
 
 
+def _release_key(field: str, value: str) -> str:
+    """The form of one release field in ``release_hash``."""
+    if field == "region":
+        return FIELDS["country"].key(value)
+    if field == "audio_language":
+        return FIELDS["language"].key(value)
+    if field == "codec":
+        return str(normalise_codec(value))
+    if field == "container":
+        return str(normalise_container(value))
+    return str(normalise_format(value))
+
+
 def release_hash(r: Release) -> str:
     """Stable SHA-256 over Release identity fields. 64 hex chars (spec: §6.4, A6).
 
@@ -453,18 +514,6 @@ def release_hash(r: Release) -> str:
     platform/resolution/audio_language); packaging, quality, availability,
     accessibility, and chapters are description-family, excluded by A6."""
     parts = [work_hash(r.work)]
-    for f in _RELEASE_HASH_FIELDS:
-        v = getattr(r, f, "")
-        if f == "region":
-            v = FIELDS["country"].key(v)
-        elif f == "audio_language":
-            v = FIELDS["language"].key(v)
-        elif f == "codec":
-            v = normalise_codec(v)
-        elif f == "container":
-            v = normalise_container(v)
-        else:
-            v = normalise_format(v)
-        parts.append(str(v))
+    parts += [_release_key(f, getattr(r, f)) for f in _RELEASE_HASH_FIELDS]
     blob = "\x1f".join(parts).encode("utf-8")
     return hashlib.sha256(blob).hexdigest()
