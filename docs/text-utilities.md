@@ -372,6 +372,17 @@ before a separator or before another mark. A trailer mark and `S01E02` always
 count. The words are in `mediavocab/locale`, and the language words of all
 locales are read for each name.
 
+An article before a trailer mark belongs to it, at the start or after a
+separator: "Dune - Il Trailer Ufficiale" gives "Dune". After such an article,
+"for" or "of" after the mark leaves too, as in "The Official Trailer for Dune".
+At the start of a title, the article belongs to the mark only with such a word:
+"O Official Trailer" gives "O". Between pipes, a part that holds only the name
+of a service, such as "Netflix", is not the title.
+
+A year after a name is read up to 2029. A later number without brackets is part
+of the name, as in "Agenda 2030". The limit is a constant, so the answer for a
+title is the same in each year.
+
 ## `mediavocab.text.classify`
 
 ```text
