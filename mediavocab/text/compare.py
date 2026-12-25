@@ -390,6 +390,15 @@ def _join_ids(ours: Dict[str, str], theirs: Dict[str, str]) -> Dict[str, str]:
     return {**theirs, **ours, **{k: v for k, v in theirs.items() if not ours.get(k, "").strip()}}
 
 
+def _join_record_ids(record: BaseModel, theirs: Dict[str, str], titles: str) -> None:
+    """``_join_ids`` for a Work or a Release, which holds one ID of each kind."""
+    ours = record.external_ids
+    for kind, value in theirs.items():
+        if value.strip() and ours.get(kind, "").strip() and ours[kind] != value:
+            _log_conflict(titles, f"external_ids[{kind}]", f"differs, {ours[kind]!r:.80} and {value!r:.80}")
+    _put(record, "external_ids", _join_ids(ours, theirs))
+
+
 def _one_credit(a: EntityRef, b: EntityRef) -> bool:
     """True when a merge holds one credit for two persons. Two names that only
     ``same_name_form`` joins stay apart when one has an external ID, so that the
@@ -546,7 +555,7 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
             if cur in (None, "") and new not in (None, ""):
                 _put(base, name, new)
             elif name == "external_ids":
-                _put(base, name, _join_ids(cur, new))
+                _join_record_ids(base, new, _titles(base, w))
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)  # current wins on key conflict
@@ -641,7 +650,7 @@ def merge_releases(*releases: Release,
             if cur in (None, "") and new not in (None, ""):
                 _put(base, name, new)
             elif name == "external_ids":
-                _put(base, name, _join_ids(cur, new))
+                _join_record_ids(base, new, _titles(base.work, r.work))
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)

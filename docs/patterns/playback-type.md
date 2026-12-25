@@ -53,10 +53,19 @@ AND (no `genre_filter`  declared OR self.genre_filter ∩ signals.content_genres
 A provider declares its routing axes as `ClassVar[Set[…]]`:
 
 ```python
+from mediavocab import MediaType, PlaybackType
+from mediavocab.models import MetadataProvider
+
 class TvmazeProvider(MetadataProvider):
-    name     = "tvmaze"
-    media    = {MediaType.EPISODIC_SERIES}
+    name = "tvmaze"
+    media = {MediaType.EPISODIC_SERIES}
     playback_type = {PlaybackType.VIDEO}
+
+    def is_available(self):
+        return True
+
+    def lookup(self, signals):
+        return None
 ```
 
 Empty set on any axis means "accept all" for that axis (the universal
@@ -68,7 +77,6 @@ case: used by `wikidata` and `skyhook`).
 from mediavocab import (
     MediaType, PlaybackType, Signals, infer_playback_type,
 )
-from metadatarr.resolve import resolve
 
 VERB_TO_MODALITY = {
     "play":   PlaybackType.AUDIO,
@@ -87,9 +95,10 @@ def parse(utterance: str) -> Signals:
                    playback_type=VERB_TO_MODALITY.get(verb.lower()))
 
 
-# "play me Bohemian Rhapsody" ⇒ playback_type=AUDIO ⇒ no fan-out to tvmaze /
-# pyfanedit / dvdcompare; only audio-playback_type providers get the lookup.
-result = resolve(parse("play Bohemian Rhapsody"))
+# A request to play asks for audio, so a video provider does not get the lookup.
+query = parse("play Bohemian Rhapsody")
+query.medium = MediaType.EPISODIC_SERIES
+print(TvmazeProvider().matches(query))  # False
 ```
 
 ## Worked example: indexed data

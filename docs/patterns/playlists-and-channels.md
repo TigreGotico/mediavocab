@@ -26,6 +26,9 @@ from mediavocab import (
     MediaType, RelationRole, Work,
 )
 
+track1 = Work(title="Weightless", media_type=MediaType.MUSIC)
+track2 = Work(title="Gymnopédie No. 1", media_type=MediaType.MUSIC)
+
 playlist = Work(
     title="Evening Wind-Down",
     media_type=MediaType.PLAYLIST,
@@ -84,14 +87,20 @@ different *kind of object* from a user-curated playlist even when the
 content overlaps:
 
 ```python
+from mediavocab import VariantKind
+
+story_1 = Work(title="The Atlas of Hell", media_type=MediaType.BOOK)
+story_2 = Work(title="Wendigo Nights", media_type=MediaType.BOOK)
+
 anthology = Work(
     title="Year's Best Weird Fiction Vol. 5",
     media_type=MediaType.BOOK,
     variant_kind=VariantKind.COMPILATION,
-    tracklist=[Appearance(work=story_1, position=1), ...],
+    tracklist=[Appearance(work=story_1, position=1),
+               Appearance(work=story_2, position=2)],
     credits=[Credit(
         entity=EntityRef(name="Editor Name", kind=EntityKind.PERSON),
-        role="editor",
+        role="curator",
         relation_role=RelationRole.CURATOR,
     )],
     external_ids={"isbn": "9781771485204"},
@@ -107,6 +116,8 @@ linear broadcast channel) whose stream URLs are `Release`s with
 `stream_mode = ON_DEMAND` once archived as a VOD.
 
 ```python
+from mediavocab import Release, StreamMode
+
 channel = Work(
     title="some_streamer",
     media_type=MediaType.TV,         # live broadcast channel
