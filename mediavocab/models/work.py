@@ -253,7 +253,7 @@ class Work(BaseModel):
     def external_ids_model(self) -> ExternalIds:
         """Access `external_ids` as a typed `ExternalIds` model."""
         from mediavocab.models.external_ids import ExternalIds
-        return ExternalIds.from_dict(self.external_ids)
+        return ExternalIds.from_dict(self.external_ids, self.media_type)
 
     @external_ids_model.setter
     def external_ids_model(self, value: ExternalIds) -> None:
@@ -462,7 +462,7 @@ class Release(BaseModel):
     def external_ids_model(self) -> ExternalIds:
         """Access `external_ids` as a typed `ExternalIds` model."""
         from mediavocab.models.external_ids import ExternalIds
-        return ExternalIds.from_dict(self.external_ids)
+        return ExternalIds.from_dict(self.external_ids, self.work.media_type)
 
     @external_ids_model.setter
     def external_ids_model(self, value: ExternalIds) -> None:

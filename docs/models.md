@@ -287,6 +287,17 @@ ids.streams       # → List[Stream] expanded from URL/ID keys in `extra`
 ids.to_dict()     # plain Dict[str, str]
 ```
 
+`from_dict(data, media_type=None)` reads the dict form. A known key that names
+the ID of a typed field fills that field: `anilist`, `anidb`, `myanimelist`,
+`igdb`, `librivox`, `podcast_index`, `apple_podcasts`, `audible`,
+`openlibrary` and `isbn`. `tmdb` fills `tmdb_movie` for a movie or a short
+film and `tmdb_tv` for an episodic series. The key also stays in `extra`, so
+`to_dict` gives it back.
+
+`ExternalIds` never raises on a value. A value that does not fit its field, for
+example `tvdb="abc"`, stays in `extra` under its name and logs one warning. An
+unknown field name raises.
+
 On `Work` and `Release` models, use the `external_ids_model` property
 to dynamically access or update `external_ids` using this typed model
 instance:
@@ -308,8 +319,9 @@ field under a structured `signals_meta` dictionary (e.g.,
 `extra["signals_meta"]["artist"]`).
 
 `KNOWN_EXTERNAL_IDS` (exported from `mediavocab`) is a frozenset of every
-well-known key string (the `ALL_KNOWN_KEYS` constants plus every typed
-`ExternalIds` field name), for O(1) membership testing.
+well-known key string, for O(1) membership testing. It holds the items of
+`external_ids.ALL_KNOWN_KEYS`: the key constants and every typed
+`ExternalIds` field name.
 
 ## `Stream`: playable media stream
 
