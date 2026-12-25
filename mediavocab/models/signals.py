@@ -53,19 +53,18 @@ from mediavocab.taxonomy import (
     ProgrammeFormat, AccessibilityKind,
 )
 from mediavocab.taxonomy.modality import PlaybackType
-from mediavocab.text.compare import (
-    TITLE_MIN as _TITLE_MIN,
-    ARTIST_MIN as _ARTIST_MIN,
-    _country_key,
-    _language_key,
-    YEAR_WINDOW as _YEAR_WINDOW,
-    RUNTIME_TOLERANCE_S as _RUNTIME_TOLERANCE_BY_TYPE,
+from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
+    FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, disagree, title_ratio,
 )
-from mediavocab.text.normalize import fuzzy_ratio, token_sort_ratio, normalize as _normalize_text
 
-
-# Default fallback runtime tolerance when no media_type is set.
-RUNTIME_TOLERANCE_S = 5.0
+# (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
+_COMPARED = (
+    ("title", "title_signals"), ("artist", "artist"), ("year", "year"), ("country", "country"),
+    ("runtime", "runtime_signals"), ("season", "season"), ("episode", "episode"),
+    ("medium", "media_type"), ("language", "language"), ("variant_kind", "variant_kind"),
+    ("region", "country"), ("source_format", "source_format_signals"),
+    ("edition", "edition_signals"), ("fanedit_subtype", "fanedit_subtype"),
+)
 
 
 class SignalsRole(str, Enum):
@@ -192,22 +191,6 @@ class SignalConflict(BaseModel):
     theirs: Any
 
 
-# ---------------------------------------------------------------------------
-# Comparison helpers
-# ---------------------------------------------------------------------------
-
-def _agree_year(a: int, b: int, tolerance: int = _YEAR_WINDOW) -> bool:
-    return abs(int(a) - int(b)) <= tolerance
-
-
-def _agree_runtime(a: float, b: float, tolerance: float = RUNTIME_TOLERANCE_S) -> bool:
-    return abs(float(a) - float(b)) <= tolerance
-
-
-def _agree_string(a: str, b: str, threshold: float) -> bool:
-    return fuzzy_ratio(a, b) >= threshold
-
-
 def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     """Return overlapping fields that disagree. Empty list ⇒ matched.
 
@@ -215,78 +198,13 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     not contradictory).
     """
     conflicts: List[SignalConflict] = []
-
-    if ours.title and theirs.title and not _agree_string(
-        ours.title, theirs.title, _TITLE_MIN
-    ):
-        conflicts.append(SignalConflict(signal="title", ours=ours.title,
-                                        theirs=theirs.title))
-
-    if ours.artist and theirs.artist and not _agree_string(
-        ours.artist, theirs.artist, _ARTIST_MIN
-    ):
-        conflicts.append(SignalConflict(signal="artist", ours=ours.artist,
-                                        theirs=theirs.artist))
-
-    if ours.year is not None and theirs.year is not None and not _agree_year(
-        ours.year, theirs.year
-    ):
-        conflicts.append(SignalConflict(signal="year", ours=ours.year,
-                                        theirs=theirs.year))
-
-    if ours.country and theirs.country and _country_key(ours.country) != _country_key(theirs.country):
-        conflicts.append(SignalConflict(signal="country", ours=ours.country,
-                                        theirs=theirs.country))
-
-    if ours.runtime is not None and theirs.runtime is not None:
-        m = ours.medium or theirs.medium
-        tol = _RUNTIME_TOLERANCE_BY_TYPE.get(m, RUNTIME_TOLERANCE_S) if m else RUNTIME_TOLERANCE_S
-        if not _agree_runtime(ours.runtime, theirs.runtime, tolerance=tol):
-            conflicts.append(SignalConflict(signal="runtime", ours=ours.runtime,
-                                            theirs=theirs.runtime))
-
-    if ours.season is not None and theirs.season is not None and ours.season != theirs.season:
-        conflicts.append(SignalConflict(signal="season", ours=ours.season,
-                                        theirs=theirs.season))
-
-    if ours.episode is not None and theirs.episode is not None and ours.episode != theirs.episode:
-        conflicts.append(SignalConflict(signal="episode", ours=ours.episode,
-                                        theirs=theirs.episode))
-
-    if ours.medium and theirs.medium and ours.medium != theirs.medium:
-        conflicts.append(SignalConflict(signal="medium",
-                                        ours=ours.medium.value,
-                                        theirs=theirs.medium.value))
-
-    if ours.language and theirs.language and _language_key(ours.language) != _language_key(theirs.language):
-        conflicts.append(SignalConflict(signal="language", ours=ours.language,
-                                        theirs=theirs.language))
-
-    if ours.variant_kind and theirs.variant_kind and ours.variant_kind != theirs.variant_kind:
-        conflicts.append(SignalConflict(signal="variant_kind",
-                                        ours=ours.variant_kind.value,
-                                        theirs=theirs.variant_kind.value))
-
-    if ours.region and theirs.region and _country_key(ours.region) != _country_key(theirs.region):
-        conflicts.append(SignalConflict(signal="region", ours=ours.region,
-                                        theirs=theirs.region))
-
-    if (ours.source_format and theirs.source_format
-            and ours.source_format.lower() != theirs.source_format.lower()):
-        conflicts.append(SignalConflict(signal="source_format",
-                                        ours=ours.source_format,
-                                        theirs=theirs.source_format))
-
-    if ours.edition and theirs.edition and ours.edition.lower() != theirs.edition.lower():
-        conflicts.append(SignalConflict(signal="edition", ours=ours.edition,
-                                        theirs=theirs.edition))
-
-    if (ours.fanedit_subtype and theirs.fanedit_subtype
-            and ours.fanedit_subtype.lower() != theirs.fanedit_subtype.lower()):
-        conflicts.append(SignalConflict(signal="fanedit_subtype",
-                                        ours=ours.fanedit_subtype,
-                                        theirs=theirs.fanedit_subtype))
-
+    for field, rule in _COMPARED:
+        a, b = getattr(ours, field), getattr(theirs, field)
+        medium = (ours.medium or theirs.medium,) if field == "runtime" else ()
+        if disagree(rule, a, b, *medium):
+            if isinstance(a, Enum):
+                a, b = a.value, b.value
+            conflicts.append(SignalConflict(signal=field, ours=a, theirs=b))
     return conflicts
 
 
@@ -326,12 +244,10 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     """
     score = 1.0
     if local.title and candidate.title:
-        score *= max(fuzzy_ratio(local.title, candidate.title),
-                     token_sort_ratio(local.title, candidate.title))
-    if local.year is not None and candidate.year is not None:
-        if not _agree_year(local.year, candidate.year):
-            score *= 0.5
-    if local.medium and candidate.medium and local.medium != candidate.medium:
+        score *= title_ratio(local.title, candidate.title)
+    if disagree("year", local.year, candidate.year):
+        score *= 0.5
+    if disagree("media_type", local.medium, candidate.medium):
         score *= 0.5
     return max(0.0, min(score, 1.0))
 
@@ -339,21 +255,22 @@ def match_quality(local: Signals, candidate: Signals) -> float:
 def signal_hash(s: Signals) -> str:
     """A stable hash over the immutable signals — used as a canonical-id
     seed by resolvers."""
+    # The order is part of the stable hash contract.
     parts = [
-        _normalize_text(s.title or ""),
-        _normalize_text(s.artist or ""),
-        str(s.year) if s.year is not None else "",
-        _country_key(s.country),
-        f"{round(s.runtime):d}" if s.runtime is not None else "",
-        s.medium.value if s.medium else "",
-        _language_key(s.language),
+        FIELDS["title"].key(s.title),
+        FIELDS["artist"].key(s.artist),
+        FIELDS["year"].key(s.year),
+        FIELDS["country"].key(s.country),
+        FIELDS["runtime_signals"].key(s.runtime),
+        FIELDS["media_type"].key(s.medium),
+        FIELDS["language"].key(s.language),
         f"S{s.season}" if s.season is not None else "",
         f"E{s.episode}" if s.episode is not None else "",
-        s.variant_kind.value if s.variant_kind else "",
-        _normalize_text(s.edition or ""),
-        _country_key(s.region),
-        _normalize_text(s.source_format or ""),
-        (s.fanedit_subtype or "").lower(),
+        FIELDS["variant_kind"].key(s.variant_kind),
+        FIELDS["edition"].key(s.edition),
+        FIELDS["country"].key(s.region),
+        FIELDS["source_format"].key(s.source_format),
+        FIELDS["fanedit_subtype"].key(s.fanedit_subtype),
     ]
     # Added only when set, so a primary work has one hash with or without it.
     if s.content_form and s.content_form != ContentForm.PRIMARY:

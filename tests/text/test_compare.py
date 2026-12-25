@@ -1,5 +1,7 @@
+import pytest
+
 from mediavocab import MediaType, PIPELINE_SENTINELS, VariantKind, Work
-from mediavocab.text import compare, score, merge, work_hash, RUNTIME_TOLERANCE_S
+from mediavocab.text import compare, score, score_breakdown, merge, work_hash, RUNTIME_TOLERANCE_S
 
 
 def test_runtime_tolerance_covers_all_concrete_media_types():
@@ -282,3 +284,25 @@ def test_release_license_empty_when_unset():
     r = Release(work=Work(title="x", media_type=MediaType.MOVIE))
     assert r.license == ""
     assert r.license_model is None
+
+
+@pytest.mark.parametrize("field,a,b", [
+    ("production_country", "GB", "UK"),
+    ("production_country", "United Kingdom", "gb"),
+    ("language", "en", "eng"),
+    ("language", "en", "English"),
+])
+def test_score_reads_country_and_language_as_compare_does(field, a, b):
+    x = Work(title="Heat", media_type=MediaType.MOVIE, **{field: a})
+    y = Work(title="Heat", media_type=MediaType.MOVIE, **{field: b})
+    assert compare(x, y) == []
+    assert score(x, y) == 1.0
+    parts = score_breakdown(x, y)
+    assert (parts.country, parts.language, parts.total) == (1.0, 1.0, 1.0)
+
+
+@pytest.mark.parametrize("field,a,b", [("production_country", "GB", "US"), ("language", "eng", "pt")])
+def test_score_still_halves_on_another_country_or_language(field, a, b):
+    x = Work(title="Heat", media_type=MediaType.MOVIE, **{field: a})
+    y = Work(title="Heat", media_type=MediaType.MOVIE, **{field: b})
+    assert score(x, y) == 0.5

@@ -26,6 +26,16 @@ credits (`(feat. Drake)`, `ft. Someone`), removes parenthetical /
 bracketed suffixes, collapses non-word characters, and trims
 whitespace. Output is canonical for fuzzy matching.
 
+## `mediavocab.text.identity`
+
+`FIELDS` says, for each identity field, when two values agree and which form of
+a value `work_hash` and `signal_hash` read. A field can have a second entry for
+an operation that compares it by another rule.
+
+Some rules stay outside the table: the `S` and `E` prefixes and the
+`content_form` part of `signal_hash`, the format parts of `release_hash`, and
+the bonuses of `score`.
+
 ## `mediavocab.text.compare`
 
 ```python
@@ -73,7 +83,8 @@ cut on Blu-ray vs DVD does not. Use as a per-edition dedup seed.
 `score` halves on year mismatch beyond `YEAR_WINDOW`, halves on
 `MediaType` mismatch (with `GENERIC` permissive on either side),
 halves on `country` and `language` mismatch (when both sides specify
-them), and: for episodic media (`EPISODIC_SERIES` / `PODCAST` /
+them; codes and names are compared in the same form as `compare` uses, so
+`UK` and `GB` agree), and: for episodic media (`EPISODIC_SERIES` / `PODCAST` /
 `RADIO` / `AUDIO_DRAMA`): it also halves on `series_title`
 mismatch and on differing `season` / `episode`. It adds small bonuses
 for matching `variant_kind` and overlapping `content_genres`.
