@@ -2275,7 +2275,9 @@ that differ in spaces and signs only, if each word has two letters or more
 Family", word for word. An initial is not a form of a given name. "Various
 Artists", "Various Artist", "Various", "VA" and "V.A." name no artist and agree
 with each other only; "V & A" is a name. Where both Works have credits, two
-forms with different external IDs of one kind are two artists. A tail that
+forms with different external IDs of one kind are two artists. `merge` of "Pink"
+with an ID and "P!nk" without one holds two credits, so its `work_hash` is not
+that of "Pink". A tail that
 names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
 A tail that is no subtitle ("Educated: A Memoir") is left to the title ratio.
 `score` and `match_quality` do not know the subtitle rule. Two artist
