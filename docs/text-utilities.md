@@ -238,7 +238,9 @@ external ID are a conflict too. The `work_hash` still reads the names.
 A value that only one record has is no conflict. A conflict raises
 `IdentityConflict`. `.fields` names the fields in conflict, `.field` is the
 first of them, and `.values` holds its two values. With `strict=False`, the
-first value stays, and one warning names both titles and the field.
+first value stays, and one warning names both titles and the field. `merge` also
+logs a warning for a dropped external ID of one kind, in strict mode too. An
+equal line comes once in a process.
 
 Without a `strategy`, `merge` takes the longest of two titles that `compare`
 takes as equal, and keeps the first `title` and `edition` on a conflict. A
