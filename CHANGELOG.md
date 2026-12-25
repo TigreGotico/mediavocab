@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.8.2a1](https://github.com/TigreGotico/mediavocab/tree/3.8.2a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.8.1a1...3.8.2a1)
+
+**Merged pull requests:**
+
+- fix: keep a bracket that is a part of the name in parse\_title [\#121](https://github.com/TigreGotico/mediavocab/pull/121) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [3.8.1a1](https://github.com/TigreGotico/mediavocab/tree/3.8.1a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.8.0a1...3.8.1a1)
