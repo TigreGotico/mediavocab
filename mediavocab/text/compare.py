@@ -25,7 +25,7 @@ from mediavocab.models.work import Work, Release, _window_fault
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S,
-    TITLE_MIN, YEAR_WINDOW, any_title_agrees, best_ratio, compared_titles, disagree, other_version, same_name_form, says_a_title, shared_medium, two_numbers,
+    TITLE_MIN, YEAR_WINDOW, any_title_agrees, best_ratio, compared_titles, disagree, other_version, same_name_form, same_written_artist, says_a_title, shared_medium, two_numbers,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -269,15 +269,24 @@ def _report(conflicts: List[Conflict], strict: bool, a: Work, b: Work) -> None:
         _log_conflict(_titles(a, b), c.field, f"differs, {c.ours!r:.80} and {c.theirs!r:.80}")
 
 
+def _one_artist(a: Work, b: Work) -> bool:
+    """True when a name of one side agrees with a name of the other. Where both
+    sides have credits, an external ID decides over a form of a name."""
+    ours, theirs = a._artist_names(), b._artist_names()
+    people = [(x.entity, y.entity) for x in a._artist_credits() for y in b._artist_credits()]
+    if not people:
+        return not all(disagree("artist", x, y) for x in ours for y in theirs)
+    return (any(same_written_artist(x, y) for x in ours for y in theirs)
+            or any(_same_person(x, y) for x, y in people))
+
+
 def _work_conflicts(a: Work, b: Work) -> List[Conflict]:
     """``compare()``, and two artists of a piece of music that share no name
     and no person."""
     conflicts = compare(a, b)
     if a.media_type is b.media_type is MediaType.MUSIC:
         ours, theirs = a._artist_names(), b._artist_names()
-        if (ours and theirs and all(disagree("artist", x, y) for x in ours for y in theirs)
-                and not any(_same_person(x.entity, y.entity)
-                            for x in a._artist_credits() for y in b._artist_credits())):
+        if ours and theirs and not _one_artist(a, b):
             conflicts.append(Conflict(field="artist", ours=" & ".join(ours), theirs=" & ".join(theirs)))
     return conflicts
 
@@ -373,6 +382,18 @@ def _join_ids(ours: Dict[str, str], theirs: Dict[str, str]) -> Dict[str, str]:
     return {**theirs, **ours, **{k: v for k, v in theirs.items() if not ours.get(k, "").strip()}}
 
 
+def _one_credit(a: EntityRef, b: EntityRef) -> bool:
+    """True when a merge holds one credit for two persons. Two names that only
+    ``same_name_form`` joins stay apart when one has an external ID, so that the
+    order of the records cannot move an ID."""
+    ids_a, ids_b = a.external_ids, b.external_ids
+    if not _same_person(a, b):
+        return False
+    return (_words_of(a.name) == _words_of(b.name)
+            or any(v.strip() and ids_b.get(k, "").strip() for k, v in ids_a.items())
+            or not any(v.strip() for v in (*ids_a.values(), *ids_b.values())))
+
+
 def _same_role(a: Credit, b: Credit) -> bool:
     if a.relation_role and b.relation_role:
         return a.relation_role == b.relation_role
@@ -384,7 +405,7 @@ def _join_credits(work: Work, credits: List[Credit]) -> None:
     added, learned = [], False
     for credit in credits:
         at = next((i for i, c in enumerate(old)
-                   if _same_role(c, credit) and _same_person(c.entity, credit.entity)), None)
+                   if _same_role(c, credit) and _one_credit(c.entity, credit.entity)), None)
         if at is None:
             added.append(credit)
             continue

@@ -2263,10 +2263,12 @@ The artist field can list several names (`,`, `;`, `&`, `+`, "and", "feat.");
 a name that is only a part of another name is another artist. A title of a
 person ("Dr", "Sir") and letters after a name ("CBE") do not count. These are
 forms of one name: a "!" between two letters and an "i" ("P!nk"); two names
-that differ in spaces and signs only ("AC/DC"); "Family, Given" and "Given
-Family"; and, with the same family name and the same count of words, a given
-name and its initial with a dot. "Various Artists", "Various" and "VA" name no
-artist and agree with each other only. A tail that
+that differ in spaces and signs only, if each word has two letters or more
+("AC/DC" and "ACDC", not "May-a" and "Maya"); and "Family, Given" and "Given
+Family", word for word. An initial is not a form of a given name. "Various
+Artists", "Various Artist", "Various", "VA" and "V.A." name no artist and agree
+with each other only; "V & A" is a name. Where both Works have credits, two
+forms with different external IDs of one kind are two artists. A tail that
 names a release or a binding ("A Novel", "EP", "TB") is no subtitle.
 A tail that is no subtitle ("Educated: A Memoir") is left to the title ratio.
 `score` and `match_quality` do not know the subtitle rule. Two artist

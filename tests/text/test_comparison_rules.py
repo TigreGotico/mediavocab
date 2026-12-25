@@ -1,4 +1,6 @@
 """The rules that decide whether two values of a record agree (spec: §6.5)."""
+import itertools
+
 import pytest
 
 from mediavocab import (Credit, EntityKind, EntityRef, MediaType, RelationRole, Signals, Work, compare_signals,
@@ -336,12 +338,8 @@ def test_two_media_give_one_answer_in_both_orders(titles):
 @pytest.mark.parametrize("a, b", [
     ("P!nk", "Pink"),
     ("AC/DC", "ACDC"),
-    ("M.I.A.", "MIA"),
     ("Bach, Johann Sebastian", "Johann Sebastian Bach"),
-    ("J. R. R. Tolkien", "John Ronald Reuel Tolkien"),
-    ("J.R.R. Tolkien", "Tolkien, John Ronald Reuel"),
-    ("J. Ronald Tolkien", "John R. Tolkien"),
-    ("Sir J. Galway", "James Galway"),
+    ("Various Artist", "Various"),
     ("Various Artists", "V.A."),
     ("Various Artists", "Various"),
 ])
@@ -352,6 +350,16 @@ def test_usual_forms_of_one_artist_name_agree(a, b):
 
 @pytest.mark.parametrize("a, b", [
     ("J. R. R. Tolkien", "Christopher John Reuel Tolkien"),
+    ("J. R. R. Tolkien", "John Ronald Reuel Tolkien"),
+    ("M. Jackson", "Michael Jackson"),
+    ("Dan Gelo", "D'Angelo"),
+    ("The M", "Them"),
+    ("H.O.S.T.", "The Host"),
+    ("May-a", "Maya"),
+    ("C/A/T", "Cat"),
+    ("I, Robot", "Roboti"),
+    ("M.I.A.", "MIA"),
+    ("V & A", "Various Artists"),
     ("J. Smith", "Jane Jones"),
     ("J. Smith", "Smith"),
     ("A Tribe", "Alpha Tribe"),
@@ -367,7 +375,7 @@ def test_two_artists_stay_two(a, b):
         assert _signals("artist", x, y, MediaType.MUSIC) == ["artist"]
 
 
-@pytest.mark.parametrize("a, b", [("P!nk", "Pink"), ("J. S. Bach", "Johann Sebastian Bach")])
+@pytest.mark.parametrize("a, b", [("P!nk", "Pink"), ("AC/DC", "ACDC")])
 def test_a_merge_of_two_forms_holds_one_credit(a, b):
     def song(name):
         return Work(title="Intro", media_type=MediaType.MUSIC, credits=[Credit(
@@ -376,3 +384,30 @@ def test_a_merge_of_two_forms_holds_one_credit(a, b):
     merged = merge(song(a), song(b))
     assert [c.entity.name for c in merged.credits] == [a]
     assert work_hash(merged) == work_hash(song(a))
+
+
+def _song(*credits, media_type=MediaType.MUSIC):
+    return Work(title="Intro", media_type=media_type, credits=[
+        Credit(entity=EntityRef(name=name, kind=EntityKind.PERSON, external_ids=ids),
+               relation_role=RelationRole.PERFORMER) for name, ids in credits])
+
+
+@pytest.mark.parametrize("a, b", [("AC/DC", "ACDC"), ("P!nk", "Pink")])
+def test_two_ids_of_one_kind_decide_over_a_form(a, b):
+    with pytest.raises(IdentityConflict):
+        merge(_song((a, {"mb": "1"})), _song((b, {"mb": "2"})))
+
+
+@pytest.mark.parametrize("credits", [
+    [("AC/DC", {"mb": "1"}), ("ACDC", {"mb": "2"}), ("AC DC", {})],
+    [("AC/DC", {"mb": "1"}), ("ACDC", {}), ("AC DC", {"dz": "5"})],
+    [("Pink", {"mb": "1"}), ("P!nk", {"mb": "2"}), ("Pink", {})],
+], ids=["two ids", "one name each", "one name twice"])
+def test_a_merge_moves_no_id_between_forms_in_any_order(credits):
+    results = []
+    for order in itertools.permutations(credits):
+        merged = merge(*[_song(c, media_type=MediaType.MOVIE) for c in order])
+        results.append({(c.entity.name, *sorted(c.entity.external_ids.items())) for c in merged.credits})
+    assert all(result == results[0] for result in results)
+    assert {name for name, *_ in results[0]} == {name for name, _ in credits}
+    assert {item for _, *ids in results[0] for item in ids} == {item for _, ids in credits for item in ids.items()}

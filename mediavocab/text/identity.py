@@ -713,55 +713,43 @@ def _names(artist: str) -> set:
 
 
 # What a record writes where no one artist can be named, as normalize() writes it.
-_NO_ARTIST = frozenset({"various artists", "various", "va", "v a"})
+_NO_ARTIST = frozenset({"various artists", "various artist", "various", "va", "v a"})
 # "P!nk": the sign is a letter only between two letters.
 _BANG_IN_WORD = re.compile(r"(?<=[^\W\d_])!(?=[^\W\d_])")
-_NAME_SIGNS = re.compile("[,.!]")
-_BEFORE_A_NAME = frozenset("the dr prof sir dame".split())
-_AFTER_A_NAME = frozenset("cbe obe mbe".split())
 
 
-def _name_words(artist: str) -> List[Tuple[str, bool]]:
-    """Each word of one name, and whether it is a letter with a dot. "Bach,
-    Johann" is "Johann Bach". Empty for a list of names."""
+def _name_words(artist: str) -> List[str]:
+    """The words of one name. "Bach, Johann" is "Johann Bach". Empty for a list
+    of names."""
     family, comma, given = artist.partition(",")
     if comma:
         artist = f"{given} {family}"
     if _BETWEEN_NAMES.search(artist):
         return []
-    words = []
-    for raw in _BANG_IN_WORD.sub("i", artist).replace(".", ". ").split():
-        word = normalize(raw)
-        if word:
-            words.append((word, len(word) == 1 and raw.endswith(".")))
-    while len(words) > 1 and words[0][0] in _BEFORE_A_NAME:
-        del words[0]
-    while len(words) > 1 and words[-1][0] in _AFTER_A_NAME:
-        del words[-1]
-    return words
+    return _person(_BANG_IN_WORD.sub("i", artist)).split()
 
 
 def same_name_form(a: str, b: str) -> bool:
     """True when two texts are usual forms of one artist name: "P!nk" and
-    "Pink", "AC/DC" and "ACDC", "Bach, Johann" and "Johann Bach", "J. S. Bach"
-    and "Johann Sebastian Bach". "Various Artists" names no one."""
+    "Pink", "AC/DC" and "ACDC", "Bach, Johann" and "Johann Bach". "Various
+    Artists" names no one."""
     x, y = normalize(a), normalize(b)
-    if x in _NO_ARTIST or y in _NO_ARTIST:
-        return x in _NO_ARTIST and y in _NO_ARTIST
+    # "V & A" is a name; normalize() drops its sign.
+    no_x, no_y = (x in _NO_ARTIST and "&" not in a), (y in _NO_ARTIST and "&" not in b)
+    if no_x or no_y:
+        return no_x and no_y
     # Without these signs only the spaces can differ, and most pairs end here.
-    if not _NAME_SIGNS.search(a + b):
-        return x.replace(" ", "") == y.replace(" ", "") and not _BETWEEN_NAMES.search(a + " " + b)
+    if not ("," in a or "," in b or "!" in a or "!" in b) and x.replace(" ", "") != y.replace(" ", ""):
+        return False
     p, q = _name_words(a), _name_words(b)
     if not (p and q):
         return False
-    # normalize() writes "AC/DC" as two words.
-    if "".join(word for word, _ in p).replace(" ", "") == "".join(word for word, _ in q).replace(" ", ""):
+    if p == q:
         return True
-    # The family name is whole on both sides; a given name can be its initial.
-    if len(p) != len(q) or len(p) < 2 or p[-1][0] != q[-1][0] or len(p[-1][0]) < 2:
-        return False
-    return all(s == t or dot_s and t.startswith(s) or dot_t and s.startswith(t)
-               for (s, dot_s), (t, dot_t) in zip(p[:-1], q[:-1]))
+    # A word of one letter is an initial or a part of a short name: "May-a" is
+    # not "Maya". A turned name is compared word for word: "I, Robot".
+    return ("," not in a and "," not in b and "".join(p) == "".join(q)
+            and all(len(word) > 1 for word in p + q))
 
 
 _ASCII_LETTER = re.compile("[A-Za-z]")
@@ -783,15 +771,17 @@ def in_other_scripts(a: str, b: str) -> bool:
     return bool(x and y) and not x & y
 
 
-def _same_artist(a: str, b: str) -> bool:
-    """Names in other scripts cannot be compared and agree here;
+def same_written_artist(a: str, b: str) -> bool:
+    """``_same_artist`` without the forms of ``same_name_form``.
+
+    Names in other scripts cannot be compared and agree here;
     ``compare_signals`` asks for one more fact. One side can name fewer of the artists than the other, each name whole.
     A name that is only a part of a name ("Prince" in "Prince Royce") differs."""
     x, y = normalize(a), normalize(b)
     if x == y or in_other_scripts(a, b):
         return True
     whole_a, whole_b = _HONORIFICS.sub("", x), _HONORIFICS.sub("", y)
-    if whole_a == whole_b or same_name_form(a, b):
+    if whole_a == whole_b:
         return True
     # With one name on each side, the names are the two whole texts.
     if _BETWEEN_NAMES.search(a) or _BETWEEN_NAMES.search(b):
@@ -801,6 +791,10 @@ def _same_artist(a: str, b: str) -> bool:
     if f" {whole_a} " in f" {whole_b} " or f" {whole_b} " in f" {whole_a} ":
         return False
     return _reaches(x, y, ARTIST_MIN)
+
+
+def _same_artist(a: str, b: str) -> bool:
+    return same_written_artist(a, b) or same_name_form(a, b)
 
 
 def _same_year(a: int, b: int, medium: Optional[MediaType] = None) -> bool:

@@ -12,9 +12,9 @@ The script measures the mediavocab that Python imports, and prints its path.
 
 | Line in `results.json` | Precision | Recall | F1 |
 | :--- | ---: | ---: | ---: |
-| `headline` | 0.991 | 0.896 | 0.941 |
+| `headline` | 0.991 | 0.894 | 0.940 |
 | `headline_without_one_side_lacks` | 0.980 | 0.812 | 0.888 |
-| `headline_without_hard` | 0.989 | 0.886 | 0.935 |
+| `headline_without_hard` | 0.989 | 0.884 | 0.934 |
 | `headline_without_hard_or_one_side_lacks` | 0.973 | 0.764 | 0.856 |
 
 The `without_hard` lines score `pairs.jsonl` alone. A `one_side_lacks` pair is easy,
@@ -205,7 +205,7 @@ the `hand` part of `results.json`. No other part counts them.
 | `ft_length` | no | two works with one length in feet, such as "DIY 8 ft Fence" and "DIY 8 ft Table" |
 | `ft_credit` | yes | a title with and without its "ft." credit |
 | `artist_form` | yes | two usual forms of one artist name, such as "P!nk" and "Pink" |
-| `other_artist` | no | two artists with names that look alike, and "Various Artists" against a name |
+| `other_artist` | no | two artists with names that look alike, such as "May-a" and "Maya", and "Various Artists" against a name |
 
 ## A fresh sample
 

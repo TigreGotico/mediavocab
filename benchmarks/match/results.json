@@ -4,8 +4,8 @@
   "positive": 1057,
   "negative": 1142,
   "precision": 0.9906,
-  "recall": 0.8959,
-  "f1": 0.9409,
+  "recall": 0.894,
+  "f1": 0.9398,
   "signal_hash_equal": 0.0596,
   "match_key_equal": 0.8486,
   "match_key_collision": 0.4842
@@ -24,8 +24,8 @@
   "positive": 924,
   "negative": 868,
   "precision": 0.9891,
-  "recall": 0.8864,
-  "f1": 0.9349,
+  "recall": 0.8842,
+  "f1": 0.9337,
   "signal_hash_equal": 0.0292,
   "match_key_equal": 0.9026,
   "match_key_collision": 0.5276
@@ -44,8 +44,8 @@
   "positive": 1205,
   "negative": 1142,
   "precision": 0.9906,
-  "recall": 0.7867,
-  "f1": 0.877,
+  "recall": 0.7851,
+  "f1": 0.8759,
   "signal_hash_equal": 0.0523,
   "match_key_equal": 0.7444,
   "match_key_collision": 0.4842
@@ -190,9 +190,9 @@
   "film": {
    "positive": 380,
    "negative": 363,
-   "precision": 0.9972,
-   "recall": 0.9211,
-   "f1": 0.9576,
+   "precision": 0.9971,
+   "recall": 0.9158,
+   "f1": 0.9547,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.9474,
    "match_key_collision": 0.4077
@@ -486,7 +486,7 @@
   "positive/one_side_lacks": {
    "pairs": 504,
    "share_of_side": 0.4183,
-   "compare_signals_match": 0.9881,
+   "compare_signals_match": 0.9841,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
@@ -556,24 +556,24 @@
  },
  "hand": {
   "positive": 8,
-  "negative": 10,
+  "negative": 14,
   "precision": 1.0,
-  "recall": 1.0,
-  "f1": 1.0,
+  "recall": 0.875,
+  "f1": 0.9333,
   "signal_hash_equal": 0.5,
   "match_key_equal": 1.0,
-  "match_key_collision": 0.4,
+  "match_key_collision": 0.5714,
   "by_kind": {
    "negative/ft_length": {
     "pairs": 6,
-    "share_of_side": 0.6,
+    "share_of_side": 0.4286,
     "compare_signals_match": 0.0,
     "signal_hash_equal": 0.0,
     "match_key_equal": 0.0
    },
    "negative/other_artist": {
-    "pairs": 4,
-    "share_of_side": 0.4,
+    "pairs": 8,
+    "share_of_side": 0.5714,
     "compare_signals_match": 0.0,
     "signal_hash_equal": 0.0,
     "match_key_equal": 1.0
@@ -581,7 +581,7 @@
    "positive/artist_form": {
     "pairs": 4,
     "share_of_side": 0.5,
-    "compare_signals_match": 1.0,
+    "compare_signals_match": 0.75,
     "signal_hash_equal": 0.0,
     "match_key_equal": 1.0
    },

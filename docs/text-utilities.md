@@ -118,13 +118,18 @@ Royce".
 These forms of one name agree:
 
 - "P!nk" and "Pink": a "!" between two letters is an "i".
-- "AC/DC" and "ACDC": spaces and signs do not count.
-- "Bach, Johann Sebastian" and "Johann Sebastian Bach".
-- "J. S. Bach" and "Johann Sebastian Bach": the same family name, the same count
-  of words, and each initial has a dot.
+- "AC/DC" and "ACDC": spaces and signs do not count, if each word has two
+  letters or more. "May-a" is not "Maya", and "H.O.S.T." is not "The Host".
+- "Bach, Johann Sebastian" and "Johann Sebastian Bach", word for word.
 
-"Various Artists", "Various" and "VA" name no artist. They agree with each
-other, not with a name. `merge` holds one credit for two forms of one name. Two names with no script in common, such as "Katya Lel" and "Катя
+An initial is not a form of a given name: "J. Smith" reaches too many people.
+
+"Various Artists", "Various Artist", "Various", "VA" and "V.A." name no artist.
+They agree with each other, not with a name. "V & A" is a name.
+
+Two forms with different external IDs of one kind are two artists. `merge`
+holds one credit for two forms only when neither has an external ID, or when
+they have an equal one. Else it keeps both credits, so no ID moves. Two names with no script in common, such as "Katya Lel" and "Катя
 Лель", cannot be compared. `compare_signals` then lets the artist agree only
 when both records have a year or a runtime that agrees. Such a pair does not
 vouch for a subtitle.
