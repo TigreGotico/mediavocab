@@ -42,7 +42,7 @@ from mediavocab.taxonomy import (
     ReleaseRelationKind,
 )
 
-_CFG = ConfigDict(extra="ignore", populate_by_name=True)
+_CFG = ConfigDict(extra="forbid", populate_by_name=True)
 _LOG = logging.getLogger(__name__)
 _OLD_COUNTRY_NAMES = ("production_country", "publication_country", "broadcaster_country")
 

@@ -135,9 +135,7 @@ ROWS = {
         ("signal-hash-blu-ray", one_hash, (signal_hash, Signals, "source_format", "Blu-ray", "BluRay")),
     ],
     "strict-models": [
-        ("unknown-field", raises, (ValidationError, lambda: movie(yaer=1984)), DID_NOT_RAISE),
         ("negative-runtime", raises, (ValidationError, lambda: movie(runtime=-5)), DID_NOT_RAISE),
-        ("unknown-country", raises, (ValidationError, lambda: movie(country="Narnia")), DID_NOT_RAISE),
         ("assigned-year", raises, (ValidationError, assign_text_as_year), DID_NOT_RAISE),
     ],
     "classify": [

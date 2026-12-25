@@ -7,9 +7,8 @@ verify: python -c 't=open("docs/models.md", encoding="utf-8").read().split("\n-"
 see: text-utilities.md
 -->
 
-All models are pydantic v2 with `ConfigDict(extra="ignore",
-populate_by_name=True)`. Unknown input fields are dropped silently:
-flexibility at consumer boundaries.
+All models are pydantic v2. An unknown field name raises a validation error.
+Data that has no field goes into `extra`.
 
 ## `Work`: the canonical creative work
 

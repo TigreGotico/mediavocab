@@ -278,7 +278,7 @@ class License(BaseModel):
     persistence; round-trip via :meth:`from_spdx` / :attr:`identifier`.
     """
 
-    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
     identifier: str = ""               # SPDX identifier or free string ("CC-BY-SA-4.0", "all_rights_reserved", "")
     name: str = ""                     # human-readable name

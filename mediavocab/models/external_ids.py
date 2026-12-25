@@ -274,7 +274,7 @@ class Stream(BaseModel):
     `MUSIC_VIDEO`, or `EPISODIC_SERIES`.
     """
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="forbid")
 
     platform: str         # "bandcamp", "soundcloud", "youtube", "youtube_music", "radio", …
     url: str              # fully-formed playable URL
