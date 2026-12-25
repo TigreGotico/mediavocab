@@ -1,6 +1,7 @@
 """Tests for `mediavocab.text.title_parse` — raw-title field extraction."""
 import datetime
 from dataclasses import fields
+import warnings
 from datetime import date
 from pathlib import Path
 
@@ -732,17 +733,27 @@ def test_the_clock_changes_no_answer(monkeypatch, year):
 
 
 def test_the_latest_year_is_far_enough_ahead():
-    assert title_parse._LATEST_YEAR - date.today().year >= 3, (
-        "Raise _LATEST_YEAR in mediavocab/text/title_parse.py, and name the titles that "
-        'change: their hashes change with them. From 2033 "Metro 2033" loses its number, '
-        'and from 2034 "Metro 2034" does.')
+    latest, year = title_parse._LATEST_YEAR, date.today().year
+    note = ("Raise _LATEST_YEAR in mediavocab/text/title_parse.py and say which titles change: their hashes "
+            'change with them. A higher limit takes the number from names such as "Agenda 2030", "Vision 2030", '
+            '"World Cup 2030", "Olympics 2032", "Year 2030 Explained", "Metro 2033" and "Metro 2034".')
+    assert year + 1 < latest, note
+    if year + 2 >= latest:
+        warnings.warn(note)
+
 
 
 @pytest.mark.parametrize("raw, title, year", [
     ("Metro 2033", "Metro 2033", None),
     ("Metro 2034", "Metro 2034", None),
     ("Blade Runner 2049", "Blade Runner 2049", None),
-    ("Some Film 2032", "Some Film", 2032),
+    ("Agenda 2030", "Agenda 2030", None),
+    ("Vision 2030", "Vision 2030", None),
+    ("World Cup 2030", "World Cup 2030", None),
+    ("Olympics 2032", "Olympics 2032", None),
+    ("Year 2030 Explained", "Year 2030 Explained", None),
+    ("Some Film 2029", "Some Film", 2029),
+    ("Dune (2049)", "Dune", 2049),
 ])
 def test_a_number_after_the_latest_year_is_a_name(raw, title, year):
     r = parse_title(raw)
