@@ -174,6 +174,20 @@ def _other_inner_number(na: str, nb: str) -> bool:
     return first is not None and second is not None and first != second
 
 
+def _same_inner_number(na: str, nb: str) -> bool:
+    """True when two normalized titles differ in one word only, not the first,
+    which is a number in digits on one side and the same Roman number, up to
+    XXXIX, on the other. "C" is a word, as in "Plan C"."""
+    x, y = na.split(), nb.split()
+    if len(x) != len(y) or x[:1] != y[:1]:
+        return False
+    differ = [(p, q) for p, q in zip(x, y) if p != q]
+    if len(differ) != 1:
+        return False
+    digits, roman = sorted(differ[0])
+    return roman != "c" and bool(_ARABIC.fullmatch(digits)) and _ROMAN.get(roman) == int(digits)
+
+
 def _sequel(normalized: str) -> Tuple[str, Optional[int], bool]:
     """(the title before the number, the number, whether it is one letter)."""
     words = normalized.split()
@@ -596,7 +610,7 @@ def _reaches(a: str, b: str, floor: float = TITLE_MIN) -> bool:
 def _same_title(a: str, b: str, medium: Optional[MediaType] = None) -> bool:
     a, b = _one_form(a, b)
     na, nb = normalize(a), normalize(b)
-    if na == nb:
+    if na == nb or _same_inner_number(na, nb):
         return True
     differ, pair = _numbers_differ(a, b, na, nb)
     if differ or one_sided_subtitle(a, b, medium):
@@ -761,6 +775,7 @@ def any_title_agrees(ours: List[str], theirs: List[str], medium: Optional[MediaT
             if ((x.numbered and y.numbered
                  or _may_reach(x.whole, y.whole)
                  or x.text.replace(" ", "") == y.text.replace(" ", "")
+                 or _same_inner_number(x.text, y.text)
                  or (x.rest, y.rest) != (x.whole, y.whole) and _may_reach(x.rest, y.rest))
                     and _same_title(x.title, y.title, medium)):
                 return True
