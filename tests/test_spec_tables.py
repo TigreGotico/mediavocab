@@ -3,6 +3,9 @@ import enum
 import importlib.util
 from pathlib import Path
 
+import pydantic
+
+import mediavocab.models
 import mediavocab.taxonomy
 
 _PATH = Path(__file__).resolve().parents[1] / "scripts" / "spec_tables.py"
@@ -24,4 +27,13 @@ def test_each_taxonomy_enum_has_its_values_listed():
                if isinstance(getattr(mediavocab.taxonomy, name), type)
                and issubclass(getattr(mediavocab.taxonomy, name), enum.Enum)
                and f"<!-- table: values:{name} -->" not in text]
+    assert not missing
+
+
+def test_each_public_model_has_its_fields_listed():
+    text = (spec_tables.DOCS / "models.md").read_text(encoding="utf-8")
+    missing = [name for name in mediavocab.models.__all__
+               if isinstance(getattr(mediavocab.models, name), type)
+               and issubclass(getattr(mediavocab.models, name), pydantic.BaseModel)
+               and f"<!-- table: fields:{name} -->" not in text]
     assert not missing

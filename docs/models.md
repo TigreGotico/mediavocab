@@ -549,6 +549,74 @@ A script writes this section from the code.
 **`AvailabilityWindow`** `start: Optional[str] = None`, `end: Optional[str] = None`, `note: str = ""`
 <!-- /table -->
 
+<!-- table: fields:Conflict -->
+**`Conflict`** `field: str (required)`, `ours: Any = None`, `theirs: Any = None`
+<!-- /table -->
+
+<!-- table: fields:ExternalIds -->
+**`ExternalIds`** `musicbrainz_recording: Optional[str] = None`, `musicbrainz_release: Optional[str] = None`,
+`musicbrainz_release_group: Optional[str] = None`, `musicbrainz_work: Optional[str] = None`,
+`musicbrainz_artist: Optional[str] = None`, `musicbrainz_label: Optional[str] = None`, `imdb: Optional[str] = None`,
+`tmdb_movie: Optional[int] = None`, `tmdb_tv: Optional[int] = None`, `tvdb: Optional[int] = None`,
+`tvmaze: Optional[int] = None`, `trakt_id: Optional[int] = None`, `isbn_10: Optional[str] = None`,
+`isbn_13: Optional[str] = None`, `olid: Optional[str] = None`, `goodreads: Optional[str] = None`,
+`google_books_id: Optional[str] = None`, `wikidata: Optional[str] = None`, `tmdb_person: Optional[int] = None`,
+`imdb_person: Optional[str] = None`, `discogs_artist: Optional[int] = None`,
+`audiodb_artist_id: Optional[int] = None`, `audiodb_album_id: Optional[int] = None`,
+`audiodb_track_id: Optional[int] = None`, `bandcamp_band_id: Optional[int] = None`,
+`soundcloud_user_id: Optional[str] = None`, `youtube_channel_id: Optional[str] = None`,
+`youtube_music_artist_browse_id: Optional[str] = None`, `metal_archives_band: Optional[int] = None`,
+`metal_archives_release: Optional[int] = None`, `metal_archives_song: Optional[int] = None`,
+`metal_archives_label: Optional[int] = None`, `metal_archives_artist: Optional[int] = None`,
+`fanedit_id: Optional[int] = None`, `derived_from_imdb: Optional[str] = None`,
+`discogs_release: Optional[int] = None`, `bluray_com_id: Optional[int] = None`,
+`dvdcompare_id: Optional[str] = None`, `podcast_index_id: Optional[int] = None`,
+`audible_asin: Optional[str] = None`, `librivox_id: Optional[int] = None`, `apple_podcast_id: Optional[int] = None`,
+`listen_notes_id: Optional[str] = None`, `anilist_id: Optional[int] = None`, `mal_id: Optional[int] = None`,
+`anidb_id: Optional[int] = None`, `anilist_staff_id: Optional[int] = None`,
+`anilist_studio_id: Optional[int] = None`, `anilist_character_id: Optional[int] = None`,
+`mal_person_id: Optional[int] = None`, `mal_studio_id: Optional[int] = None`,
+`mal_character_id: Optional[int] = None`, `opencritic_id: Optional[int] = None`, `rawg_id: Optional[int] = None`,
+`igdb_id: Optional[int] = None`, `iheart_station_id: Optional[str] = None`,
+`iheart_podcast_id: Optional[str] = None`, `iheart_episode_id: Optional[str] = None`,
+`iheart_artist_id: Optional[str] = None`, `iheart_track_id: Optional[str] = None`,
+`iheart_playlist_id: Optional[str] = None`, `extra: Dict[str, Any] = {}`
+<!-- /table -->
+
+<!-- table: fields:Stream -->
+**`Stream`** `platform: str (required)`, `url: str (required)`, `kind: str (required)`, `id: Optional[str] = None`
+<!-- /table -->
+
+<!-- table: fields:License -->
+**`License`** `identifier: str = ""`, `name: str = ""`, `url: str = ""`, `attribution: bool = True`,
+`share_alike: bool = False`, `commercial: bool = True`, `derivatives: bool = True`, `is_public_domain: bool = False`
+<!-- /table -->
+
+<!-- table: fields:Signals -->
+**`Signals`** `title: Optional[str] = None`, `aka: List[str] = []`, `artist: Optional[str] = None`,
+`year: Optional[int] = None`, `country: Optional[str] = None`, `runtime: Optional[float] = None`,
+`medium: Optional[MediaType] = None`, `language: Optional[str] = None`, `season: Optional[int] = None`,
+`episode: Optional[int] = None`, `content_genres: List[str] = []`, `variant_kind: Optional[VariantKind] = None`,
+`edition: Optional[str] = None`, `region: Optional[str] = None`, `source_format: Optional[str] = None`,
+`fanedit_subtype: Optional[str] = None`, `include_variants: bool = False`,
+`content_form: Optional[ContentForm] = None`, `playback_type: Optional[PlaybackType] = None`,
+`picture_format: Optional[PictureFormat] = None`, `programme_format: Optional[ProgrammeFormat] = None`,
+`accessibility: List[AccessibilityKind] = []`, `role: SignalsRole = QUERY`
+<!-- /table -->
+
+<!-- table: fields:SignalConflict -->
+**`SignalConflict`** `signal: str (required)`, `ours: Any (required)`, `theirs: Any (required)`
+<!-- /table -->
+
+<!-- table: fields:ProviderMatch -->
+**`ProviderMatch`** `provider: str (required)`, `confidence: float (required)`, `signals: Signals = Signals()`,
+`external_ids: ExternalIds = ExternalIds()`
+<!-- /table -->
+
+<!-- table: fields:ResolutionConflict -->
+**`ResolutionConflict`** `provider: str (required)`, `against: str (required)`, `fields: List[SignalConflict] = []`
+<!-- /table -->
+
 <!-- table: fields:MergeStrategy -->
 **`MergeStrategy`** `provider_priority: List[str] = []`, `title_strategy: str = "longest"`,
 `edition_strategy: str = "first"`

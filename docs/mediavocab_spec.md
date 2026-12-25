@@ -280,7 +280,8 @@ memberships, an `ORGANISATION` an `org_kind`. A musician and a director are both
 is incomplete, and incomplete records must survive ingestion. `NETWORK` is an umbrella brand of several broadcasters.
 
 A `SERIES` is an Entity, not a Work (A3): a franchise, a book series, a podcast show. It has metadata and is not played
-or read itself. Works link to it by `part_of`. A `DEVICE` (smart speaker, cast target, set-top box, console) is a
+or read itself. A Work names its series in `series_title`, and an Entity links to a larger one by
+`part_of`. A `DEVICE` (smart speaker, cast target, set-top box, console) is a
 delivery channel and not a Work. The content is still a Work. A receiver also has a `Work` to invoke (§5.6).
 
 ### 4.6 `RelationRole`
@@ -382,7 +383,8 @@ well-known key, or when title, media type and year are enough for the consumer. 
 release-level key, or with the parent Work's identity and format or region. `Work.relations` and `Release.relations`
 hold relations, and `credits` holds Entity to Work edges. An external relation table uses `(work_hash, kind)` or
 `(release_hash, kind)`. `EntityRef.localized_names` holds `(name, ISO 639-1)` pairs, description only: the same name in
-another script is not another entity. `LocalizedTitle.language` is a lowercase ISO 639-1 code that is validated.
+another script is not another entity. `LocalizedTitle.language` is a lowercase ISO 639-1 code that the model does not
+check.
 
 ### 5.2 People and groups
 
@@ -401,16 +403,19 @@ disagreement between the two.
 the start in seconds (continuous mixes), `title_override` a new title on this release, `length_override` a length in
 seconds (`None`: use `work.runtime`), `attributed_to` the band of a track on a split release.
 
-`media_type` is required, and a sentinel raises (T8). `year` is the original release or broadcast year. `runtime` is in
-seconds. `None` means unknown, but means indeterminate for `BOOK`, `COMIC`, `GAME`, `INTERACTIVE_FICTION`, `TV`,
-`RADIO`, `PLAYLIST` and for a Work with a `CONTINUOUS` release. `language` is the primary ISO 639-1 or 639-2 code, `""`
-when unknown or none. For a multi-lingual Work, give the production-side primary. `original_languages` is the ordered
-list of originals, empty for one language. `country` is where a film was produced, a book or record published or a
-station broadcasts from. It is `""` when unknown or several (co-productions). There is one field: `production_country`,
-`publication_country` and `broadcaster_country` raise and name it. `season`, `episode` and `series_title` are the same
-for all episodic media. `series_title` repeats the name of the `SERIES` Entity. `episode_orderings` maps an ordering
-name to a number. `edition` is free text for the label that makes a cut unique ("Unrated"). `source_format` is the
-capture or broadcast medium ("35mm", "DAB"). `aka` and `localized_titles` are for discovery, not identity.
+| Work field | Rule |
+| :--- | :--- |
+| `media_type` | Required. A sentinel raises (T8). |
+| `year` | The original release or broadcast year. |
+| `runtime` | Seconds. `None` means unknown. It means indeterminate for `BOOK`, `COMIC`, `GAME`, `INTERACTIVE_FICTION`, `TV`, `RADIO`, `PLAYLIST` and for a Work with a `CONTINUOUS` release. |
+| `language` | The primary ISO 639-1 or 639-2 code, `""` when unknown or none. For a multi-lingual Work, the production-side primary. |
+| `original_languages` | The ordered list of originals, empty for one language. |
+| `country` | Where a film was produced, a book or record published or a station broadcasts from. `""` when unknown or several (co-productions). It is the one country field: `production_country`, `publication_country` and `broadcaster_country` raise and name it. |
+| `season`, `episode`, `series_title` | The same for all episodic media. `series_title` repeats the name of the `SERIES` Entity. |
+| `episode_orderings` | An ordering name to a number. |
+| `edition` | Free text for the label that makes a cut unique ("Unrated"). |
+| `source_format` | The capture or broadcast medium ("35mm", "DAB"). |
+| `aka`, `localized_titles` | For discovery, not identity. |
 
 **Work or Release.** `Work.variant_kind` (the type of restructuring) and `Work.edition` are in the hash.
 `Release.packaging` (how the release ships) and `Release.edition` (a pressing label such as "Limited Red Vinyl") are
@@ -428,21 +433,27 @@ with `episode`, linked by `series_title` or by a `Credit` to the station Entity 
 ### 5.4 Releases
 
 Each technical attribute is a Release field (T6) and never goes back into the Work. Chapters, accessibility tracks and
-availability windows are assets of one manifestation, not Works (T2), and are not in `release_hash` (A6). A `Chapter` is
-a marker in seconds from the start (audiobook chapter, scene break), not a Work. `end=None` runs to the next chapter or
-the end. `AccessibilityTrack.language` is ISO 639-1. `forced` and `sdh` are subtitle flags. `DUBBED` is a replacement
-audio track. A Work gets accessibility by its Releases. A caller can give the wanted kinds as `Signals.accessibility`, a
-routing hint that `signal_hash` and `compare_signals` do not read and that `Work.from_signals` drops. A window `start`
-and `end` are the `IsoDate` type (§6.7): a date, or a datetime with offset. `None` is open on that side (A2). `end` is
-not before `start`. The windows of a Release do not overlap, and only the last one can be open-ended. They are compared
-as moments. A clash that shows only in real time and not as written warns and keeps the windows. `region_locked=True`
-restricts to `regions_available` (alpha-2 codes), `False` is worldwide and needs an empty list, `None` is unknown.
-`region` is the release market (ISO 3166-1 alpha-2). `audio_language` is identity: the dub defines the version.
-`subtitle_languages` is description. `container` names the medium or format ("Blu-ray", "Vinyl", "EPUB", "Z-machine"),
-`codec` the codec, `bitrate` for example "320kbps" or "lossless", `platform` the runtime target of a game, `resolution`
-for example "1080p". `license` is §3.10. `match_confidence` (0.0 to 1.0) is set by a resolver, not by data entry. A
-`Release` has no title, year, runtime, language, country, credits or genres of its own: read them through
-`release.work`. Release values never go back into the Work. `Work.tracklist` is the canonical order of one Work
+availability windows are assets of one manifestation, not Works (T2), and are not in `release_hash` (A6). A `Release`
+has no title, year, runtime, language, country, credits or genres of its own: read them through `release.work`.
+
+| Field or part | Rule |
+| :--- | :--- |
+| `Chapter` | A marker in seconds from the start (audiobook chapter, scene break), not a Work. `end=None` runs to the next chapter or the end. |
+| `AccessibilityTrack` | `language` is ISO 639-1. `forced` and `sdh` are subtitle flags. `DUBBED` is a replacement audio track. A Work gets accessibility by its Releases. |
+| `AvailabilityWindow` | `start` and `end` are the `IsoDate` type (§6.7): a date, or a datetime with offset. `None` is open on that side (A2). `end` is not before `start`. |
+| `availability_windows` | They do not overlap, and only the last one can be open-ended. They are compared as moments. A clash that shows only in real time and not as written warns and keeps the windows. |
+| `region_locked`, `regions_available` | `True` restricts to `regions_available` (alpha-2 codes). `False` is worldwide and needs an empty list. `None` is unknown. |
+| `region` | The release market (ISO 3166-1 alpha-2). |
+| `audio_language` | Identity: the dub defines the version. |
+| `subtitle_languages` | Description. |
+| `container` | The medium or format ("Blu-ray", "Vinyl", "EPUB", "Z-machine"). |
+| `codec`, `bitrate`, `resolution` | The codec; for example "320kbps" or "lossless"; for example "1080p". |
+| `platform` | The runtime target of a game. |
+| `license` | §3.10. |
+| `match_confidence` | 0.0 to 1.0. A resolver sets it, not data entry. |
+
+A caller can give the wanted kinds of accessibility as `Signals.accessibility`, a routing hint that `signal_hash` and
+`compare_signals` do not read and that `Work.from_signals` drops. `Work.tracklist` is the canonical order of one Work
 (identity level). `Release.contents` is the set of Works in one box set, anthology or multi-cut disc (manifestation
 level).
 
@@ -452,11 +463,12 @@ A scheduled airing adds no model: a `Schedule` or `Programme` model would be a s
 
 A channel is a `Work` (`TV` or `RADIO`, T4) and its stream URLs are its `Release`s. A programme is a `Work`, the same
 whether aired, streamed or pressed (A4). One airing is a `Release` of the programme Work with an
-`AvailabilityWindow(start, end)`, the slot `[start, end)`. `Release.relations`, or a `Credit` to the station Work or
-Entity, links the airing to the channel. A repeat or a live airing is `StreamMode.LIVE` (A3) and a later window.
+`AvailabilityWindow(start, end)`, the slot `[start, end)`. `Release.relations` links the airing to a Release of the
+channel, or the programme Work has a `Credit` to the station Entity. A repeat or a live airing is `StreamMode.LIVE` (A3)
+and a later window.
 
-No method gives the programme on air: select the Release whose window holds the clock of the consumer. A refreshed schedule replaces the
-affected Releases, which validate at construction.
+No method gives the programme on air: select the Release whose window holds the clock of the consumer. A refreshed
+schedule replaces the affected Releases, which validate at construction.
 
 ### 5.6 Device as Work
 
@@ -511,6 +523,8 @@ All are pure and deterministic, with no input or output.
 | `normalise_title(s)` | `normalize`; empty gives empty |
 | `normalise_edition(s)` | no case, marks, spaces or punctuation; text in brackets, a dot between digits and "+" after a digit stay ("Director's Cut" gives "directorscut"). For `edition` and `source_format`, in the hashes and comparisons. |
 | `normalise_format(s)` | lowercase, ASCII, no punctuation ("Blu-ray" gives "bluray", "H.265" gives "h265") |
+| `normalise_codec(s)` | `normalise_format`, then one name for each codec: "HEVC" gives "h265", "audio/mpeg" gives "mp3" |
+| `normalise_container(s)` | `normalise_format`, then one name for each container: ".m3u8" gives "hls" |
 | `normalise_country(s)` | ISO 3166-1 alpha-2 uppercase; empty gives empty; unknown raises `ValueError` |
 | `normalise_language(s)` | ISO 639-1 lowercase; empty gives empty; unknown raises `ValueError` |
 
@@ -519,22 +533,25 @@ All are pure and deterministic, with no input or output.
 1. NFKD decomposition.
 2. Lowercase, strip the surrounding space.
 3. Remove featured-artist credits (`feat`, `ft`, `featuring`) to the next closing bracket or the end. After an opening
-   bracket the word is always a credit. Elsewhere it is a credit only if all of these hold: other text comes before it;
-   the character before it, without marks, is not a Latin letter or digit; for "ft", "ft." and "feat" without a dot, the
-   word before is not at, from, of, near, the, a or little; for "ft" and "ft.", the next word is no fort, or what comes
-   before is neither a comma nor one of an, around, for, in, into, on, outside, to or via; "ft" after a number is never
-   a credit (a length); "ft." after a number is a credit only if the number has one digit or is a year, a word comes
-   before the number that is not a, an, at, ft, from, little, near, of or the, and no word of a length follows.
+   bracket the word is always a credit. Elsewhere it is a credit only if all of these hold:
+   - Other text comes before it.
+   - The character before it, without marks, is not a Latin letter or digit.
+   - For "ft", "ft." and "feat" without a dot, the word before is not at, from, of, near, the, a or little.
+   - For "ft" and "ft.", the next word is no fort, or what comes before is neither a comma nor one of an, around, for,
+     in, into, on, outside, to or via.
+   - "ft" after a number is never a credit (a length).
+   - "ft." after a number is a credit only if the number has one digit or is a year, a word comes before the number that
+     is not a, an, at, ft, from, little, near, of or the, and no word of a length follows.
 4. Remove parenthetical and bracketed suffixes.
 5. Drop the combining marks of Latin, Greek, Cyrillic, Arabic and Hebrew. Keep the marks that follow a letter of another
    script.
 6. Collapse other non-word characters to spaces.
 7. Strip and collapse the space.
 
-If steps 3 to 7 give nothing, the output is steps 5 to 7 without step 4, and then also without step
-3. If they give only numbers for a text that starts with a bracket, brackets that hold only quality tags (1080p, HD,
-   BluRay and the like) are removed; if the text still starts with a bracket, the output is steps 5 to 7 without step 4.
-   A title of signs only gives the text of step 2 without variation selectors, with its space collapsed.
+If steps 3 to 7 give nothing, the output is steps 5 to 7 without step 4, and then also without step 3. If they give only
+numbers for a text that starts with a bracket, brackets that hold only quality tags (1080p, HD, BluRay and the like) are
+removed; if the text still starts with a bracket, the output is steps 5 to 7 without step 4. A title of signs only gives
+the text of step 2 without variation selectors, with its space collapsed.
 
 ### 6.2 Runtime quantum table
 
@@ -547,7 +564,7 @@ nearest N seconds, and `QUANTUM_SKIP` excludes it (a playlist's runtime is the s
 
 A lowercase hex SHA-256 of 64 characters over these inputs, in order, joined by `\x1f`: `normalise_title(title)`,
 `media_type.value` (raises for a sentinel), `content_form.value` (default `PRIMARY`), year,
-`normalise_country(country)`, `normalise_language(language)`, the rounded runtime (empty for `QUANTUM_SKIP`), season,
+`country`, `language` (both read as below), the rounded runtime (empty for `QUANTUM_SKIP`), season,
 episode, `normalise_title(series_title)`, `variant_kind.value`, `normalise_edition(edition)`,
 `normalise_edition(source_format)`, and, for `MUSIC` with an artist only, `normalise_title(artist)`.
 
@@ -577,8 +594,9 @@ its name across majors.
 ### 6.4 `release_hash`
 
 A lowercase hex SHA-256 of 64 characters over `work_hash(r.work)` (always computed, so the Work has a concrete type) and
-then the normalised `region` (`normalise_country`), `container`, `codec`, `bitrate`, `platform`, `resolution`
-(`normalise_format`) and `audio_language` (`normalise_language`), joined by `\x1f`.
+then the release fields, joined by `\x1f`: `region` and `audio_language` (read as `country` and `language` in §6.3),
+`container` (`normalise_container`), `codec` (`normalise_codec`), and `bitrate`, `platform` and `resolution`
+(`normalise_format`), in the order of the constants table.
 
 Excluded: `packaging`, `edition`, `uri`, `image`, `license`, `region_locked`, `regions_available`,
 `availability_windows`, `release_date`, `release_status`, `chapters`, `accessibility`, `contents`, `label`,
@@ -594,11 +612,13 @@ table, only when both sides have a value. It does not read `aka`, `localized_tit
 `episode_orderings`. An empty list is no contradiction, and can still be a weak match.
 
 `score(query, candidate)` is 0.0 to 1.0. The title ratio drives it, with `aka` and `localized_titles` of the candidate
-as fallbacks, and a title with another sequel number counts as
-0. These halve it: a year beyond `YEAR_WINDOW`, another `media_type`, another `content_form`, and, when both sides give
-   one, another country or language. For episodic media, another `series_title` halves, and season or episode halve
-   again. Bonuses add, capped at 1.0: `variant_kind` agreement +0.02, each shared genre +0.01, `programme_format`
-   agreement +0.02.
+as fallbacks. A title with another sequel number has a ratio of zero.
+
+- Each of these halves the score: a year beyond `YEAR_WINDOW`, another `media_type`, another `content_form`, and, when
+  both sides give one, another country or language.
+- For episodic media, another `series_title` halves, and season or episode halve again.
+- Bonuses add, capped at 1.0: `variant_kind` agreement +0.02, each shared genre +0.01, `programme_format` agreement
+  +0.02.
 
 Two values agree as this table says. A value that one side lacks never disagrees.
 
@@ -614,20 +634,29 @@ Two values agree as this table says. A value that one side lacks never disagrees
 | `edition`, `source_format` | equal when case, accents, spaces and punctuation are ignored; a dot between digits and a "+" after a digit count |
 | `fanedit_subtype` | equal when case is ignored |
 
-**Sequel numbers.** A number at the end of a title, Arabic (1 to 999) or Roman (up to XXXIX, or C). Titles equal apart
-from one number at the same place differ. An ordinal next to a word such as "part" is a number. No number is the same as
-1 only after a word such as "part"; for a bare 1 the title ratio decides. One Roman letter counts only when the rest of
-the titles is equal. A year, a number with a leading zero and a number in brackets are no sequel numbers. A number on
-one side only is a conflict only when the other title is the rest of the numbered one. One to ten are numbers after
-"part", "volume", "chapter", "book" or "season" (en, da, pt, es, fr, de, it). Titles equal without spaces and signs
-agree. Titles equal apart from a different year at the end do not.
+**Sequel numbers.** A sequel number is a number at the end of a title, Arabic (1 to 999) or Roman (up to XXXIX, or C).
+
+| Rule | Example |
+| :--- | :--- |
+| Titles equal apart from one number at the same place differ. | "Rocky III", "Rocky IV" differ |
+| An ordinal next to a word such as "part" is a number. | "Rocky Part 2nd", "Rocky Part 3rd" differ |
+| An English ordinal in digits is a number wherever it stands. | "Friday the 13th", "Friday the 14th" differ |
+| No number is the same as 1 only after a word such as "part". | "Rocky Part 1", "Rocky" agree |
+| For a bare 1 the title ratio decides. | "Halloween 1", "Halloween" differ |
+| One Roman letter counts only when the rest of the titles is equal. | "Rocky V", "Rocky X" differ |
+| A number on one side only is a conflict only when the other title is the rest of the numbered one. | "Rocky 2", "Rocky" differ |
+| One to ten are numbers after "part", "volume", "chapter", "book" or "season" (en, da, pt, es, fr, de, it). | "Dune Part Two", "Dune Part 2" agree |
+| Titles equal without spaces and signs agree. | "Spider-Man", "Spiderman" agree |
+| Titles equal apart from a different year at the end differ. | "Summer Gala 2019", "Summer Gala 2020" differ |
+
+A year, a number with a leading zero and a number in brackets are no sequel numbers: the title ratio alone reads them.
 
 **Volumes and parts.** Titles that both end in a number after a word for a volume ("volume", "vol.", "v.", "tome",
 "band", "nº", "#"), or both after a word for a part ("part", "pt."), agree only when the numbers are equal and what
 stands before agrees. Here 0 and a leading zero count, and so does the word with its number in brackets when no later
 bracket holds a digit: "(Vol 02)" is "Vol. 2", "(Part One)" is "Part 1". In brackets the number is digits, a Roman
-number or a number word. "(Book 2)", "(Vol 2.5)", "(Vol. 1-3)" and "(Volume 2 of 5)" are not read. A part and a volume
-are not one.
+number, "zero", a number word or an ordinal word ("(Part Second)"). "(Book 2)", "(Vol 2.5)", "(Vol. 1-3)" and
+"(Volume 2 of 5)" are not read. A part and a volume are not one.
 
 **Subtitles.** For a book, a subtitle on one side only disagrees, unless `compare_signals` has year and artist on both
 sides and they agree. Music, films and series have no subtitle rule: the title ratio and the sequel numbers decide, and
@@ -635,15 +664,27 @@ for music also the live and remix marks. A tail that names a release or binding 
 and a tail that is no subtitle ("Educated: A Memoir") is left to the title ratio. `score` and `match_quality` do not
 know the subtitle rule.
 
-**Artists.** The field can list several names (`,`, `;`, `&`, `+`, "and", "feat."). A name that is only a part of
-another name is another artist. A title of a person ("Dr", "Sir") and letters after a name ("CBE") do not count. Two
-names with no script in common cannot be compared: they agree only when a year or runtime agrees.
+**Artists.** The field can list several names (`,`, `;`, `&`, `+`, "and", "feat.").
 
-**One spelling.** "&" and "and", "A Novel" after a book title, and a number word and its digits in a title of two or
-more words are one spelling, in main titles only, not in `aka`. A main title as given also agrees with the same text in
-`aka`. For an episode, a leading number that is the episode number is dropped, and "(1)", ", Part I" and "(Part One)" at
-the end are one spelling. For music, a "live" or "remix" mark in a trailing bracket or " - " tail of one title only is a
-title conflict, unless the `edition` of the other record says the same. No other title removes it.
+- A name that is only a part of another name is another artist.
+- A title of a person ("Dr", "Sir") and letters after a name ("CBE") do not count.
+- Forms of one name agree: a "!" between two letters and an "i" ("P!nk", "Pink"); two names that differ in spaces and
+  signs only, if each word has two letters or more ("AC/DC" and "ACDC", not "May-a" and "Maya"); and "Family, Given" and
+  "Given Family", word for word. An initial is not a form of a given name.
+- "Various Artists", "Various Artist", "Various", "VA" and "V.A." name no artist and agree with each other only. "V & A"
+  is a name.
+- Two names with no script in common cannot be compared: they agree only when a year or runtime agrees.
+
+**One spelling.** In main titles only, not in `aka`, these are one spelling: "&" and "and"; "A Novel" after a book
+title; an English number word up to ninety-nine and its digits, in a title of two or more words. A main title as given
+also agrees with the same text in `aka`.
+
+- For an episode, a word such as "Episode" or "Chapter" with the episode number in front is dropped ("Episode 3: Pilot"
+  is "Pilot"). A number without the word stays ("3. Pilot").
+- For an episode, "(1)", ", Part I" and "(Part One)" at the end are one spelling.
+- For music, a "live" or "remix" mark in a trailing bracket or " - " tail of one title only is a title conflict, unless
+  the `edition` of the other record says the same. No other title removes it. "live" after "I", "we", "you", "they",
+  "to" or "long" is part of a phrase, as in "(Where We Live)".
 
 **Other titles.** `Signals.aka` holds them. In `compare_signals` the title agrees when a main title of one side agrees
 with any title of the other, by the same rules. Two other titles are never compared. An other title with no letter or
@@ -667,11 +708,12 @@ strategies of `title_strategy` and `edition_strategy` are "first", "longest" and
 `merge(*works, strategy=None, strict=True)`:
 
 1. Each input is compared with the result so far by `compare`, and two artists (§6.3) of a piece of music that share no
-   name and no external ID are a conflict too. They share an ID when both hold a filled ID of one kind and no such ID
-   differs. A value on one side only is no conflict. Main titles that differ are no conflict when nothing else differs,
-   they carry no other live or remix mark and one is a known title of the other; the loser goes into `aka`. A conflict
-   raises `IdentityConflict(field, values, fields)`. `strict=False` keeps the first value and logs one warning for each
-   different conflict.
+   name and no external ID are a conflict too. A form of a name (§6.5) is the same name, except where both Works have
+   artist credits and external IDs of one kind differ: those are two artists. They share an ID when both hold a filled
+   ID of one kind and no such ID differs. A value on one side only is no conflict. Main titles that differ are no
+   conflict when nothing else differs, they carry no other live or remix mark and one is a known title of the other; the
+   loser goes into `aka`. A conflict raises `IdentityConflict(field, values, fields)`. `strict=False` keeps the first
+   value and logs one warning for each different conflict.
 2. `title` and `edition` use the tie-breaker of the strategy. Without a `strategy`, `DEFAULT_STRATEGY` applies and a
    conflict keeps the first value. A strategy that the caller gives is followed on a conflict too, so a second merge of
    one record can change the result. Other scalar fields keep the first value. `""` and `None` are no opinion. An
@@ -682,8 +724,9 @@ strategies of `title_strategy` and `edition_strategy` are "first", "longest" and
    - `aka`, `content_genres`, `original_languages`: the string
    - `localized_titles`: language and normalised title
    - `credits`: person and role. A person is equal by external ID, two IDs of one kind are two persons, and without an
-     ID by name without case. A role is equal by `relation_role`, or by the role text when one side has none. An ID that
-     only the second credit has is taken.
+     ID by name without case. A form of a name (§6.5) makes one person only when neither credit has an ID. A role is
+     equal by `relation_role`, or by the role text when one side has none. An ID that only the second credit has is
+     taken.
    - `tracklist`: the work by `compare`. Two lists join only when each filled (disc, position) in both holds the same
      works, and a join of two filled lists is sorted by it.
    - `relations`: the kind and `compare` of the targets
@@ -695,7 +738,7 @@ release stays. Identity is the work and `region`, `container`, `codec`, `bitrate
 `audio_language`, each as `release_hash` reads it. Joined lists and keys: `subtitle_languages` and `regions_available`
 (the string), `chapters` (offset, sorted by it), `accessibility` (kind, language, sdh, forced), `contents` (as
 `tracklist`), `relations` (kind and identity of both releases). An availability window is added when the list stays
-valid (§5.5). `region_locked=False` and regions are never joined into one release.
+valid (§5.4). `region_locked=False` and regions are never joined into one release.
 
 A caller that cannot rule out identity conflicts MUST call `compare` before `merge`. `merge` commits, it does not diff.
 
@@ -733,10 +776,14 @@ station is one Work (T4) and each URL a Release, separated by `codec`, `bitrate`
 
 The predicates read the `license` string.
 
-`is_open` is true for the open family (CC0, CC-BY, CC-BY-SA, GPL family, Apache, MIT, BSD, public_domain, PDM),
-`is_public_domain` for `public_domain`, `PDM` and `CC0-1.0`, `requires_attribution` for a Creative Commons variant with
-BY, `allows_commercial` for a license that is not an NC variant, `allows_derivatives` for one that is not an ND variant
-and `allows_share_alike` for an SA variant or copyleft (GPL family).
+| Predicate | True for |
+| :--- | :--- |
+| `is_open` | CC0, each CC-BY variant (with NC, ND or SA too), GPL family, Apache, MIT, BSD, MPL, ISC, `public_domain`, `PDM` |
+| `is_public_domain` | `public_domain`, `PDM`, `CC0-1.0` |
+| `requires_attribution` | each license except `public_domain`, `PDM` and `CC0-1.0` |
+| `allows_commercial` | an open license that is not an NC variant |
+| `allows_derivatives` | an open license that is not an ND variant |
+| `allows_share_alike` | an SA variant or copyleft (GPL family) |
 
 For an unknown identifier each gives the most restrictive answer: all are false, and `requires_attribution` is true.
 `mediavocab.models.License` is an optional typed companion: `License.from_spdx(spdx)`, or the read-only
@@ -756,9 +803,9 @@ For an unknown identifier each gives the most restrictive answer: all are false,
 
 Once a Work has a `work_hash`:
 
-**Immutable** (a change is another Work, the inputs of §6.3): `media_type`, `content_form`, `year`, `runtime` (except
-for `PLAYLIST`), `country`, `language`, `season`, `episode`, `series_title`, `variant_kind`, `edition`, `source_format`,
-and for `MUSIC` the artist.
+**Immutable** (a change is another Work, the inputs of §6.3): `title`, `media_type`, `content_form`, `year`, `runtime`
+(except for `PLAYLIST`), `country`, `language`, `season`, `episode`, `series_title`, `variant_kind`, `edition`,
+`source_format`, and for `MUSIC` the artist.
 
 **Mutable** (more sources add, not conflict): `content_genres`, `programme_format`, `aka`, `localized_titles`,
 `credits`, `tracklist`, `relations`, `original_languages`, `episode_orderings`, `external_ids`, `extra`,

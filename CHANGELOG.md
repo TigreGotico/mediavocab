@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.0.4a1](https://github.com/TigreGotico/mediavocab/tree/4.0.4a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.3a1...4.0.4a1)
+
+**Merged pull requests:**
+
+- fix: read the other forms of a version mark and of a number in a title [\#137](https://github.com/TigreGotico/mediavocab/pull/137) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [4.0.3a1](https://github.com/TigreGotico/mediavocab/tree/4.0.3a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.2a2...4.0.3a1)
+
+**Merged pull requests:**
+
+- fix: take the usual forms of one artist name as one name [\#129](https://github.com/TigreGotico/mediavocab/pull/129) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.2a2](https://github.com/TigreGotico/mediavocab/tree/4.0.2a2) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.2a1...4.0.2a2)

@@ -69,6 +69,8 @@ Description-family (A6). Excluded from `release_hash`.
 `PRIMARY` (default), `TRAILER`, `TEASER`, `EXCERPT`, `BEHIND_SCENES`,
 `REACTION`, `SOCIAL_CLIP`, `SUPPLEMENT`, `OTHER`.
 
+`SUPPLEMENT` holds commentary tracks, audio descriptions and lyric videos.
+
 The one human-perception axis admitted to `work_hash` (A8b): a trailer
 for *Inception* and the film *Inception* would otherwise collide on
 `(title, year, media_type)`.

@@ -10,6 +10,7 @@ import re
 import unicodedata
 from difflib import SequenceMatcher
 from functools import lru_cache
+from itertools import islice
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from mediavocab.locale import voc_all
@@ -100,6 +101,8 @@ _ORDINALS = {word: number for words in (
 ) for number, word in enumerate(words.split(), 1)}
 _ORDINALS["second"] = 2
 # "2eme", "2nd" and "2a" (from "2\u00aa").
+# "13th" says a number wherever it stands; "2e" and "2a" only beside "part".
+_ENGLISH_ORDINAL = re.compile(r"([0-9]{1,3})(?:st|nd|rd|th)")
 _DIGIT_ORDINAL = re.compile(r"([0-9]{1,2})(?:st|nd|rd|th|e|er|ere|eme|de|a|o)")
 # Tags of the picture at the end of a title; "5 1" and "7 1" are tags of the sound.
 _TAGS = frozenset("hd uhd 4k 3d 720p 1080p 2160p".split())
@@ -132,6 +135,9 @@ def _number_at(words: List[str], i: int) -> Optional[int]:
     word = words[i]
     if _ARABIC.fullmatch(word):
         return int(word)
+    found = _ENGLISH_ORDINAL.fullmatch(word)
+    if found:
+        return int(found[1])
     if i and words[i - 1] in _COUNTED:
         if word == "0":
             return 0
@@ -238,7 +244,8 @@ def _numbered(title: str) -> Optional[Tuple[str, bool, int]]:
         end = _BRACKETED_NUMBER.sub(r" \1", end)
     # The expression is costly, so ask first whether the title can end in a number.
     word = end.rsplit(None, 1)[-1].rsplit(".", 1)[-1].lower()
-    if not (end[-1].isdigit() or word in _ROMAN or word in _NUMBER_WORDS or not word.isascii()):
+    if not (end[-1].isdigit() or word in _ROMAN or word in _NUMBER_WORDS or word in _ORDINALS or word == "zero"
+            or not word.isascii()):
         return None
     found = _NUMBERED.match(end)
     if not found:
@@ -247,7 +254,7 @@ def _numbered(title: str) -> Optional[Tuple[str, bool, int]]:
     if last.isdigit():
         return before, bool(part), int(last)
     word = normalize(last)
-    number = _ROMAN.get(word) or _NUMBER_WORDS.get(word)
+    number = 0 if word == "zero" else _ROMAN.get(word) or _NUMBER_WORDS.get(word) or _ORDINALS.get(word)
     return None if number is None else (before, bool(part), number)
 
 
@@ -282,6 +289,7 @@ def title_score(a: str, b: str) -> float:
 _FIRST = operator.itemgetter(0)
 # The other titles of each side whose ratio best_ratio reads.
 _RATIO_OTHERS = 5
+_MARKS_READ = 8
 _SUBTITLE_MARK = re.compile(r":\s| [-\u2013\u2014]\s")
 # What follows a mark and names no other work: a kind of release or of binding.
 _FORMAT_TAIL = re.compile(
@@ -308,7 +316,8 @@ def one_sided_subtitle(a: str, b: str, medium: Optional[MediaType]) -> bool:
 
 def _heads(title: str) -> set:
     """What stands before each subtitle mark of a title."""
-    heads = {normalize(title[:mark.start()]) for mark in _SUBTITLE_MARK.finditer(title)
+    # Each mark costs a pass over the title, so only the first ones count.
+    heads = {normalize(title[:mark.start()]) for mark in islice(_SUBTITLE_MARK.finditer(title), _MARKS_READ)
              if not _FORMAT_TAIL.fullmatch(normalize(title[mark.end():]))}
     if heads:
         heads.discard(normalize(title))
@@ -327,7 +336,8 @@ def _alternation(name: str) -> str:
 
 _MONTH = (r"(?:january|february|march|april|may|june|july|august|september|october|november|december"
           r"|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)\b\.?")
-_DAY = r"\d{1,2}(?:st|nd|rd|th)?"
+_DAY = r"\d{1,2}(?:st|nd|rd|th)?"# "Where We Live" and "Long Live" are phrases: the last word marks nothing.
+_PHRASE_LIVE = re.compile(r"\b(?:i|we|you|they|to|long) live$", re.IGNORECASE)
 # A month, a date or a year, and nothing after it.
 _DATE = (rf"(?:(?:{_DAY}\s+)?{_MONTH}(?:\s+{_DAY}\b,?)?(?:\s*(?:18|19|20)\d\d)?"
          r"|(?:18|19|20)\d\d|\d{1,4}[./-]\d{1,2}[./-]\d{1,4})")
@@ -377,7 +387,7 @@ def other_version(a: Any, b: Any, medium: Optional[MediaType]) -> bool:
     and the other record says so neither in its title nor in its edition."""
     if medium is not MediaType.MUSIC or not a.title or not b.title:
         return False
-    tails_a, tails_b = _tails(a.title), _tails(b.title)
+    tails_a, tails_b = ([t for t in _tails(title) if not _PHRASE_LIVE.search(t)] for title in (a.title, b.title))
     if not (tails_a or tails_b):
         return False
     for mark, word in _version_patterns():
@@ -429,8 +439,11 @@ def _part(title: str) -> Optional[Tuple[str, int]]:
     return (title[:found.start()], number) if number else None
 
 
-_ENGLISH_NUMBERS = {word: str(number) for number, word in enumerate(
-    "one two three four five six seven eight nine ten eleven twelve thirteen".split(), 1)}
+_ENGLISH_NUMBERS = {word: number for number, word in enumerate(
+    "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+    "seventeen eighteen nineteen".split(), 1)}
+_ENGLISH_TENS = {word: 10 * number for number, word in enumerate(
+    "twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
 _DIGIT = re.compile(r"[0-9]")
 _A_NOVEL = re.compile(r"(?<!\s)\s*[:,]\s*a novel\s*$", re.IGNORECASE)
 
@@ -452,16 +465,26 @@ def _episode_forms(x: str, y: str, a: Any, b: Any) -> Tuple[str, str]:
     return f"{part_x[0]} Part {part_x[1]}", f"{part_y[0]} Part {part_y[1]}"
 
 
+def _in_digits(title: str) -> List[str]:
+    """The words of the title, each English number word as digits."""
+    words, tens = [], False
+    for word in normalize(title).split():
+        number = _ENGLISH_NUMBERS.get(word)
+        if tens and number and number < 10:
+            words[-1] = str(int(words[-1]) + number)
+        else:
+            words.append(str(_ENGLISH_TENS.get(word) or number or word))
+        tens = word in _ENGLISH_TENS
+    return words
+
+
 def _same_numbers(x: str, y: str) -> bool:
     """True when two titles of two words or more differ only in how they write
     numbers: "Three Kings" and "3 Kings", but not "Seven" and "7"."""
     # First, because normalize() drops a bracket that holds a volume number.
     x, y = _one_form(x, y)
-    a, b = normalize(x).split(), normalize(y).split()
-    if len(a) != len(b) or len(a) < 2:
-        return False
-    return all(p == q or _ENGLISH_NUMBERS.get(p) == q or _ENGLISH_NUMBERS.get(q) == p
-               for p, q in zip(a, b))
+    a = _in_digits(x)
+    return len(a) >= 2 and a == _in_digits(y)
 
 
 def compared_titles(a: Any, b: Any, medium: Optional[MediaType]) -> Tuple[str, str]:
@@ -734,6 +757,46 @@ def _names(artist: str) -> set:
     return {name for name in map(_person, _BETWEEN_NAMES.split(artist)) if name}
 
 
+# What a record writes where no one artist can be named, as normalize() writes it.
+_NO_ARTIST = frozenset({"various artists", "various artist", "various", "va", "v a"})
+# "P!nk": the sign is a letter only between two letters.
+_BANG_IN_WORD = re.compile(r"(?<=[^\W\d_])!(?=[^\W\d_])")
+
+
+def _name_words(artist: str) -> List[str]:
+    """The words of one name. "Bach, Johann" is "Johann Bach". Empty for a list
+    of names."""
+    family, comma, given = artist.partition(",")
+    if comma:
+        artist = f"{given} {family}"
+    if _BETWEEN_NAMES.search(artist):
+        return []
+    return _person(_BANG_IN_WORD.sub("i", artist)).split()
+
+
+def same_name_form(a: str, b: str) -> bool:
+    """True when two texts are usual forms of one artist name: "P!nk" and
+    "Pink", "AC/DC" and "ACDC", "Bach, Johann" and "Johann Bach". "Various
+    Artists" names no one."""
+    x, y = normalize(a), normalize(b)
+    # "V & A" is a name; normalize() drops its sign.
+    no_x, no_y = (x in _NO_ARTIST and "&" not in a), (y in _NO_ARTIST and "&" not in b)
+    if no_x or no_y:
+        return no_x and no_y
+    # Without these signs only the spaces can differ, and most pairs end here.
+    if not ("," in a or "," in b or "!" in a or "!" in b) and x.replace(" ", "") != y.replace(" ", ""):
+        return False
+    p, q = _name_words(a), _name_words(b)
+    if not (p and q):
+        return False
+    if p == q:
+        return True
+    # A word of one letter is an initial or a part of a short name: "May-a" is
+    # not "Maya". A turned name is compared word for word: "I, Robot".
+    return ("," not in a and "," not in b and "".join(p) == "".join(q)
+            and all(len(word) > 1 for word in p + q))
+
+
 _ASCII_LETTER = re.compile("[A-Za-z]")
 
 
@@ -753,8 +816,10 @@ def in_other_scripts(a: str, b: str) -> bool:
     return bool(x and y) and not x & y
 
 
-def _same_artist(a: str, b: str) -> bool:
-    """Names in other scripts cannot be compared and agree here;
+def same_written_artist(a: str, b: str) -> bool:
+    """``_same_artist`` without the forms of ``same_name_form``.
+
+    Names in other scripts cannot be compared and agree here;
     ``compare_signals`` asks for one more fact. One side can name fewer of the artists than the other, each name whole.
     A name that is only a part of a name ("Prince" in "Prince Royce") differs."""
     x, y = normalize(a), normalize(b)
@@ -771,6 +836,10 @@ def _same_artist(a: str, b: str) -> bool:
     if f" {whole_a} " in f" {whole_b} " or f" {whole_b} " in f" {whole_a} ":
         return False
     return _reaches(x, y, ARTIST_MIN)
+
+
+def _same_artist(a: str, b: str) -> bool:
+    return same_written_artist(a, b) or same_name_form(a, b)
 
 
 def _same_year(a: int, b: int, medium: Optional[MediaType] = None) -> bool:

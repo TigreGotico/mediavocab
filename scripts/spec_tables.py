@@ -11,6 +11,8 @@ import textwrap
 import typing
 from pathlib import Path
 
+import pydantic
+
 import mediavocab
 from mediavocab import models, taxonomy, text
 from mediavocab.models import external_ids, signals
@@ -87,6 +89,8 @@ def _default(field):
     value = field.get_default(call_default_factory=True)
     if isinstance(value, enum.Enum):
         return f" = {value.name}"
+    if isinstance(value, pydantic.BaseModel):
+        return f" = {type(value).__name__}()"
     return f' = "{value}"' if isinstance(value, str) else f" = {value}"
 
 
