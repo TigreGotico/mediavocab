@@ -50,6 +50,7 @@ from mediavocab.text.isbn import (
 )
 from mediavocab.text.title_parse import parse_title, TitleParseResult
 from mediavocab.text.classify import classify_video, extract_tags, ClassificationResult
+from mediavocab.text.service import service_queries
 from mediavocab._iso_date import IsoDate, parse_iso_date
 
 __all__ = [
@@ -72,5 +73,6 @@ __all__ = [
     "isbn10_to_13", "isbn13_to_10", "normalize_isbn",
     "parse_title", "TitleParseResult",
     "ClassificationResult", "classify_video", "extract_tags",
+    "service_queries",
     "IsoDate", "parse_iso_date",
 ]

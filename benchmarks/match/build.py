@@ -18,6 +18,7 @@ import pyarrow.parquet as pq
 from fetch import Fetcher
 
 HERE = Path(__file__).parent
+SEED = ""  # fresh.py sets one, to draw other works
 
 LICENCES = {
     "wikidata": "CC0-1.0",
@@ -86,7 +87,7 @@ def near(title: str) -> str:
 
 def order(key) -> str:
     """A fixed pseudo-random order, so that the same input gives the same set."""
-    return hashlib.sha1(str(key).encode()).hexdigest()
+    return hashlib.sha1((SEED + str(key)).encode()).hexdigest()
 
 
 def take(items, count, key):
@@ -235,7 +236,8 @@ def dbpedia(f, query):
     return [{k: v["value"] for k, v in row.items()} for row in rows["results"]["bindings"]]
 
 
-def films(f, pairs):
+def dbpedia_films(f) -> dict:
+    """The DBpedia pages of each IMDb id."""
     listed = []
     for offset in (0, 9000, 21000, 33000, 45000, 57000):
         listed += dbpedia(f, f"""SELECT ?f ?imdb WHERE {{ ?f a dbo:Film ; dbo:imdbId ?imdb }}
@@ -249,6 +251,11 @@ def films(f, pairs):
     for uri, values in ids.items():
         if len(values) == 1:
             holders[next(iter(values))].append(uri)
+    return holders
+
+
+def films(f, pairs):
+    holders = dbpedia_films(f)
     chosen = take((i for i, uris in holders.items() if len(uris) == 1), 450, str)
     wd = wikidata(f, "P345", chosen, "imdb", who="P57")
 
@@ -653,15 +660,25 @@ def fitting(f, rows):
         s["source"] == "wikidata" and (medium_of(s), s["id"]) in unfit for s in (r["a"], r["b"]))]
 
 
-def main(cache: Path, data: Path):
+def collect(cache: Path, data: Path) -> dict:
+    """The pairs of all steps, keyed by the two works that they compare."""
     f, pairs = Fetcher(cache), Pairs()
     for step in (films, lambda f, p: series(f, p, data), lambda f, p: books(f, p, data), music):
         step(f, pairs)
         print("pairs", len(pairs.rows), "requests sent", f.sent, flush=True)
-    rows = sorted(fitting(f, list(pairs.rows.values())), key=lambda r: (r["medium"], not r["same"], r["kind"], r["a"]["id"], r["b"]["id"]))
-    print("pairs", len(rows), "requests sent", f.sent)
-    (HERE / "pairs.jsonl").write_text(
-        "".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in rows), encoding="utf-8")
+    kept = fitting(f, list(pairs.rows.values()))
+    print("pairs", len(kept), "requests sent", f.sent)
+    return {key: row for key, row in pairs.rows.items() if row in kept}
+
+
+def write(path: Path, rows):
+    rows = sorted(rows, key=lambda r: (r["medium"], not r["same"], r["kind"], r["a"]["id"], r["b"]["id"]))
+    path.write_text("".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in rows),
+                    encoding="utf-8")
+
+
+def main(cache: Path, data: Path):
+    write(HERE / "pairs.jsonl", collect(cache, data).values())
 
 
 if __name__ == "__main__":
