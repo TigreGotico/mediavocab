@@ -649,7 +649,8 @@ Two values agree as this table says. A value that one side lacks never disagrees
 | Titles equal without spaces and signs agree. | "Spider-Man", "Spiderman" agree |
 | Titles equal apart from a different year at the end differ. | "Summer Gala 2019", "Summer Gala 2020" differ |
 
-A year, a number with a leading zero and a number in brackets are no sequel numbers: the title ratio alone reads them.
+A year, a number with a leading zero and a number in brackets are no sequel numbers. Apart from the last row, the title
+ratio alone reads them.
 
 **Volumes and parts.** Titles that both end in a number after a word for a volume ("volume", "vol.", "v.", "tome",
 "band", "nº", "#"), or both after a word for a part ("part", "pt."), agree only when the numbers are equal and what
@@ -725,9 +726,11 @@ strategies of `title_strategy` and `edition_strategy` are "first", "longest" and
    - `aka`, `content_genres`, `original_languages`: the string
    - `localized_titles`: language and normalised title
    - `credits`: person and role. A person is equal by external ID, two IDs of one kind are two persons, and without an
-     ID by name without case. A form of a name (§6.5) makes one person only when neither credit has an ID. A role is
-     equal by `relation_role`, or by the role text when one side has none. An ID that only the second credit has is
-     taken.
+     ID by name without case. A form of a name (§6.5) makes one person only when neither credit has an ID. An exact name
+     joins its own credit before a form of it does: "Lina" and "Li Na" stay two credits when one record has both and the
+     other has one of them. "Pink" with an ID and "P!nk" without one stay two credits, so the `work_hash` of the result
+     is not that of "Pink". A role is equal by `relation_role`, or by the role text when one side has none. An ID that
+     only the second credit has is taken.
    - `tracklist`: the work by `compare`. Two lists join only when each filled (disc, position) in both holds the same
      works, and a join of two filled lists is sorted by it.
    - `relations`: the kind and `compare` of the targets
@@ -779,7 +782,7 @@ The predicates read the `license` string.
 
 | Predicate | True for |
 | :--- | :--- |
-| `is_open` | CC0, each CC-BY variant (with NC, ND or SA too), GPL family, Apache, MIT, BSD, MPL, ISC, `public_domain`, `PDM` |
+| `is_open` | CC0, each CC-BY variant (with NC, ND or SA too), GPL family, Apache, MIT, BSD, MPL, ISC, Unlicense, `public_domain`, `PDM` |
 | `is_public_domain` | `public_domain`, `PDM`, `CC0-1.0` |
 | `requires_attribution` | each license except `public_domain`, `PDM` and `CC0-1.0` |
 | `allows_commercial` | an open license that is not an NC variant |
