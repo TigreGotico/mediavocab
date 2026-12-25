@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.11a1](https://github.com/TigreGotico/mediavocab/tree/4.0.11a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.10a1...4.0.11a1)
+
+**Merged pull requests:**
+
+- fix: keep the name of the work beside a trailer mark [\#153](https://github.com/TigreGotico/mediavocab/pull/153) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.0.10a1](https://github.com/TigreGotico/mediavocab/tree/4.0.10a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.0.9a3...4.0.10a1)
@@ -381,10 +389,6 @@
 ## [2.0.0a4](https://github.com/TigreGotico/mediavocab/tree/2.0.0a4) (2026-11-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/2.0.0a3...2.0.0a4)
-
-**Merged pull requests:**
-
-- docs: README, docs index, navigation and agent hints [\#25](https://github.com/TigreGotico/mediavocab/pull/25) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [2.0.0a3](https://github.com/TigreGotico/mediavocab/tree/2.0.0a3) (2026-09-16)
 
