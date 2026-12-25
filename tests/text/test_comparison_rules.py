@@ -73,7 +73,6 @@ def test_another_sequel_number_is_another_title(a, b):
     ("Agent of the Secret Service 007", "Agent of the Secret Service"),
     ("Henry V", "Henry 5"),
     ("Malcolm X", "Malcolm X"),
-    ("Chapter 7 of the Story", "Chapter 8 of the Story"),
 ])
 def test_these_numbers_are_no_sequel_conflict(a, b):
     assert _works("title", a, b) == []
@@ -92,6 +91,24 @@ def test_number_one_after_a_part_word_is_no_number(a, b):
 def test_a_bare_one_is_left_to_the_title_ratio(a, b):
     assert _works("title", a, b) == ["title"]
     assert _signals("title", a, b) == ["title"]
+
+
+@pytest.mark.parametrize("a,b", [
+    ("Chapter 7 of the Story", "Chapter 8 of the Story"), ("Iron Man 2 HD", "Iron Man 3 HD"),
+    ("Symphony No. 3 in D", "Symphony No. 5 in D"), ("Saga Part II: Dawn", "Saga Part III: Dawn"),
+])
+def test_one_other_number_at_the_same_place_is_a_conflict(a, b):
+    assert _works("title", a, b) == ["title"]
+    assert _signals("title", a, b) == ["title"]
+    assert _scores(a, b) == (0.0, 0.0, 0.0)
+
+
+@pytest.mark.parametrize("a,b", [
+    ("The Long Summer of the Red Kites 1080p", "The Long Summer of the Red Kites 720p"), ("Story of 1917 and War", "Story of 1918 and War"),
+])
+def test_a_tag_or_a_year_inside_is_no_number(a, b):
+    assert _works("title", a, b) == []
+    assert _signals("title", a, b) == []
 
 
 # --- title, edition, source format, series title -----------------------------

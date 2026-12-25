@@ -65,7 +65,10 @@ such as "part": "Dune" and "Dune: Part One" agree. For a bare 1 at the end the
 title ratio alone decides, so "Taxi" and "Taxi 1" do not agree. "Rocky II" and "Rocky 2"
 agree. One Roman letter counts only when the rest of the two titles is equal.
 When only one title has a number, the two differ by it only when the other title
-is the rest of the numbered one.
+is the rest of the numbered one. Two titles that are equal apart from one number
+at the same place also differ: "Symphony No. 3 in D" and "Symphony No. 5 in D".
+A year and a tag such as "1080p" or "4K" are no number. An ordinal next to a
+word such as "part" is a number: "Deuxième partie" is "Partie 2".
 
 One to ten are numbers after a word such as "part", "volume", "chapter",
 "book" or "season", in English, Danish, Portuguese, Spanish, French, German and
