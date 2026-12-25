@@ -415,6 +415,7 @@ def _tails(title: str) -> List[str]:
 _BRACKET = re.compile(r"[(\[]\s*([^()\[\]]*?)\s*[)\]]")
 _BRACKET_YEAR = re.compile(r"(?:18|19|20)[0-9]{2}")
 # The codes under which one show title is really used twice; "(DE)" often names a dub and "(NO)" or "(PM)" a word.
+# "(U.S.)", "(U.S.A.)" and "(U.K.)" are read too, as country names.
 _BRACKET_CODES = {"US": "US", "USA": "US", "UK": "GB", "GB": "GB", "AU": "AU", "NZ": "NZ", "CA": "CA"}
 
 
@@ -429,9 +430,9 @@ def _bracketed(name: str) -> Tuple[set, set]:
             years.add(int(text))
             continue
         code = _BRACKET_CODES.get(text)
-        # Any other country is read by its name in full.
-        if not code and (len(text) > 3 or not text.isascii()):
-            key = text.lower()
+        key = text.lower()
+        # Any other country is read by its name in full. "(Reunion)" is an episode word far more often than the island.
+        if not code and (len(text) > 3 or not text.isascii()) and key not in ("reunion", "réunion"):
             code = COUNTRY_KEYS.get(key) or _MORE_COUNTRIES.get(key)
         if code:
             countries.add(code)

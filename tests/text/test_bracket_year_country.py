@@ -39,7 +39,7 @@ ONE = [
     ("Amelie (English)", "Amelie (French)"),
     ("Kind of Blue (Remastered)", "Kind of Blue (2009 Remaster)"),
     ("Kind of Blue (Legacy Edition)", "Kind of Blue (Mono)"),
-    # Two or three letters name a country only in capitals.
+    # Only US, USA, UK, GB, AU, NZ and CA are codes, and only in capitals.
     ("Come With (us)", "Come With (it)"),
     ("Here We Are (And)", "Here We Are (Are)"),
 ]
@@ -166,3 +166,14 @@ def test_a_year_in_brackets_does_not_split_two_books(medium_a, medium_b):
         x, y = Work(title=a.title, media_type=medium_a), Work(title=b.title, media_type=medium_b)
         assert compare(x, y) == []
         assert score(x, y) > 0.5
+
+
+@pytest.mark.parametrize("name", ["Reunion", "Réunion"])
+def test_reunion_is_an_episode_word(name):
+    assert compare(pilot(f"Harbour Lights ({name})"), pilot("Harbour Lights (US)")) == []
+
+
+@pytest.mark.parametrize("ours, theirs", [("U.S.", "UK"), ("U.K.", "US")])
+def test_codes_with_stops(ours, theirs):
+    a, b = pilot(f"Harbour Lights ({ours})"), pilot(f"Harbour Lights ({theirs})")
+    assert [c.field for c in compare(a, b)] == ["series_title"]
