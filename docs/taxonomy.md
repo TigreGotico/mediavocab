@@ -185,7 +185,12 @@ gate.
 
 Provider declaration:
 ```python
-playback_type: ClassVar[Set[PlaybackType]] = {PlaybackType.AUDIO}
+from typing import ClassVar, Set
+
+from mediavocab import PlaybackType
+
+class RadioProvider:
+    playback_type: ClassVar[Set[PlaybackType]] = {PlaybackType.AUDIO}
 ```
 Empty set means universal. When non-empty, a `Signals` with
 `playback_type=None` always passes. A set `Signals.playback_type` must

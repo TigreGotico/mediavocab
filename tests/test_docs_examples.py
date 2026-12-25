@@ -11,12 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = sorted([ROOT / "README.md", *(ROOT / "docs").rglob("*.md")])
 #: Pages with blocks that are fragments and do not run on their own.
-FRAGMENTS = {
-    "docs/mediavocab_spec.md", "docs/models.md", "docs/taxonomy.md", "docs/text-utilities.md",
-    "docs/patterns/playback-type.md",
-    "docs/patterns/playlists-and-channels.md", "docs/patterns/quality-and-ranking.md",
-    "docs/patterns/soundtracks.md",
-}
+FRAGMENTS = {"docs/mediavocab_spec.md"}
 
 
 def _blocks(page):
@@ -47,7 +42,8 @@ def test_fragment_page_still_fails(name):
         _run(ROOT / name)
 
 
-@pytest.mark.parametrize("name", ["README.md", "docs/index.md", "docs/quickstart.md", *(
+@pytest.mark.parametrize("name", ["README.md", "docs/index.md", "docs/quickstart.md", "docs/text-utilities.md",
+    "docs/patterns/playback-type.md", *(
     f"docs/patterns/{page}.md" for page in ("matching", "storing", "box-sets", "radio", "writing-a-provider"))])
 def test_start_page_prints_what_it_says(name):
     code = "".join(_blocks(ROOT / name))

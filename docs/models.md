@@ -3,7 +3,7 @@
 covers: every model field and the decision guides
 source: mediavocab/models/
 generated: no
-verify: python -c 't=open("docs/models.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import re, mediavocab as m, mediavocab.models.work as w; S={s.split("`")[1]: s for s in re.split(r"^## ", t, flags=re.M)[1:] if s.startswith("`")}; C={n: getattr(m, n, None) or getattr(w, n) for n in ("Work", "Release", "Chapter", "AccessibilityTrack", "AvailabilityWindow", "Appearance", "Entity", "EntityRef", "Membership", "Signals")}; bad=[(n, f) for n, c in C.items() for f in c.model_fields if not re.search("`%s[`:]" % f, S[n])]; ty=lambda a: a.__name__ if isinstance(a, type) else re.sub(r"[a-z_.]+\.(?=[A-Z])", "", str(a)); bad+=[(n, f, a) for n in ("Work", "Entity", "Membership", "Appearance") for f, a in re.findall(r"^\| (`[^|]*`) \| `([^`]*)`", S[n], re.M) for f in re.findall(r"`(\w+)`", f) if a[0].isupper() or a in ("str", "int", "float", "bool") if a != ty(C[n].model_fields[f].annotation) and "Annotated" not in ty(C[n].model_fields[f].annotation)]; bad+=[k for k in m.ReleaseRelationKind.__members__ if "| `%s` |" % k not in S["ReleaseRelation"]]; assert not bad, bad; ns={}; [exec(b, ns) for b in re.findall(r"^```python\n(from .*?)^```$", t, re.S | re.M)]; assert all(str(eval(e, ns)) == v for e, v in re.findall(r"^(r\.license_model\S+) +# (\w+)$", t, re.M))' && python -m pytest -q tests/models
+verify: python -c 't=open("docs/models.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import re, mediavocab as m, mediavocab.models.work as w; S={s.split("`")[1]: s for s in re.split(r"^## ", t, flags=re.M)[1:] if s.startswith("`")}; C={n: getattr(m, n, None) or getattr(w, n) for n in ("Work", "Release", "Chapter", "AccessibilityTrack", "AvailabilityWindow", "Appearance", "Entity", "EntityRef", "Membership", "Signals")}; bad=[(n, f) for n, c in C.items() for f in c.model_fields if not re.search("`%s[`:]" % f, S[n])]; ty=lambda a: a.__name__ if isinstance(a, type) else re.sub(r"^(.*) \| None$", r"Optional[\1]", re.sub(r"[a-z_.]+\.(?=[A-Z])", "", str(a))); bad+=[(n, f, a) for n in ("Work", "Entity", "Membership", "Appearance") for f, a in re.findall(r"^\| (`[^|]*`) \| `([^`]*)`", S[n], re.M) for f in re.findall(r"`(\w+)`", f) if a[0].isupper() or a in ("str", "int", "float", "bool") if a != ty(C[n].model_fields[f].annotation) and "Annotated" not in ty(C[n].model_fields[f].annotation)]; bad+=[k for k in m.ReleaseRelationKind.__members__ if "| `%s` |" % k not in S["ReleaseRelation"]]; assert not bad, bad; ns={}; [exec(b, ns) for b in re.findall(r"^```python\n(from .*?)^```$", t, re.S | re.M)]; assert all(str(eval(e, ns)) == v for e, v in re.findall(r"^(r\.license_model\S+) +# (\w+)$", t, re.M))' && python -m pytest -q tests/models
 see: text-utilities.md
 -->
 
@@ -193,7 +193,7 @@ enforces `ACTIVE → date_to=None`.
 
 ## Helpers: `mediavocab.helpers.queries`
 
-```python
+```text
 # Credit traversal
 credits_with_role(work, relation_role) -> List[Credit]
 primary_credit(work, relation_role=None) -> Optional[Credit]
@@ -221,7 +221,7 @@ assertions in your own spec.
 
 ## `WorkRelation`: Work→Work links
 
-```python
+```text
 class WorkRelation(BaseModel):
     kind: WorkRelationKind
     target: Work
@@ -243,7 +243,7 @@ recurse into the target's own `relations`, `tracklist`, or `credits`.
 
 ## `ReleaseRelation`: Release→Release links
 
-```python
+```text
 class ReleaseRelation(BaseModel):
     kind: ReleaseRelationKind
     target: Release
@@ -300,7 +300,10 @@ operate directly on SPDX strings: see spec §7.2.
 escape hatch for provider-specific IDs.
 
 ```python
+from mediavocab import ExternalIds
+
 ids = ExternalIds(isbn_10="0-261-10328-8")
+other = ExternalIds(isbn_13="9780261103283")
 ids.isbn_13       # auto-paired: "9780261103283"
 ids.merge(other)  # first-writer-wins
 ids.streams       # → List[Stream] expanded from URL/ID keys in `extra`
@@ -332,6 +335,10 @@ to dynamically access or update `external_ids` using this typed model
 instance:
 
 ```python
+from mediavocab import MediaType, Work
+
+my_work = Work(title="The Hobbit", media_type=MediaType.BOOK)
+
 # Access
 typed_ids = my_work.external_ids_model
 # Update
@@ -392,7 +399,7 @@ with no `content_form` are the primary work.
 
 Comparison helpers:
 
-```python
+```text
 compare_signals(a, b) -> List[SignalConflict]   # overlapping disagreements
 merge_signals(*bags)  -> Signals                # first-non-empty wins; genres, aka and accessibility unioned
 match_quality(local, candidate) -> float        # [0, 1]; 0 for another sequel
@@ -439,6 +446,11 @@ assert compare_signals(signals_from(stored), found) == []
 provider inherits from. Three routing `ClassVar` axes (A6):
 
 ```python
+from typing import ClassVar, Optional, Set
+
+from mediavocab import MediaType, PlaybackType, Signals
+from mediavocab.models import MetadataProvider, ProviderMatch
+
 class MyProvider(MetadataProvider):
     name: ClassVar[str] = "my_provider"
     media: ClassVar[Set[MediaType]] = {MediaType.MOVIE}
