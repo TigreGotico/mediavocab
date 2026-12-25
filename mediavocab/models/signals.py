@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import hashlib
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -57,7 +57,7 @@ from mediavocab.taxonomy import (
 from mediavocab.taxonomy.modality import PlaybackType
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
     FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, any_title_agrees, best_title_score,
-    disagree,
+    disagree, episode_titles,
     in_other_scripts, one_sided_subtitle, other_version, title_score, vouches_for_name,
 )
 
@@ -208,6 +208,15 @@ def _shared_medium(ours: Signals, theirs: Signals) -> Optional[MediaType]:
     return ours.medium
 
 
+def _as_episodes(ours: Signals, theirs: Signals) -> Tuple[Signals, Signals]:
+    """Both records with the titles that are compared for two episodes."""
+    titles = episode_titles(ours, theirs, _shared_medium(ours, theirs))
+    if titles == (ours.title, theirs.title):
+        return ours, theirs
+    return (ours.model_copy(update={"title": titles[0]}),
+            theirs.model_copy(update={"title": titles[1]}))
+
+
 def _vouched(ours: Signals, theirs: Signals) -> bool:
     """The year and the creator are on both sides and agree. Only then is a
     subtitle on one side of a book or a piece of music no difference."""
@@ -235,6 +244,8 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
     not contradictory).
     """
     conflicts: List[SignalConflict] = []
+    given = ours.title, theirs.title
+    ours, theirs = _as_episodes(ours, theirs)
     for field, rule in _COMPARED:
         a, b = getattr(ours, field), getattr(theirs, field)
         medium = (_shared_medium(ours, theirs),) if field in ("title", "year", "runtime") else ()
@@ -245,6 +256,8 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
         if version or unsure or disagree(rule, a, b, *medium):
             if not version and field == "title" and _same_work_title(ours, theirs):
                 continue
+            if field == "title":
+                a, b = given
             if isinstance(a, Enum):
                 a, b = a.value, b.value
             conflicts.append(SignalConflict(signal=field, ours=a, theirs=b))
@@ -321,6 +334,7 @@ def match_quality(local: Signals, candidate: Signals) -> float:
     compare against.
     """
     score = 1.0
+    local, candidate = _as_episodes(local, candidate)
     if local.title and candidate.title:
         if other_version(local, candidate, _shared_medium(local, candidate)):
             score = 0.0

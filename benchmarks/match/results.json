@@ -4,8 +4,8 @@
   "positive": 937,
   "negative": 1142,
   "precision": 0.988,
-  "recall": 0.8762,
-  "f1": 0.9287,
+  "recall": 0.8805,
+  "f1": 0.9312,
   "signal_hash_equal": 0.0288,
   "match_key_equal": 0.8901,
   "match_key_collision": 0.4842
@@ -13,9 +13,9 @@
  "headline_without_one_side_lacks": {
   "positive": 433,
   "negative": 1142,
-  "precision": 0.9701,
-  "recall": 0.7506,
-  "f1": 0.8464,
+  "precision": 0.9705,
+  "recall": 0.7598,
+  "f1": 0.8523,
   "signal_hash_equal": 0.0624,
   "match_key_equal": 0.7621,
   "match_key_collision": 0.4842
@@ -23,9 +23,9 @@
  "headline_without_hard": {
   "positive": 924,
   "negative": 868,
-  "precision": 0.9878,
-  "recall": 0.8777,
-  "f1": 0.9295,
+  "precision": 0.9879,
+  "recall": 0.882,
+  "f1": 0.932,
   "signal_hash_equal": 0.0292,
   "match_key_equal": 0.9026,
   "match_key_collision": 0.5276
@@ -33,9 +33,9 @@
  "headline_without_hard_or_one_side_lacks": {
   "positive": 420,
   "negative": 868,
-  "precision": 0.9692,
-  "recall": 0.75,
-  "f1": 0.8456,
+  "precision": 0.9696,
+  "recall": 0.7595,
+  "f1": 0.8518,
   "signal_hash_equal": 0.0643,
   "match_key_equal": 0.7857,
   "match_key_collision": 0.5276
@@ -44,8 +44,8 @@
   "positive": 1085,
   "negative": 1142,
   "precision": 0.988,
-  "recall": 0.7576,
-  "f1": 0.8576,
+  "recall": 0.7613,
+  "f1": 0.86,
   "signal_hash_equal": 0.0249,
   "match_key_equal": 0.7687,
   "match_key_collision": 0.4842
@@ -181,8 +181,8 @@
    "positive": 82,
    "negative": 124,
    "precision": 1.0,
-   "recall": 0.939,
-   "f1": 0.9686,
+   "recall": 0.9878,
+   "f1": 0.9939,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.9268,
    "match_key_collision": 0.5806
@@ -243,8 +243,8 @@
    "positive": 15,
    "negative": 124,
    "precision": 1.0,
-   "recall": 0.6667,
-   "f1": 0.8,
+   "recall": 0.9333,
+   "f1": 0.9655,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.6,
    "match_key_collision": 0.5806
@@ -459,7 +459,7 @@
   "positive/title_variant": {
    "pairs": 59,
    "share_of_side": 0.0544,
-   "compare_signals_match": 0.1695,
+   "compare_signals_match": 0.2373,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.0339
   },

@@ -339,6 +339,59 @@ def other_version(a: Any, b: Any, medium: Optional[MediaType]) -> bool:
     return False
 
 
+# "(1)", ", Part II" or "(Part Two)" at the end of an episode title.
+_PART_AT_END = re.compile(
+    r"(?:\s*[(\[]\s*([1-9])\s*[)\]]"
+    r"|[\s,:\u2013\u2014-]*[(\[]?\s*\b(?:part|pt|parte|partie|teil)\b\.?\s*([^\W_]+)\s*[)\]]?)\s*$",
+    re.IGNORECASE)
+
+
+@lru_cache(maxsize=None)
+def _wrapper() -> re.Pattern:
+    """A number before the title of an episode: 'Chapter 3 "X"', "Episode 5: X"."""
+    words = f'{_alternation("episode_keywords")}|{_alternation("episode_chapter")}'
+    return re.compile(rf"^(?:{words})\s*([^\W_]+)(?:\s*[:.\u2013\u2014-]\s*|\s+(?=[\"\u201c\u00ab]))(\S.*)$",
+                      re.IGNORECASE)
+
+
+def _number(word: str) -> Optional[int]:
+    word = word.lower()
+    return int(word) if _ARABIC.fullmatch(word) else _ROMAN.get(word) or _NUMBER_WORDS.get(word)
+
+
+def _unwrapped(title: str, episode: Optional[int]) -> str:
+    """The title without a number in front of it that is the number of the episode."""
+    found = _wrapper().match(title) if episode is not None else None
+    if found and _number(found[1]) == episode:
+        return found[2].strip("\"'\u201c\u201d\u00ab\u00bb")
+    return title
+
+
+def _part(title: str) -> Optional[Tuple[str, int]]:
+    """(what stands before, the number of the part)."""
+    found = _PART_AT_END.search(title)
+    if not found or not found.start():
+        return None
+    number = _number(found[1] or found[2])
+    return (title[:found.start()], number) if number else None
+
+
+def episode_titles(a: Any, b: Any, medium: Optional[MediaType]) -> Tuple[str, str]:
+    """The titles of two episodes as they are compared: without the number of the
+    episode in front, and with one spelling of the number of a part."""
+    x, y = a.title, b.title
+    if not x or not y or (medium is not MediaType.EPISODIC_SERIES
+                          and a.episode is None and b.episode is None):
+        return x, y
+    x, y = _unwrapped(x, a.episode), _unwrapped(y, b.episode)
+    part_x, part_y = _part(x), _part(y)
+    if not (part_x and part_y):
+        return x, y
+    if part_x[1] == part_y[1]:
+        return part_x[0], part_y[0]
+    return f"{part_x[0]} Part {part_x[1]}", f"{part_y[0]} Part {part_y[1]}"
+
+
 def _reaches(a: str, b: str) -> bool:
     """True when the SequenceMatcher ratio of two normalized titles is TITLE_MIN
     or more. The two upper bounds cost far less than the ratio."""
