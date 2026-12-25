@@ -1,12 +1,16 @@
-"""Score ``compare_signals`` on fresh.jsonl with the other titles, and write fresh_results.json.
+"""Score ``compare_signals`` on fresh.jsonl with the other titles, and write the scores.
 
-PYTHONPATH=. python benchmarks/match/fresh_score.py
+PYTHONPATH=. python benchmarks/match/fresh_score.py fresh_results_<commit>.json
 
-The rules were frozen before fresh.jsonl was drawn. A rule written after its
+The rules were frozen at e6d9ff0f before fresh.jsonl was drawn. They were narrowed
+once after the first score, at 148e52dc: the subtitle rule holds for books only,
+because examples from outside this sample ("Song" and "Song - Karaoke Version",
+"Requiem" and "Requiem: Lacrimosa") are two pieces of music. A rule written after its
 publication is not confirmed by it.
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 import mediavocab
@@ -49,6 +53,6 @@ results = {
                          "without_one_side_lacks": scores(out, ("different_title", "one_side_lacks"))}
     for name, out in (("out", ("wrong", "doubtful")), ("in", ("wrong",)))
 }
-(HERE / "fresh_results.json").write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8")
+(HERE / sys.argv[1]).write_text(json.dumps(results, indent=1) + "\n", encoding="utf-8")
 print(mediavocab.__file__)
 print(json.dumps(results, indent=1))

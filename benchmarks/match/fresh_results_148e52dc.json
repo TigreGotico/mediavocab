@@ -1,0 +1,34 @@
+{
+ "doubtful_out": {
+  "headline": {
+   "positive": 231,
+   "negative": 257,
+   "precision": 0.9615,
+   "recall": 0.8658,
+   "f1": 0.9112
+  },
+  "without_one_side_lacks": {
+   "positive": 199,
+   "negative": 257,
+   "precision": 0.9558,
+   "recall": 0.8693,
+   "f1": 0.9105
+  }
+ },
+ "doubtful_in": {
+  "headline": {
+   "positive": 232,
+   "negative": 259,
+   "precision": 0.9571,
+   "recall": 0.8664,
+   "f1": 0.9095
+  },
+  "without_one_side_lacks": {
+   "positive": 200,
+   "negative": 259,
+   "precision": 0.9508,
+   "recall": 0.87,
+   "f1": 0.9086
+  }
+ }
+}
