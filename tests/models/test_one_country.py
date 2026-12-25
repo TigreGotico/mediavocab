@@ -5,6 +5,7 @@ import pytest
 
 from mediavocab import MediaType, Release, Signals, Work, signal_hash
 from mediavocab.text import release_hash, work_hash
+from mediavocab.text.iso import country_or_empty
 
 SLOTS = ("production_country", "publication_country", "broadcaster_country")
 
@@ -92,6 +93,8 @@ def test_from_signals_and_its_overrides():
 @pytest.mark.parametrize("value, code", [
     ("UK", "GB"), ("usa", "US"), ("Portugal", "PT"), (" pt ", "PT"),
     ("England", "GB"), ("Scotland", "GB"), ("Wales", "GB"), ("Northern Ireland", "GB"),
+    ("Britain", "GB"), ("Great Britain", "GB"),
+    ("XC", "Czechoslovakia"), ("XG", "East Germany"),
     ("Kosovo", "XK"), ("xk", "XK"), ("XKX", "XK"),
     ("USSR", "USSR"), ("SU", "SU"), ("Yugoslavia", "Yugoslavia"),
 ])
@@ -119,3 +122,23 @@ def test_one_warning_for_each_value(caplog):
             Signals(region="Atlantis")
             work(country="Atlantis")
     assert [r.getMessage() for r in caplog.records] == ["'Atlantis' is not a country: left empty"]
+
+
+@pytest.mark.parametrize("code, name", [("XC", "Czechoslovakia"), ("XG", "East Germany")])
+def test_an_old_state_code_hashes_as_its_name(code, name):
+    assert signal_hash(Signals(country=code)) == signal_hash(Signals(country=name))
+    assert work_hash(work(country=code)) == work_hash(work(country=name))
+
+
+def test_a_long_run_of_one_value_logs_one_line(caplog):
+    country_or_empty.cache_clear()
+    with caplog.at_level(logging.WARNING):
+        for _ in range(100_000):
+            Signals(country="XW")
+    assert len(caplog.records) == 1
+
+
+def test_the_memory_of_warned_values_has_a_limit():
+    for number in range(3000):
+        country_or_empty(f"nowhere {number}")
+    assert country_or_empty.cache_info().currsize == 1024

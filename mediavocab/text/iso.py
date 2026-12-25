@@ -26,6 +26,9 @@ _FORMER_COUNTRIES = frozenset({
 _MORE_COUNTRIES = {
     "kosovo": "XK", "xk": "XK", "xkx": "XK",
     "england": "GB", "scotland": "GB", "wales": "GB", "northern ireland": "GB",
+    "britain": "GB",
+    # MusicBrainz codes of former states, read as their names.
+    "xc": "Czechoslovakia", "xg": "East Germany",
 }
 
 

@@ -63,9 +63,10 @@ work.publication_country  # "GB"
 
 `Work` and `Signals` keep a country as its ISO 3166-1 alpha-2 code. A name, an
 alpha-3 code or an everyday spelling becomes the code. `England`, `Scotland`,
-`Wales` and `Northern Ireland` are `GB`. Kosovo has no ISO code,
+`Wales`, `Britain` and `Northern Ireland` are `GB`. Kosovo has no ISO code,
 and `XK` is its code here. A former state, for example `USSR` or `SU`, stays as
-written. Any other value, for example `Europe` or `XW`, becomes empty and logs
+written. The MusicBrainz codes `XC` and `XG`
+become `Czechoslovakia` and `East Germany`. Any other value, for example `Europe` or `XW`, becomes empty and logs
 one warning.
 
 ## `Release`: a specific manifestation
