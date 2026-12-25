@@ -1,11 +1,8 @@
-"""`country` is one input on Work, and a country is a code or empty."""
-import logging
-
+"""`country` is one input on Work beside the three country slots."""
 import pytest
 
-from mediavocab import MediaType, Release, Signals, Work, signal_hash
+from mediavocab import MediaType, Release, Signals, Work
 from mediavocab.text import release_hash, work_hash
-from mediavocab.text.iso import country_or_empty
 
 SLOTS = ("production_country", "publication_country", "broadcaster_country")
 
@@ -34,6 +31,16 @@ def test_an_old_name_reads_back_on_each_media_type(slot):
     assert (item.country, getattr(item, slot)) == ("PT", "PT")
 
 
+@pytest.mark.parametrize("value", [
+    "UK", "usa", " pt ", "England", "XW", "XE", "Europe", "Worldwide", "USSR", "Narnia",
+])
+def test_a_value_stays_as_written(value):
+    for item in (work(country=value), work(production_country=value)):
+        assert item.country == item.production_country == value
+    signals = Signals(country=value, region=value)
+    assert (signals.country, signals.region) == (value, value)
+
+
 def test_a_dump_holds_country_and_the_old_names_and_loads():
     item = work(MediaType.RADIO, country="PT")
     dump = item.model_dump()
@@ -50,7 +57,9 @@ def test_a_dump_holds_country_and_the_old_names_and_loads():
 
 
 @pytest.mark.parametrize("kw", [
+    {"country": "PT", "production_country": "ES"},
     {"country": "PT", "broadcaster_country": "ES"},
+    {"country": "UK", "production_country": "GB"},
     {"production_country": "PT", "publication_country": "ES"},
     {"production_country": "PT", "publication_country": "PT"},
     {"country": "PT", "production_country": "PT", "publication_country": "ES"},
@@ -61,15 +70,25 @@ def test_two_values_in_one_call_raise(kw):
 
 
 def test_one_value_under_two_names_is_one_value():
-    assert work(MediaType.MUSIC, country="UK", publication_country="GB").publication_country == "GB"
-    assert work(country="PT", production_country="Europe").production_country == "PT"
-    assert work(country="Europe", production_country="PT").production_country == "PT"
+    assert work(MediaType.MUSIC, country="PT", publication_country="PT").publication_country == "PT"
+    assert work(country="PT", publication_country="PT").production_country == ""
 
 
-def test_model_copy_sets_country():
+@pytest.mark.parametrize("name", ["country", "production_country"])
+def test_a_value_that_is_no_text_raises(name):
+    with pytest.raises(ValueError, match="valid string"):
+        work(**{name: 5})
+
+
+def test_no_country_is_no_value():
+    assert work(country=None).country == ""
+    assert work(country="", production_country="PT").country == "PT"
+
+
+def test_model_copy_sets_country_as_given():
     item = work(MediaType.MOVIE, publication_country="US")
-    copy = item.model_copy(update={"country": "PT"})
-    assert (copy.country, copy.publication_country, copy.production_country) == ("PT", "PT", "")
+    copy = item.model_copy(update={"country": "uk"})
+    assert (copy.country, copy.publication_country, copy.production_country) == ("uk", "uk", "")
     assert work(MediaType.RADIO).model_copy(update={"country": "PT"}).broadcaster_country == "PT"
     assert item.country == "US"
 
@@ -86,59 +105,5 @@ def test_country_reads_the_slot_of_an_earlier_media_type():
 
 def test_from_signals_and_its_overrides():
     signals = Signals(title="Dune", medium=MediaType.MUSIC, country="UK")
-    assert Work.from_signals(signals).publication_country == "GB"
+    assert Work.from_signals(signals).publication_country == "UK"
     assert Work.from_signals(signals, country="PT").country == "PT"
-
-
-@pytest.mark.parametrize("value, code", [
-    ("UK", "GB"), ("usa", "US"), ("Portugal", "PT"), (" pt ", "PT"),
-    ("England", "GB"), ("Scotland", "GB"), ("Wales", "GB"), ("Northern Ireland", "GB"),
-    ("Britain", "GB"), ("Great Britain", "GB"),
-    ("XC", "Czechoslovakia"), ("XG", "East Germany"),
-    ("Kosovo", "XK"), ("xk", "XK"), ("XKX", "XK"),
-    ("USSR", "USSR"), ("SU", "SU"), ("Yugoslavia", "Yugoslavia"),
-])
-def test_a_country_is_its_code(value, code):
-    signals = Signals(country=value, region=value)
-    assert (signals.country, signals.region) == (code, code)
-    for slot in SLOTS:
-        assert getattr(work(**{slot: value}), slot) == code
-    assert work(country=value).country == code
-
-
-@pytest.mark.parametrize("value", ["XW", "XE", "Europe", "Narnia", "UK & Europe"])
-def test_what_is_no_country_is_empty(value):
-    signals = Signals(title="Dune", country=value, region=value)
-    assert (signals.country, signals.region) == (None, None)
-    assert signal_hash(signals) == signal_hash(Signals(title="Dune"))
-    assert work(production_country=value).country == ""
-    assert work(country=value).country == ""
-
-
-def test_one_warning_for_each_value(caplog):
-    with caplog.at_level(logging.WARNING):
-        for _ in range(3):
-            Signals(country="Atlantis")
-            Signals(region="Atlantis")
-            work(country="Atlantis")
-    assert [r.getMessage() for r in caplog.records] == ["'Atlantis' is not a country: left empty"]
-
-
-@pytest.mark.parametrize("code, name", [("XC", "Czechoslovakia"), ("XG", "East Germany")])
-def test_an_old_state_code_hashes_as_its_name(code, name):
-    assert signal_hash(Signals(country=code)) == signal_hash(Signals(country=name))
-    assert work_hash(work(country=code)) == work_hash(work(country=name))
-
-
-def test_a_long_run_of_one_value_logs_one_line(caplog):
-    country_or_empty.cache_clear()
-    with caplog.at_level(logging.WARNING):
-        for _ in range(100_000):
-            Signals(country="XW")
-    assert len(caplog.records) == 1
-
-
-def test_the_memory_of_warned_values_has_a_limit():
-    for number in range(3000):
-        country_or_empty(f"nowhere {number}")
-    assert country_or_empty.cache_info().currsize == 1024

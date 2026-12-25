@@ -46,28 +46,21 @@ flexibility at consumer boundaries.
 The model validator rejects pipeline sentinels and enforces at most one
 country slot non-empty.
 
-`country` is the value of the slot that is set, or `""`. The constructor and
-`model_copy` take it as an input: the constructor puts it in the slot of the
-media type. `model_copy` keeps the slot that is set. `country` follows the slot,
-also after `media_type` changes. It takes no assignment. A dump holds `country`
-and the three slots. The validation JSON
+`country` is the value of the slot that is set, or `""`. The constructor takes
+it as an input and puts it in the slot of the media type. A value stays as
+written. `model_copy(update={"country": ...})` keeps the slot that is set.
+Pydantic does not check a `model_copy` update, so a value of any type stays as
+given. `country` follows the slot, also after `media_type` changes. It takes no
+assignment. A dump holds `country` and the three slots. The validation JSON
 schema lists the slots, and the serialization schema also lists `country`.
 
 ```python
 from mediavocab import MediaType, Work
 
-work = Work(title="Battery", media_type=MediaType.MUSIC, country="UK")
-work.country              # "GB"
-work.publication_country  # "GB"
+work = Work(title="Battery", media_type=MediaType.MUSIC, country="US")
+work.country              # "US"
+work.publication_country  # "US"
 ```
-
-`Work` and `Signals` keep a country as its ISO 3166-1 alpha-2 code. A name, an
-alpha-3 code or an everyday spelling becomes the code. `England`, `Scotland`,
-`Wales`, `Britain` and `Northern Ireland` are `GB`. Kosovo has no ISO code,
-and `XK` is its code here. A former state, for example `USSR` or `SU`, stays as
-written. The MusicBrainz codes `XC` and `XG` become `Czechoslovakia` and
-`East Germany`. Any other value, for example `Europe` or `XW`, becomes empty and
-logs one warning.
 
 ## `Release`: a specific manifestation
 
@@ -366,8 +359,7 @@ Fields: `title`, `artist`, `year`, `country`, `runtime`, `medium`,
 `programme_format`, `accessibility`, `role`.
 
 `Signals.country` is a single field (resolver-side hint). `Work.from_signals`
-puts it in the country slot of the media type. `Signals.region` takes the same
-values as `Signals.country`.
+puts it in the country slot of the media type.
 
 Comparison helpers:
 

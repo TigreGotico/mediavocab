@@ -284,28 +284,15 @@ class Work(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _accept_country(cls, data):
-        """Read each country slot as a code and put ``country`` into the slot of
-        the media type. One validator for both: a validator of each slot is slower.
-        """
-        if not isinstance(data, dict):
-            return data
-        for slot in _COUNTRY_SLOTS:
-            value = data.get(slot)
-            if value and isinstance(value, str):
-                code = country_or_empty(value)
-                if code != value:
-                    data = {**data, slot: code}
-        if "country" not in data:
+        """Put ``country`` into the slot of the media type."""
+        if not isinstance(data, dict) or "country" not in data:
             return data
         data = dict(data)
         country = data.pop("country")
         slots = (data.get("production_country"), data.get("publication_country"),
                  data.get("broadcaster_country"))
-        # A dump holds the value in its slot too.
-        if not country or country in slots:
-            return data
-        country = country_or_empty(country) if isinstance(country, str) else ""
-        if not country or country in slots:
+        # A dump holds the value in its slot too. None and "" are no country.
+        if country is None or country == "" or country in slots:
             return data
         if any(slots):
             raise ValueError(_TWO_COUNTRIES)
@@ -566,7 +553,3 @@ Work.model_rebuild()
 WorkRelation.model_rebuild()
 Release.model_rebuild()
 ReleaseRelation.model_rebuild()
-
-
-# At the end: mediavocab.text imports Work and Release from this module.
-from mediavocab.text.iso import country_or_empty  # noqa: E402
