@@ -28,8 +28,8 @@ comparison needs identical comparable structure. The duplication is
 the reason the comparator can be written once. The orthogonality
 axiom (A6) keeps ``Signals``-only fields off ``Work``:
 ``include_variants``, ``fanedit_subtype``, ``playback_type``,
-``content_form``, ``picture_format``, ``programme_format`` and
-``accessibility`` are all routing hints, not identity claims.
+``picture_format``, ``programme_format`` and ``accessibility`` are all
+routing hints, not identity claims.
 
 Comparison rules (encoded in :func:`compare_signals`):
 
@@ -100,8 +100,8 @@ class Signals(BaseModel):
 
     Field overlap with Work is deliberate (one comparator); A6 keeps
     Signals-only routing hints (``include_variants``, ``playback_type``,
-    ``content_form``, ``picture_format``, ``programme_format``,
-    ``accessibility``, ``fanedit_subtype``) off Work — they are routing claims,
+    ``picture_format``, ``programme_format``, ``accessibility``,
+    ``fanedit_subtype``) off Work — they are routing claims,
     not identity, so they never enter ``signal_hash`` or ``compare_signals``.
 
     Sub-classifications of ``VariantKind`` that the foundation
@@ -156,8 +156,8 @@ class Signals(BaseModel):
     # variant-aware providers? Defaults to False.
     include_variants: bool = False
 
-    # ContentForm hint (§3.3) — primary vs trailer / supplement / reaction.
-    # Routing field; the consolidator filters providers when set.
+    # ContentForm (§3.3): primary, trailer, supplement, reaction. Identity: an
+    # unset one is the primary work.
     content_form: Optional[ContentForm] = None
 
     # Routing-axis hint, orthogonal to ``medium``. The resolver gate
@@ -282,6 +282,10 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
             if isinstance(a, Enum):
                 a, b = a.value, b.value
             conflicts.append(SignalConflict(signal=field, ours=a, theirs=b))
+    # An unset form is the work itself, as in signal_hash: a trailer is not the film.
+    a, b = ours.content_form or ContentForm.PRIMARY, theirs.content_form or ContentForm.PRIMARY
+    if a is not b:
+        conflicts.append(SignalConflict(signal="content_form", ours=a.value, theirs=b.value))
     return conflicts
 
 

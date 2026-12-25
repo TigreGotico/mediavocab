@@ -105,12 +105,6 @@ ROWS = {
         ("merge-signals-picture", merged_signals, ("picture_format", list(PictureFormat)[0])),
         ("merge-signals-accessibility", merged_signals, ("accessibility", [list(AccessibilityKind)[0]])),
     ],
-    "hash-compare": [
-        ("trailer-conflicts-with-film", equal,
-         (lambda: bool(compare_signals(Signals(title="Dune", medium=MediaType.MOVIE),
-                                       Signals(title="Dune", medium=MediaType.MOVIE,
-                                               content_form=ContentForm.TRAILER))), True)),
-    ],
     "classify": [
         ("trailer-park-boys-episode", classified,
          ("Trailer Park Boys episode 3", "media_type", MediaType.EPISODIC_SERIES)),
@@ -130,7 +124,6 @@ ROWS = {
 ISSUE = {
     "merge-identity": "#39",
     "merge-loses": "#40",
-    "hash-compare": "#41",
     "classify": "#44",
     "#33": "#33",
     "version-marks": "#72",

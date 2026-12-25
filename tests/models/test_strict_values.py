@@ -2,7 +2,8 @@
 import pytest
 from pydantic import ValidationError
 
-from mediavocab import Entity, EntityKind, MediaType, Signals, Work
+from mediavocab import ContentForm, Entity, EntityKind, MediaType, Signals, Work
+from mediavocab.models.signals import compare_signals
 
 
 def work(**kw):
@@ -35,3 +36,11 @@ def test_an_assigned_country_is_cleaned():
     item, signals = work(), Signals()
     item.country = signals.country = "UK"
     assert (item.country, signals.country) == ("GB", "GB")
+
+
+@pytest.mark.parametrize("form, conflicts", [
+    (None, []), (ContentForm.PRIMARY, []), (ContentForm.TRAILER, ["content_form"]),
+])
+def test_a_trailer_is_not_the_film(form, conflicts):
+    found = compare_signals(Signals(title="Dune"), Signals(title="Dune", content_form=form))
+    assert [c.signal for c in found] == conflicts

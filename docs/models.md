@@ -385,6 +385,9 @@ Fields: `title`, `aka`, `artist`, `year`, `country`, `runtime`, `medium`,
 `Signals.country` is a single field (resolver-side hint). `Work.from_signals`
 puts it in `Work.country`.
 
+`compare_signals` reads `content_form`: a trailer and the film conflict. Signals
+with no `content_form` are the primary work.
+
 Comparison helpers:
 
 ```python

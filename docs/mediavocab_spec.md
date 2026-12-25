@@ -310,7 +310,7 @@ routing, description).
 | Release-packaging  | `ReleasePackaging`                                              | description |
 | Release-rights     | `license` (SPDX string)                                         | description |
 | Derived            | `PlaybackType`, `Structure` (functions of `MediaType`)          | routing     |
-| Signals-hint       | `content_form`, `playback_type`, `picture_format`, `programme_format`, `accessibility`, `include_variants` | routing |
+| Signals-hint       | `playback_type`, `picture_format`, `programme_format`, `accessibility`, `include_variants` | routing |
 
 Identity axes hash. Routing axes gate dispatch. Description axes accumulate.
 No axis appears in two layers.
