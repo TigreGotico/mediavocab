@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.4a1](https://github.com/TigreGotico/mediavocab/tree/4.1.4a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.3a2...4.1.4a1)
+
+**Merged pull requests:**
+
+- fix: a merge of long lists compares only the works that can be one [\#193](https://github.com/TigreGotico/mediavocab/pull/193) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.1.3a2](https://github.com/TigreGotico/mediavocab/tree/4.1.3a2) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.3a1...4.1.3a2)
@@ -362,7 +370,6 @@
 - feat: take the name of a service out of a request [\#69](https://github.com/TigreGotico/mediavocab/pull/69) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - feat: classify\_video says when it does not know [\#67](https://github.com/TigreGotico/mediavocab/pull/67) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 - test: hard negative pairs for the match set [\#66](https://github.com/TigreGotico/mediavocab/pull/66) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: read titles with fewer false cuts [\#59](https://github.com/TigreGotico/mediavocab/pull/59) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.0.2a7](https://github.com/TigreGotico/mediavocab/tree/3.0.2a7) (2026-12-25)
 
@@ -379,7 +386,6 @@
 **Merged pull requests:**
 
 - test: compare the video classifiers [\#64](https://github.com/TigreGotico/mediavocab/pull/64) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- test: tighter rows for the known defects [\#62](https://github.com/TigreGotico/mediavocab/pull/62) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.0.2a4](https://github.com/TigreGotico/mediavocab/tree/3.0.2a4) (2026-12-24)
 

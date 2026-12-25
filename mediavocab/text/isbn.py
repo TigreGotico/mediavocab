@@ -57,6 +57,8 @@ def isbn13_to_10(isbn13: str) -> Optional[str]:
     if len(digits) != 13 or not digits.startswith("978"):
         return None
     body = digits[3:12]
+    if not body.isdecimal():
+        return None
     total = sum((10 - i) * int(c) for i, c in enumerate(body))
     rem = (11 - total % 11) % 11
     check = "X" if rem == 10 else str(rem)

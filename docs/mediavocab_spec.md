@@ -671,6 +671,11 @@ USA, UK, GB, AU, NZ and CA, in capitals, or the name in full of any other countr
 read too. "Reunion" is not read, because it is an episode word far more often than the island. No other title joins
 two titles that conflict. No hash and no key reads the rule.
 
+**Parts behind a guest credit.** `normalize` drops a guest credit ("feat.", "ft.", "featuring") with the text behind
+it. When both titles end in a part or a volume behind such a credit, two numbers are two titles: "Song feat. X Part 1"
+and "Song feat. X Part 2". Brackets and tails with no number can follow. `work_hash` reads the normalised title, so it
+is one for the two parts. A chapter or a bare number behind a credit is not read.
+
 **Subtitles.** For a book, a subtitle on one side only disagrees, unless `compare_signals` has year and artist on both
 sides and they agree. Music, films and series have no subtitle rule: the title ratio and the sequel numbers decide, and
 for music also the live and remix marks. A tail that names a release or binding ("A Novel", "EP", "TB") is no subtitle,

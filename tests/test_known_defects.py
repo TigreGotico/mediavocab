@@ -1,6 +1,7 @@
 """Known defects, one row each, under the issue that holds it. A row is strict:
 when its defect is repaired, it turns red until the test moves to the file of the
 repaired code."""
+import sys
 
 import pytest
 from pydantic import ValidationError
@@ -8,7 +9,7 @@ from pydantic import ValidationError
 from mediavocab import (
     ContentForm, Credit, EntityKind, EntityRef,
     MediaType, RelationRole, Release,
-    Signals, Work, classify_video,
+    Signals, Work, WorkRelation, WorkRelationKind, classify_video,
 )
 from mediavocab.models.signals import compare_signals, merge_signals, signal_hash
 from mediavocab.text import (
@@ -17,6 +18,7 @@ from mediavocab.text import (
 )
 from mediavocab.text.compare import IdentityConflict, MergeStrategy
 
+compare_module = sys.modules["mediavocab.text.compare"]
 DID_NOT_RAISE = pytest.fail.Exception
 
 
@@ -70,6 +72,22 @@ def singer(name, role="Singer", note="", **ids):
 
 def singers_kept(first, second):
     return len(merge(singer(first), singer(second)).credits)
+
+
+def comparisons_grow_with_length():
+    """True when a merge of 40 relations with "&" makes at most four comparisons for each."""
+    calls = []
+    real = compare_module._work_conflicts
+    ours, theirs = (
+        Work(title="Album", media_type=MediaType.MUSIC, relations=[
+            WorkRelation(kind=WorkRelationKind.COVERS, target=Work(
+                title=f"{name} & {chr(97 + i % 26) * (i // 26 + 3)}", media_type=MediaType.MUSIC))
+            for i in range(40)])
+        for name in ("North", "Quiet"))
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(compare_module, "_work_conflicts", lambda *a: calls.append(1) or real(*a))
+        merge(ours, theirs)
+    return len(calls) <= 4 * 40
 
 
 ROWS = {
@@ -130,14 +148,13 @@ ROWS = {
           ["Der Wüstenplanet"])),
     ],
     "#118": [
+        ("comparisons-of-titles-with-an-ampersand", equal, (comparisons_grow_with_length, True)),
         ("group-with-and-without-the", equal, (lambda: singers_kept("The Beatles", "Beatles"), 1)),
     ],
     "#170": [
+        ("two-parts-behind-a-guest-credit-one-hash", equal,
+         (lambda: len({work_hash(Work(title=f"Song feat. X Part {n}", media_type=MediaType.MUSIC)) for n in (1, 2)}), 2)),
         ("article-after-a-comma", equal, (lambda: share_a_key("Matrix, The", "The Matrix"), True)),
-    ],
-    "#195": [
-        ("two-parts-behind-a-guest-credit", equal,
-         (lambda: titles(MediaType.MUSIC, "Song feat. X Part 1", "Song feat. X Part 2"), ["title"])),
     ],
 }
 

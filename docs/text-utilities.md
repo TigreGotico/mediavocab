@@ -108,6 +108,10 @@ and CA, in capitals, and "U.S.", "U.S.A." and "U.K." are read too. Give any
 other country its name in full: "(DE)" and "(FR)" often name a dub, and they say
 nothing. "(Reunion)" says nothing, because it is most often an episode word.
 
+"Song feat. X Part 1" and "Song feat. X Part 2" are two titles, though
+`normalize` drops all that follows the guest credit. `work_hash` is one for the
+two, and a chapter or a bare number behind a credit is not read.
+
 For a book, a title with a subtitle on one side only, such as "Dune" and
 "Dune: Part One", is a conflict. A tail that names a release or a binding ("A Novel", "EP",
 "Single", "TB", "Remastered") is no subtitle. `compare_signals` lets the two

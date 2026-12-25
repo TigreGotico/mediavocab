@@ -96,3 +96,7 @@ def test_isbn13_to_10_rejects_non_978_prefix():
 def test_a_digit_that_is_not_decimal_is_dropped():
     assert normalize_isbn("978030640615\u00b2") is None
     assert isbn13_to_10("978\u00b2306406157") is None
+
+
+def test_an_x_in_the_middle_is_no_isbn13():
+    assert isbn13_to_10("978X306406157") is None

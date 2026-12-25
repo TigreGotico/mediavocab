@@ -17,7 +17,7 @@ from mediavocab.taxonomy import MEDIA_TYPE_TO_STRUCTURE, PIPELINE_SENTINELS, Med
 from mediavocab.text._iso_data import COUNTRY_KEYS
 from mediavocab.text.iso import _MORE_COUNTRIES
 from mediavocab.text.normalize import (
-    fuzzy_ratio, normalise_edition, normalise_language, normalize, ordered_matcher, token_sort_ratio,
+    _drop_credits, fuzzy_ratio, normalise_edition, normalise_language, normalize, ordered_matcher, token_sort_ratio,
 )
 
 TITLE_MIN = 0.92
@@ -463,13 +463,34 @@ def _same_series(a: str, b: str) -> bool:
     return not _two_brackets(a, b, True) and _same_title(a, b)
 
 
+def _credited_part(title: str) -> Optional[Tuple[str, bool, int]]:
+    """``_numbered`` of a title, past the brackets and tails that follow the number."""
+    for _ in range(_MARKS_READ):
+        number = _numbered(title)
+        if number or not (found := _TAIL.search(title)):
+            return number
+        title = title[:found.start()]
+    return None
+
+
+def _two_credited_parts(a: str, b: str) -> bool:
+    """True when two titles with a guest credit end in two numbers of a part or a
+    volume. ``normalize`` drops a number that stands behind the credit."""
+    if all(_drop_credits(low) == low for low in (a.lower(), b.lower())):
+        return False
+    x, y = _credited_part(a), _credited_part(b)
+    return bool(x and y) and x[1] == y[1] and x[2] != y[2]
+
+
 def other_version(a: Any, b: Any, medium_a: Optional[MediaType], medium_b: Optional[MediaType]) -> bool:
-    """True when two titles name two things that the title rule alone joins:
-    brackets with two years, or with two countries for two series, or, for a piece
+    """True when two titles name two things that the title rule alone joins: two
+    parts behind a guest credit, brackets with two years, or with two countries for two series, or, for a piece
     of music, a live or remix mark on one side that the edition of the other does
     not say. A country in the title of another medium is the region of a release."""
     if not a.title or not b.title:
         return False
+    if _two_credited_parts(a.title, b.title):
+        return True
     medium = shared_medium(medium_a, medium_b)
     # The editions of one book each have their own year.
     if _two_brackets(a.title, b.title, medium_a in _SERIES and medium_b in _SERIES, a.year, b.year,
