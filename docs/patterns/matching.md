@@ -59,7 +59,7 @@ print(compare_signals(signals_from(one), signals_from(two)), other_ids(one, two)
 | :--- | :--- | :--- |
 | `compare_signals` | two `Signals` | the fields that disagree, with the artist |
 | `compare` | two `Work` | the fields that disagree, **without** the artist and `aka` |
-| `score` | two `Work` | a likeness from 0 to 1, **without** the artist and the `aka` of the first record |
+| `score` | two `Work` | a likeness from 0 to 1, **without** the artist |
 | `match_quality` | two `Signals` | a likeness from 0 to 1 by title, year and media type |
 
 Use `compare_signals` to decide. `compare` reads the two main titles only. `score` reads the

@@ -530,3 +530,12 @@ def test_score_is_the_same_in_both_orders(one, two, expected):
     a, b = (Work(title=title, aka=aka, media_type=MediaType.BOOK) for title, aka in (one, two))
     assert score(a, b) == score(b, a)
     assert score(a, b) == expected if expected else score(a, b) < 0.5
+
+
+@pytest.mark.parametrize("one, two", [
+    ("Alien 3", "Alien 2"), ("Rocky III", "Rocky II"), ("Dune Vol. 3", "Dune Vol. 2"),
+])
+def test_no_other_title_joins_two_numbered_main_titles(one, two):
+    a = Work(title=one, aka=[two], media_type=MediaType.BOOK)
+    b = Work(title=two, media_type=MediaType.BOOK)
+    assert score(a, b) == score(b, a) == 0.0

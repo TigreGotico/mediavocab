@@ -25,7 +25,7 @@ from mediavocab.models.work import Work, Release, _window_fault
 from mediavocab.models.conflict import Conflict
 from mediavocab.text.identity import (  # noqa: F401  (the constants are public here)
     ARTIST_MIN, FIELDS, QUANTUM_SKIP, RUNTIME_HASH_QUANTUM_S,
-    TITLE_MIN, YEAR_WINDOW, any_title_agrees, best_ratio, compared_titles, disagree, other_version, same_name_form, same_written_artist, says_a_title, shared_medium, two_numbers,
+    TITLE_MIN, YEAR_WINDOW, any_title_agrees, best_ratio, both_numbered, compared_titles, disagree, other_version, same_name_form, same_written_artist, says_a_title, shared_medium, two_numbers,
 )
 from mediavocab.text.normalize import (
     normalise_codec, normalise_container, normalise_format, normalize,
@@ -196,6 +196,8 @@ def _factors(query: Work, candidate: Work) -> tuple:
     mine, main = compared_titles(query, candidate, shared_medium(query.media_type, candidate.media_type))
     ours = list(filter(says_a_title, [*query.aka, *(lt.title for lt in query.localized_titles)]))
     theirs = list(filter(says_a_title, [*candidate.aka, *(lt.title for lt in candidate.localized_titles)]))
+    if both_numbered(mine, main):
+        ours = theirs = []  # no other title joins two numbers of one title
     title = _main_title_ratio(mine, main, ours, theirs)
     # An other title keeps the form of its source, so try the given main titles too.
     if ((ours or theirs) and title < 1.0 and (mine, main) != (query.title, candidate.title)
