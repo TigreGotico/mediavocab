@@ -75,7 +75,7 @@ _TAG_YEAR_RE = re.compile(r"^(?:19|20)\d\d\s+|\s+(?:19|20)\d\d$")
 _LANGUAGE_TAIL_RE = re.compile(r"\s+(?:dub|dubbed|sub|subbed|subtitles|subtitled|version)$", re.IGNORECASE)
 # A later number in a title is part of the name, as in "Blade Runner 2049". This
 # is a constant: titles are hashed, so no answer may change with the clock.
-_LATEST_YEAR = 2027
+_LATEST_YEAR = 2032     # "Metro 2033" is a name
 _ANY_YEAR_RE = re.compile(r"(?<!\d)(?:18|19|20)\d\d(?!\d)")
 _COMMA_YEAR_RE = re.compile(r",[^()]*?\b((?:18|19|20)\d\d)\b")
 # A remix is another recording, so "[HD Remix]" is not a mark.

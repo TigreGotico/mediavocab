@@ -729,3 +729,22 @@ def test_the_clock_changes_no_answer(monkeypatch, year):
     monkeypatch.setattr(datetime, "date", Clock)
     monkeypatch.setattr(title_parse, "date", Clock, raising=False)
     assert [(parse_title(t), classify_video(t)) for t in titles] == before
+
+
+def test_the_latest_year_is_far_enough_ahead():
+    assert title_parse._LATEST_YEAR - date.today().year >= 3, (
+        "Raise _LATEST_YEAR in mediavocab/text/title_parse.py, and name the titles that "
+        'change: their hashes change with them. From 2033 "Metro 2033" loses its number, '
+        'and from 2034 "Metro 2034" does.')
+
+
+@pytest.mark.parametrize("raw, title, year", [
+    ("Metro 2033", "Metro 2033", None),
+    ("Metro 2034", "Metro 2034", None),
+    ("Blade Runner 2049", "Blade Runner 2049", None),
+    ("Some Film 2032", "Some Film", 2032),
+])
+def test_a_number_after_the_latest_year_is_a_name(raw, title, year):
+    r = parse_title(raw)
+    assert (r.title, r.year) == (title, year)
+

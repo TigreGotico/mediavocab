@@ -377,6 +377,10 @@ At the start of a title, the article belongs to the mark only with such a word:
 "O Official Trailer" gives "O". Between pipes, a part that holds only the name
 of a service, such as "Netflix", is not the title.
 
+A year after a name is read up to 2032. A later number is part of the name, as
+in "Metro 2033". The limit is a constant, so the answer for a title is the same
+in each year.
+
 ## `mediavocab.text.classify`
 
 ```python
