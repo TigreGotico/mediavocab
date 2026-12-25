@@ -18,11 +18,12 @@ from dataclasses import dataclass, field
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 import mediavocab.locale
 from mediavocab.locale import voc_regex, voc_set
 from mediavocab.taxonomy import VariantKind, ReleasePackaging
+from mediavocab.text.identity import is_version_mark, version_word
 
 
 # ---------------------------------------------------------------------------
@@ -63,6 +64,8 @@ _CLEANUP_RE = re.compile(r"(?:[\s,;:\[\(\{【]|(?<=\s)[-–—])+$")
 _LEADING_RE = re.compile(r"^[\s,;:\]\)\}】\-–—]+")
 _OTHER_SCRIPT_RE = re.compile(r"[\u0600-\u06ff\u3040-\u30ff\u3400-\u9fff]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
+# The last " - " tail of a name.
+_LAST_TAIL_RE = re.compile(r"(?<=\s[-–—]\s)[^-–—()\[\]{}【】|]+$")
 # A remix is another recording, so "[HD Remix]" is not a mark.
 _REMIX_RE = re.compile(r"\bremix(?:es)?\b", re.IGNORECASE)
 
@@ -329,6 +332,22 @@ def _split_scripts(name: str) -> List[str]:
     return [" ".join(part) for part in parts]
 
 
+def _set_apart(text: str) -> Tuple[str, List[Tuple[str, str]]]:
+    """``text`` with each live or remix mark behind a placeholder, so that no step
+    cuts it, and each placeholder with what it stands for."""
+    marks: List[Tuple[str, str]] = []
+
+    def hold(found: re.Match) -> str:
+        content = found.group(0)
+        if not is_version_mark(content.strip("()[]【】 ")):
+            return content
+        # Braces separate as a bracket does, and no step reads a private-use character.
+        marks.append(("{%s}" % chr(0xE000 + len(marks)), content))
+        return marks[-1][0]
+
+    return _LAST_TAIL_RE.sub(hold, _BRACKET_RE.sub(hold, text)), marks
+
+
 def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
     """Extract structured signals from a raw title string.
 
@@ -336,6 +355,9 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
     ``lang`` (default: active language from ``mediavocab.locale``).
     """
     text = raw.strip()
+    versions: List[Tuple[str, str]] = []
+    if version_word().search(text):
+        text, versions = _set_apart(text)
 
     # --- Year ---
     year: Optional[int] = None
@@ -356,6 +378,9 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
                 year = y
                 text = text[:m.start()] + " " + text[m.end():]
                 break
+    # "(Live at Paris, 1972)" still names its year.
+    if year is None and (m := next(filter(None, (_NAMED_YEAR_RE.search(v) for _, v in versions)), None)):
+        year = int(m.group(2))
 
     unyeared = text
 
@@ -508,6 +533,13 @@ def parse_title(raw: str, lang: Optional[str] = None) -> TitleParseResult:
 
     if not title:
         title = _clean(_PIPE_SPLIT_RE.sub("", unyeared)) or raw.strip()
+
+    for held, mark in versions:
+        # A mark that left with an upload mark goes back; one of an episode title does not.
+        if held not in title and held not in text.partition(_EPISODE_END)[2]:
+            title += f" {mark}" if mark[0] in "([【" else f" - {mark}"
+        title = title.replace(held, mark)
+        aka = [name.replace(held, mark) for name in aka]
 
     return TitleParseResult(
         title=title,

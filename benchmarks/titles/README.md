@@ -39,6 +39,8 @@ label too. When a reader cannot decide a field, the row is not in the set.
 - A marker of the upload is not part of the title: "Official Video",
   "Official Trailer", "HD", "Full Movie", "Dublado", a genre, "Complete",
   "New", "Sample".
+- A live or remix mark in a bracket or a tail stays in the title, because it
+  names another recording.
 - The artist of a music name stays in the title, with or without a dash,
   because `title` is the text to search with. A featured artist stays too.
 - A second name of the work, such as the original title next to the translated
@@ -124,6 +126,7 @@ that pass alone can fail together.
 | Test data of [anitopy](https://github.com/igorcmoura/anitopy) | [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) | anime names |
 | Wikipedia article titles (en, pt, ja) | CC BY-SA 4.0 | names of works and programmes |
 | Item names of the Internet Archive | as each row says | names of uploads |
+| Release and release group names of [MusicBrainz](https://musicbrainz.org) | CC0 1.0 | names with a live or remix mark |
 
 The rows of each source keep its licence. A disambiguation in brackets at the
 end of a Wikipedia title is not part of the name. The names of guessit that

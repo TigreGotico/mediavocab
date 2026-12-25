@@ -322,6 +322,20 @@ def _version_patterns() -> Tuple[Tuple[re.Pattern, re.Pattern], ...]:
                  for mark, word in patterns)
 
 
+def is_version_mark(text: str) -> bool:
+    """True when the text of a bracket or tail marks a live or remix version."""
+    return any(mark.search(text) for mark, _ in _version_patterns())
+
+
+@lru_cache(maxsize=None)
+def version_word() -> re.Pattern:
+    """A word that a version mark can hold. Most titles hold none."""
+    words = "|".join(map(_alternation, ("version_live", "version_live_start", "version_remix")))
+    # The look-ahead at the first letters makes the search several times faster.
+    first = "".join(sorted({word[0] for word in words.split("|")}))
+    return re.compile(rf"\b(?=[{first}])(?:{words})\b", re.IGNORECASE)
+
+
 def _tails(title: str) -> List[str]:
     """The brackets and " - " tails at the end of a title, the last one first."""
     tails = []

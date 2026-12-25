@@ -2,6 +2,7 @@
 import pytest
 
 from mediavocab import ReleasePackaging, VariantKind
+from mediavocab import MediaType, Signals, compare_signals
 from mediavocab.text import parse_title
 
 
@@ -403,3 +404,41 @@ def test_a_remix_in_a_bracket_stays(raw):
 def test_language_marks_of_all_locales(raw, lang):
     r = parse_title(raw, lang=lang)
     assert (r.title, r.language_hint) == ("Some Name", "dubbed")
+
+
+@pytest.mark.parametrize("raw", [
+    "Some Name (Foo Remix)", "Some Name (Live)", "Some Name (Live from Paris)",
+    "Some Name [Remix HD]", "Some Name (Remix HD)", "Some Name [IMAX Remix]",
+    "Some Name (Extended Remix)", "Some Name (Remastered Live)", "Some Name (Ao Vivo)",
+    "Some Name - Extended Remix", "Some Name - Remastered Live", "Some Name - 2011 Remix",
+])
+def test_a_live_or_remix_mark_stays_in_the_title(raw):
+    result = parse_title(raw)
+    assert (result.title, result.aka, result.year, result.variant_kind, result.edition) == (raw, [], None, None, None)
+
+
+@pytest.mark.parametrize("raw, title", [
+    ("Some Name HD (Live)", "Some Name (Live)"),
+    ("Some Name [HD] (Live)", "Some Name (Live)"),
+    ("Some Name Official Video (Live)", "Some Name (Live)"),
+    ("Some Name (Live) (Remastered)", "Some Name (Live)"),
+])
+def test_a_mark_stays_when_an_upload_mark_before_it_leaves(raw, title):
+    assert parse_title(raw).title == title
+
+
+def test_a_live_mark_with_a_place_and_year_keeps_the_year():
+    result = parse_title("Some Name (Live at Paris, 1972)")
+    assert (result.title, result.year) == ("Some Name (Live at Paris, 1972)", 1972)
+
+
+def test_a_mark_of_an_episode_title_leaves_with_it():
+    assert parse_title("Some Show S01E02 (Live)").title == "Some Show"
+    assert parse_title("Some Show Episode 5 - Live").title == "Some Show"
+
+
+@pytest.mark.parametrize("raw", ["Some Name (Live)", "Some Name (Foo Remix)"])
+def test_two_recordings_stay_apart_after_parsing(raw):
+    studio, other = (Signals(title=parse_title(name).title, medium=MediaType.MUSIC)
+                     for name in ("Some Name", raw))
+    assert compare_signals(studio, other)

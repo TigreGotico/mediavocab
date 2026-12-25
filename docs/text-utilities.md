@@ -256,6 +256,11 @@ The input is a title as a person writes it: a search result, a page or an
 upload name. Names of files belong to [guessit](https://github.com/guessit-io/guessit),
 for example `guessit.guessit("Show.Name.S01E02.720p.WEB-DL.x264-GRP.mkv")`.
 
+A live or remix mark in a bracket or a " - " tail stays in `title`, as in
+"Song (Live at Wembley)" or "Song - 2011 Remix": it names another recording,
+and `compare_signals` reads it there. Such a mark gives no `aka`, no edition and
+no year. The one exception is a year after a comma, as in "(Live at Paris, 1972)".
+
 The title ends at an upload mark: a language, a picture size, a codec, a
 season or an episode. Most of these words are also words of names, as in
 "Street Fighter 2 HD Remix". Such a mark counts only in a bracket, at the end,
