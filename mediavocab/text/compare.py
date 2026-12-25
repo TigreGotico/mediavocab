@@ -296,6 +296,13 @@ def _release_conflicts(a: Release, b: Release) -> List[Conflict]:
     return conflicts
 
 
+def _put(record: BaseModel, name: str, value) -> None:
+    """Assign without ``validate_assignment``: each value comes from a validated
+    record, and ``merge`` itself keeps the rules that span fields."""
+    record.__dict__[name] = value
+    record.model_fields_set.add(name)
+
+
 def _join_windows(release: Release, windows: list) -> None:
     """Append each window that leaves the list valid (§5.5)."""
     old = release.availability_windows
@@ -325,7 +332,7 @@ def _join_windows(release: Release, windows: list) -> None:
         orders = [fit[:3] for fit in fits]
         added.append(window)
     if added:
-        release.availability_windows = [*old, *added]
+        _put(release, "availability_windows", [*old, *added])
 
 
 def _extend(record: BaseModel, field: str, added: list, order=None) -> None:
@@ -336,7 +343,7 @@ def _extend(record: BaseModel, field: str, added: list, order=None) -> None:
     joined = [*old, *added]
     if order and old:
         joined.sort(key=order)
-    setattr(record, field, joined)
+    _put(record, field, joined)
 
 
 def _join(record: BaseModel, field: str, items: list, key=lambda item: item, order=None) -> None:
@@ -378,7 +385,7 @@ def _join_credits(work: Work, credits: List[Credit]) -> None:
             old[at] = old[at].model_copy(update={"entity": entity.model_copy(update={"external_ids": ids})})
             learned = True
     if added or learned:
-        work.credits = old + added
+        _put(work, "credits", old + added)
 
 
 def _slot_key(appearance) -> tuple:
@@ -461,32 +468,32 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
             # Strategy-driven tie-breaker for two specific free-text fields.
             if name == "title":
                 order = "first" if conflicts and not named else strategy.title_strategy
-                setattr(base, name, _pick_title(cur, new, order))
+                _put(base, name, _pick_title(cur, new, order))
                 continue
             if name == "edition":
                 order = "first" if conflicts and not named else strategy.edition_strategy
-                setattr(base, name, _pick_title(cur, new, order))
+                _put(base, name, _pick_title(cur, new, order))
                 continue
             if name in _DEFAULTED:
                 if name not in w.model_fields_set:
                     continue
                 if name not in base.model_fields_set:
-                    setattr(base, name, new)
+                    _put(base, name, new)
                     continue
             # release_status collapse — highest-confidence rank wins (§6.6 rule 5).
             if name == "release_status":
                 if _RELEASE_STATUS_RANK.get(new, 0) > _RELEASE_STATUS_RANK.get(cur, 0):
-                    setattr(base, name, new)
+                    _put(base, name, new)
                 continue
             # Only None and "" count as "no opinion". 0 / 0.0 / False are real
             # values (e.g. season=0 for specials, episode=0 for pilots,
             # color=False on monochrome film).
             if cur in (None, "") and new not in (None, ""):
-                setattr(base, name, new)
+                _put(base, name, new)
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)  # current wins on key conflict
-                setattr(base, name, merged)
+                _put(base, name, merged)
 
         if conflicts:
             continue  # two works: the lists of the second are not of the first
@@ -566,20 +573,20 @@ def merge_releases(*releases: Release,
                 if name not in r.model_fields_set:
                     continue
                 if name not in base.model_fields_set:
-                    setattr(base, name, new)
+                    _put(base, name, new)
                     continue
             if name == "release_status":
                 if _RELEASE_STATUS_RANK[new] > _RELEASE_STATUS_RANK[cur]:
-                    setattr(base, name, new)
+                    _put(base, name, new)
                 continue
             if name == "region_locked" and new is False and base.regions_available:
                 continue  # §5.5: an unlocked release lists no regions
             if cur in (None, "") and new not in (None, ""):
-                setattr(base, name, new)
+                _put(base, name, new)
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)
-                setattr(base, name, merged)
+                _put(base, name, merged)
 
         if conflicts:
             continue
@@ -620,10 +627,12 @@ def _hash_keys(w: Work) -> List[str]:
         FIELDS["source_format"].key(w.source_format),
     ]
     if w.media_type is MediaType.MUSIC:
+        names, key = w._artist_names(), FIELDS["artist"].key
         # Sorted, so that the order of the credits has no effect.
-        artists = sorted({FIELDS["artist"].key(name) for name in w._artist_names()} - {""})
+        artists = (key(names[0]) if len(names) == 1
+                   else " & ".join(sorted({key(name) for name in names} - {""})))
         if artists:
-            keys.append(" & ".join(artists))
+            keys.append(artists)
     return keys
 
 
