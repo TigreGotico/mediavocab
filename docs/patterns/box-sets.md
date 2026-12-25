@@ -49,4 +49,4 @@ sampler = Release(work=sampler_work, contents=[...])  # appearances
 | Anthology Release with no canonical host Work | `Release.contents` + a synthetic anthology Work |
 
 ---
-[← Accessibility tracks and localisation](accessibility.md) · [Home](../README.md) · [Format, quality, rights and availability →](quality-rights-availability.md)
+[← Classifying scraped content](classifying-scraped-content.md) · [Home](../index.md) · [Radio station identity →](radio.md)

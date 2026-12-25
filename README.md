@@ -1,25 +1,35 @@
 # mediavocab
 <!-- agent-hint
-covers: what mediavocab is, the install, a quickstart and the documentation pages
-source: pyproject.toml, mediavocab/__init__.py
+covers: what mediavocab does, the install, one example and the main documentation pages
+source: pyproject.toml, mediavocab/models/, mediavocab/text/compare.py
 generated: no
-verify: diff <(sed -n '/^```python/,/^```$/p' README.md | sed '1d;$d' | python -) <(grep -o '^print(.*# [^ ]*' README.md | sed 's/.*# //')
-see: docs/README.md, docs/overview.md
+verify: python -m pytest -q tests/test_docs_examples.py
+see: docs/index.md
 -->
 
-Reference vocabulary and pydantic data model for cataloguing media works:
-movies, music, books, comics, games, podcasts, audio dramas, radio,
-sound effects, and procedural ambient streams: all in a single shared
-schema.
+mediavocab is a Python data model for media works, so that programs can describe a film, a song, a book or a radio station in one way and compare two descriptions.
 
-`mediavocab` is a foundation library. It defines the *vocabulary* (enums,
-genre constants) and the *structural models* (Work, Release, Entity, Credit,
-Membership, Appearance). Application logic (provider clients, resolvers,
-playback, UI) lives outside this package.
+It holds names and models only. It sends no request and plays nothing: clients, resolvers and
+players are other packages.
+
+```mermaid
+flowchart LR
+    R["Release<br/>one manifestation:<br/>container, region, URI"]
+    W["Work<br/>the creative work:<br/>title, media type, year"]
+    E["Entity<br/>a person, group,<br/>organisation, series or device"]
+    R -->|"work: manifests one"| W
+    R -->|"contents: can hold more"| W
+    W -->|"credits: name"| E
+```
+
+A `Work` is what was made. A `Release` is one way to get it, such as a disc, a file or a stream.
+A credit of a `Work` names its `Entity` with a short `EntityRef`.
 
 ## Install
 
 ```bash
+uv venv
+source .venv/bin/activate
 uv pip install --prerelease=allow mediavocab
 ```
 
@@ -27,43 +37,40 @@ uv pip install --prerelease=allow mediavocab
 
 ```python
 from mediavocab import (
-    Credit, CreditSection, EntityKind, EntityRef, MediaType,
-    RelationRole, Release, VariantKind, Work,
+    Credit, EntityKind, EntityRef, MediaType, RelationRole, Release, Work,
 )
-from mediavocab.text import score, work_hash
+from mediavocab.text import compare, score
 
-# Each cut is its own Work (spec §3.4).
-theatrical = Work(
-    title="Blade Runner", media_type=MediaType.MOVIE,
-    year=1982, runtime=117 * 60.0, country="US",
-    variant_kind=VariantKind.THEATRICAL,
+film = Work(
+    title="Blade Runner", media_type=MediaType.MOVIE, year=1982, runtime=117 * 60,
     credits=[Credit(
         entity=EntityRef(name="Ridley Scott", kind=EntityKind.PERSON),
-        role="Director", relation_role=RelationRole.DIRECTOR,
-        section=CreditSection.PRINCIPAL,
+        relation_role=RelationRole.DIRECTOR,
     )],
 )
+disc = Release(work=film, container="Blu-ray", region="US",
+               uri="file:///films/blade-runner.mkv")
 
-# A Release manifests a Work. One Work has many Releases.
-bluray = Release(work=theatrical, container="Blu-ray", region="US",
-                 uri="file:///library/blade-runner.mkv")
+# A record from another source, with other capitals and no credits.
+found = Work(title="blade runner", media_type=MediaType.MOVIE, year=1982)
 
-print(work_hash(theatrical))            # 3556a92e13ac5b48ef2c6a523bc7551edfc588eb7491fcf03faaf21ec17b3dc9
-print(score(theatrical, theatrical))    # 1.0 (self-match)
+print(score(film, found))                      # 1.0
+print(compare(film, found))                    # []
+print(disc.work.title, "-", disc.container)    # Blade Runner - Blu-ray
 ```
 
-More examples are in [`examples/`](./examples/): albums, band lineups,
-radio stations, IoT device routing, work comparison, and the pipeline
-sentinels `NOT_MEDIA` and `CONTROL`.
+`score` gives the likeness of two records, from 0 to 1. `compare` gives the list of conflicts,
+so `[]` says that no field conflicts.
+
+More scripts are in [`examples/`](./examples/).
 
 ## Documentation
 
 | Page | Read it for |
 | :--- | :--- |
-| [Overview](docs/overview.md) | the modules, the design rules, and the packages that depend on mediavocab |
+| [Start page](docs/index.md) | the reading order of all pages |
 | [Quickstart](docs/quickstart.md) | a walk-through of the main models |
-| [Specification](docs/mediavocab_spec.md) | the axioms and theorems that the code implements |
-| [Index](docs/README.md) | every reference page and pattern guide |
+| [Specification](docs/mediavocab_spec.md) | the rules that the code implements |
 
 Contributors: [AGENTS.md](AGENTS.md) gives the repo map and the test commands.
 

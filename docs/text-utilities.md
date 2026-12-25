@@ -434,4 +434,4 @@ The embedded ISO data was generated from `pycountry` once at build
 time. `pycountry` is **not** a runtime dependency.
 
 ---
-[← Models reference](models.md) · [Home](README.md) · [Stability policy →](stability.md)
+[← Models reference](models.md) · [Home](index.md) · [Writing a metadata provider →](patterns/writing-a-provider.md)

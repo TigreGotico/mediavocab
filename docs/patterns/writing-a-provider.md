@@ -4,7 +4,7 @@ covers: the provider contract
 source: mediavocab/models/protocols.py
 generated: no
 verify: python -c 'import enum, re, mediavocab as m, mediavocab.text, mediavocab.taxonomy as x; t=open("docs/patterns/writing-a-provider.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; E={k: v for k, v in {**vars(x), **vars(m)}.items() if isinstance(v, type) and issubclass(v, enum.Enum)}; known={n for e in E.values() for n in e.__members__} | set(vars(m)) | set(vars(x.genre)) | set(vars(m.text)) | set(vars(m.models.external_ids)) | {"WARNING"}; bad=[(a, b) for a, b in re.findall(r"\b(\w+)\.([A-Z][A-Z_]+)\b", t) if a in E and b not in E[a].__members__]; bad+=[n for n in re.findall(r"\bGENRE_\w+|(?<=`)[A-Z][A-Z_]{2,}(?=`)", t) if n not in known]; assert not bad, bad' && python -m pytest -q tests/contract tests/models/test_protocols.py
-see: ../README.md
+see: ../index.md
 -->
 
 A *provider* is a class that resolves a `Signals` query into a typed
@@ -178,4 +178,4 @@ tests. Roll your provider's tests on top of `MetadataProvider` rather
 than re-deriving the gate logic.
 
 ---
-[← Playback type: the derived player-surface axis](playback-type.md) · [Home](../README.md)
+[← Text utilities](../text-utilities.md) · [Home](../index.md) · [Classifying scraped content →](classifying-scraped-content.md)

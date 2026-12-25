@@ -27,4 +27,4 @@ applied across MediaTypes, not a type of its own.
   `mediavocab.models.external_ids`).
 
 ---
-[← Migrating to 1.0](../migration-1.0.md) · [Home](../README.md) · [Games →](games.md)
+[← Independent creators, YouTube, AI-generated content](independent-creators.md) · [Home](../index.md) · [Reader-paced and user-paced content →](reader-paced-content.md)

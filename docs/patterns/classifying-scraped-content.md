@@ -136,4 +136,4 @@ def sanitise_genres(raw_tags):
 ```
 
 ---
-[← Independent creators, YouTube, AI-generated content](independent-creators.md) · [Home](../README.md) · [Reader-paced and user-paced content →](reader-paced-content.md)
+[← Writing a metadata provider](writing-a-provider.md) · [Home](../index.md) · [Box sets and composite Releases →](box-sets.md)
