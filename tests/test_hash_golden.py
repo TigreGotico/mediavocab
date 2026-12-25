@@ -37,7 +37,7 @@ def _works():
 
 
 WORK_HASH_GOLDEN = {
-    "movie_full": "41d68846e36ce186dec7bf407c2d294fe68758371a644a8d19ba4a08f3755019",
+    "movie_full": "52225690ef3a07cfc580de4d8d669996bd8676064e30f410fca9152d2f3a7461",
     "movie_trailer": "72986379271b5ed541a5cb2f4abaa206076c96f0aa3ffc5cde7439d500c05fd4",
     "music": "4dcd85a37377a85bb7278c9aaefe8324094a25bb9e500df890f2cb0ab9c683df",
     "radio": "a6d9a4309eb1cb2efb2ff5a014d63bdcb98becf6ed156fafcd21d52f207dfab5",

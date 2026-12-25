@@ -235,11 +235,14 @@ def normalise_title(s: str) -> str:
     return normalize(s or "")
 
 
-def normalise_edition(s: str) -> str:
-    """Same as `normalise_title` — used for `edition`, `source_format`,
-    and any free-text identity tag where typos / spacing variants should
-    collide (§6.1)."""
-    return normalize(s or "")
+def normalise_edition(text: str) -> str:
+    """One form of an edition or a source format: no case, marks, spaces or
+    punctuation, so "Director's Cut" is "Directors Cut" and "Blu-ray" is
+    "BluRay". The text in brackets stays."""
+    if not text:
+        return ""
+    s = text.lower() if text.isascii() else unicodedata.normalize("NFKD", text).lower()
+    return _fold_marks_and_punctuation(s).replace(" ", "") or s.strip()
 
 
 def normalise_format(s: str) -> str:

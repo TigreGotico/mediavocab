@@ -33,9 +33,10 @@ class TestTitleAndEdition:
         assert normalise_title("Title [Remastered 2016]") == "title"
 
     def test_edition_alias_pipeline(self):
-        """normalise_edition is identical to normalise_title."""
-        for s in ("Director's Cut", "Anniversary Edition", "Criterion Collection"):
-            assert normalise_edition(s) == normalise_title(s)
+        """An edition has one form for each spelling of its spaces and signs."""
+        for a, b in (("Director's Cut", "Directors Cut"), ("Blu-ray", "BluRay"), ("\u00c9dition", "Edition")):
+            assert normalise_edition(a) == normalise_edition(b)
+        assert normalise_edition("Final Cut (2007)") != normalise_edition("Final Cut (1997)")
 
 
 # ---------------------------------------------------------------------------

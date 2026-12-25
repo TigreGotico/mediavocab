@@ -2012,7 +2012,9 @@ def normalise_title(s: str) -> str:
     """Full `normalize` pipeline. Empty input → empty output."""
 
 def normalise_edition(s: str) -> str:
-    """Same as normalise_title. Used for `edition`, `source_format`."""
+    """No case, marks, spaces or punctuation; the text in brackets stays.
+       "Director's Cut" → 'directorscut'. Used for `edition`, `source_format`,
+       by the hashes and by the comparisons."""
 
 def normalise_format(s: str) -> str:
     """Lowercase, ASCII-stripped, whitespace-collapsed, no punctuation.
