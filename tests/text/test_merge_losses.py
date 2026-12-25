@@ -1,6 +1,7 @@
 """A join of credits and tracks says what it drops (#118)."""
 import logging
 import sys
+import unicodedata
 
 import pytest
 
@@ -21,6 +22,9 @@ def song(*credits):
 
 def track(title, position, disc=1, **kwargs):
     return Appearance(work=Work(title=title, media_type=MediaType.MUSIC), position=position, disc=disc, **kwargs)
+
+
+NFD = "Re\u0301alisateur"
 
 
 def album(*tracks):
@@ -93,9 +97,41 @@ def test_many_role_texts_and_titles_are_one_line_each(warnings_of):
     # Another credit of the first record holds what the matched one lacks.
     (song(credit(note="Homer"), credit(note="Bart")), song(credit(note="Bart"))),
     (album(), album(track("Alpha", 1))),
-], ids=["clean-up", "nothing-more", "name-form", "marks", "tracks", "held-by-another", "empty"])
+    # A track holds its override, the title of its work and each other title of the work.
+    (album(track("Alpha", 1, title_override="Alpha, the first")), album(track("Alpha", 1))),
+    (album(Appearance(work=Work(title="Alpha", media_type=MediaType.MUSIC, aka=["Alpha (Demo)"]), position=1)),
+     album(track("Alpha (Demo)", 1))),
+    (song(credit(role="Réalisateur", note="Café")),
+     song(credit(role=NFD, note=unicodedata.normalize("NFD", "Café")))),
+    # A credit that the join adds holds it.
+    (song(credit(role="Bass")), song(credit(role="Réalisateur"), credit(role=NFD).model_copy(
+        update={"relation_role": None}))),
+    # A name is one of the person, whatever the role of the credit that holds it.
+    (song(credit("Cher", "Voice", imdb="nm1"),
+          credit("Prince", "Bass").model_copy(update={"relation_role": RelationRole.COMPOSER})),
+     song(credit("Prince", "Voice", imdb="nm1"))),
+    (song(credit("Cher", "Voice", imdb="nm1"), credit(unicodedata.normalize("NFD", "Beyoncé"), "Bass")),
+     song(credit("Beyoncé", "Voice", imdb="nm1"))),
+], ids=["clean-up", "nothing-more", "name-form", "marks", "tracks", "held-by-another", "empty", "title-of-the-work",
+        "aka", "composed-form", "held-by-an-added-one", "name-of-another-role",
+        "name-in-composed-form"])
 def test_no_warning_when_nothing_is_lost(warnings_of, first, second):
     assert warnings_of(first, second)[1] == []
+
+
+def test_two_persons_of_one_name_are_two_losses(warnings_of):
+    first, second = (song(*(credit("John Smith", role, imdb=i) for i in ("nm1", "nm2"))) for role in ("Lead", "Choir"))
+    _, warnings = warnings_of(first, second)
+    assert warnings == ["merge: 'Song' and 'Song': credits drops 2 role texts: role 'Choir' of 'John Smith'; "
+                        "role 'Choir' of 'John Smith': kept the first"]
+
+
+def test_two_long_texts_that_differ_at_the_end_are_two_losses(warnings_of):
+    notes = ["x" * 90 + tail for tail in ("a", "b")]
+    first = song(credit(note="Homer"))
+    second = song(*(credit(note=n) for n in notes))
+    _, warnings = warnings_of(first, second)
+    assert warnings[0].startswith("merge: 'Song' and 'Song': credits drops 2 notes: ")
 
 
 def test_a_release_says_what_it_drops(warnings_of):

@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+import unicodedata
 from bisect import bisect_right
 from dataclasses import dataclass
 from functools import cmp_to_key, lru_cache
@@ -416,50 +417,65 @@ def _credit_of(old: List[Credit], credit: Credit, credits: List[Credit]) -> Opti
                  if not any(_exact_name(old[i], c) and _one_credit(old[i].entity, c.entity) for c in credits)), None)
 
 
+def _said_as(text: str) -> str:
+    """The form in which two texts of a join are the same text."""
+    return _words_of(unicodedata.normalize("NFC", text))
+
+
+def _composed(entity: EntityRef) -> EntityRef:
+    """``entity`` with its name in NFC, so that two encodings of a name are one person."""
+    return entity.model_copy(update={"name": unicodedata.normalize("NFC", entity.name)})
+
+
 def _log_losses(titles: str, field: str, losses: Dict[str, dict]) -> None:
     """One warning for each kind of loss: a single one by name, else the count and the first three."""
     for kind, named in losses.items():
-        said = [*named][:3]
+        said = [*named.values()][:3]
         count = f"{len(named)} {kind}: " if len(named) > 1 else ""
         _log_conflict(titles, field, f"drops {count}{'; '.join(said)}")
 
 
-def _lost_of_credit(old: List[Credit], at: int, credit: Credit) -> List[tuple]:
-    """(kind, name) of what ``credit`` says and no credit of ``old`` for that person and role does."""
+def _lost_of_credit(held: List[Credit], kept: Credit, credit: Credit) -> List[tuple]:
+    """(kind, text, name) of what ``credit`` says and the joined record, which holds ``held``, does not say of
+    that person. ``kept`` is the credit that stands for ``credit``."""
     name = credit.entity.name
 
     def says(holders: List[Credit]) -> List[tuple]:
-        lost = [(kind, f"{label} {text!r:.80}") for kind, label, text, held in (
-                    ("role texts", "role", credit.role, [c.role for c in holders]),
-                    ("notes", "note", credit.note, [c.note or "" for c in holders]))
-                if text and text.strip() and _words_of(text) not in map(_words_of, held)]
+        alike = [c for c in holders if _same_role(c, credit) or _said_as(c.role) == _said_as(credit.role)]
+        lost = [(kind, text, f"{label} {text!r:.80}") for kind, label, text, said in (
+                    ("role texts", "role", credit.role, [c.role for c in alike]),
+                    ("notes", "note", credit.note, [c.note or "" for c in alike]))
+                if text and text.strip() and _said_as(text) not in map(_said_as, said)]
         names = [n for c in holders for n in (c.entity.name, *(n for n, _ in c.entity.localized_names))]
-        lost += [("names", f"name {n!r:.80}") for n in (name, *(n for n, _ in credit.entity.localized_names))
-                 if not any(_words_of(n) == _words_of(held) or same_name_form(n, held) for held in names)]
-        return [(kind, f"{said} of {old[at].entity.name!r:.80}") for kind, said in lost]
+        lost += [("names", n, f"name {n!r:.80}") for n in (name, *(n for n, _ in credit.entity.localized_names))
+                 if not any(_said_as(n) == _said_as(other) or same_name_form(n, other) for other in names)]
+        return [(kind, text, f"{said} of {kept.entity.name!r:.80}") for kind, text, said in lost]
 
     # The credit that holds it most often says it all, so the others are read only when it does not.
-    if not says([old[at]]):
+    if not says([kept]):
         return []
-    return says([c for c in old if _same_role(c, credit) and _one_credit(c.entity, credit.entity)])
+    persons = [_composed(credit.entity), _composed(kept.entity)]
+    return says([c for c in held if any(_one_credit(_composed(c.entity), p) for p in persons)])
 
 
 def _join_credits(work: Work, credits: List[Credit], titles: str) -> None:
     old = list(work.credits)
-    added, learned = [], False
-    losses: Dict[str, dict] = {}
+    added, matched, learned = [], [], False
     for credit in credits:
         at = _credit_of(old, credit, credits)
         if at is None:
             added.append(credit)
             continue
-        for kind, said in _lost_of_credit(old, at, credit):
-            losses.setdefault(kind, {})[said] = None
+        matched.append((at, credit))
         entity = old[at].entity
         ids = _join_ids(entity.external_ids, credit.entity.external_ids)
         if ids != entity.external_ids:
             old[at] = old[at].model_copy(update={"entity": entity.model_copy(update={"external_ids": ids})})
             learned = True
+    losses: Dict[str, dict] = {}
+    for at, credit in matched:
+        for kind, text, said in _lost_of_credit(old + added, old[at], credit):
+            losses.setdefault(kind, {})[at, text] = said
     _log_losses(titles, "credits", losses)
     if added or learned:
         _put(work, "credits", old + added)
@@ -507,7 +523,8 @@ def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> No
                 return
     shown: Dict[tuple, set] = {}
     for a in old:
-        shown.setdefault(_slot_key(a), set()).add(_words_of(a.title_override or a.work.title))
+        held = (a.title_override or a.work.title, *a.work._known_titles())
+        shown.setdefault(_slot_key(a), set()).update(map(_said_as, held))
     seen = _by_title([b.work for b in old], places)
     added = []
     losses: Dict[str, dict] = {}
@@ -516,9 +533,9 @@ def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> No
         if slot not in slots and not _has_one(a.work, places, seen):
             added.append(a)
         # One work is one track, so the other title or the second slot of it goes.
-        elif _words_of(title) not in shown.get(slot, ()):
+        elif _said_as(title) not in shown.get(slot, ()):
             kind = "titles" if slot in slots else "slots"
-            losses.setdefault(kind, {})[f"{title!r:.80} at disc {slot[0]}, position {slot[1]}"] = None
+            losses.setdefault(kind, {})[slot, title] = f"{title!r:.80} at disc {slot[0]}, position {slot[1]}"
     _log_losses(titles, field, losses)
     _extend(record, field, added, _slot_key)
 
