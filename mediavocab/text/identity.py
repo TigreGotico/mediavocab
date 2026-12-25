@@ -375,9 +375,9 @@ _PHRASE_LIVE = re.compile(r"\b(?:i|we|they|to|long) live$", re.IGNORECASE)
 
 @lru_cache(maxsize=None)
 def _numbered_one_live() -> re.Pattern:
-    """"Part I Live", where "I" is a number."""
+    """"Part I Live", where "I" is a number. In "The Part I Live" it is not."""
     words = "|".join(sorted(_COUNTED | {"pt", "disc", "disk", "cd", "set", "side", "show", "day", "night"}))
-    return re.compile(rf"\b(?:{words})\.? i live$", re.IGNORECASE)
+    return re.compile(rf"(?<!\bthe )(?<!\bevery )(?<!\bthis )\b(?:{words})\.? i live$", re.IGNORECASE)
 
 
 def _is_phrase(tail: str) -> bool:
