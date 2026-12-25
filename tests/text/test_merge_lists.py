@@ -5,11 +5,13 @@ from importlib import import_module
 import pytest
 
 from mediavocab import (
-    Appearance, Credit, EntityKind, EntityRef, IdentityConflict, MediaType,
-    RelationRole, Release, ReleaseRelation, ReleaseRelationKind, ReleaseStatus,
-    StreamMode, Work, WorkRelation, WorkRelationKind,
+    AccessibilityKind, Appearance, ContentForm, Credit, EntityKind, EntityRef, IdentityConflict,
+    MediaType, PictureFormat, PlaybackType, ProgrammeFormat, RelationRole, Release, ReleasePackaging,
+    ReleaseRelation, ReleaseRelationKind, ReleaseStatus, Signals, SignalsRole, StreamMode,
+    VariantKind, Work, WorkRelation, WorkRelationKind,
 )
-from mediavocab.models.work import AvailabilityWindow, Chapter
+from mediavocab.models.signals import merge_signals
+from mediavocab.models.work import AccessibilityTrack, AvailabilityWindow, Chapter, LocalizedTitle
 from mediavocab.text import merge, merge_releases
 
 
@@ -236,3 +238,74 @@ def test_releases_rank_two_stated_statuses():
 def test_a_merged_release_loads_again(first, second):
     merged = merge_releases(first, second)
     assert Release.model_validate(merged.model_dump()) == merged
+
+
+DUNE = EntityRef(name="Frank Herbert", kind=EntityKind.PERSON)
+
+# One value for each field of a model, so that a field that a merge drops, or
+# a new field with no entry here, fails.
+SIGNALS = {
+    "title": "Dune", "aka": ["Arrakis"], "artist": "Frank Herbert", "year": 1984, "country": "US",
+    "runtime": 8220.0, "medium": MediaType.MOVIE, "language": "en", "season": 1, "episode": 2,
+    "content_genres": ["science fiction"], "variant_kind": list(VariantKind)[0], "edition": "Extended",
+    "region": "PT", "source_format": "BluRay", "fanedit_subtype": "FanFix", "include_variants": True,
+    "content_form": ContentForm.TRAILER, "playback_type": PlaybackType.VIDEO,
+    "picture_format": list(PictureFormat)[0], "programme_format": list(ProgrammeFormat)[0],
+    "accessibility": [list(AccessibilityKind)[0]], "role": SignalsRole.RESULT,
+}
+
+WORK = {
+    "title": "Dune", "media_type": MediaType.MOVIE, "content_form": ContentForm.PRIMARY, "year": 1984,
+    "runtime": 8220.0, "language": "en", "original_languages": ["en"], "production_country": "US",
+    "publication_country": "US", "broadcaster_country": "US", "season": 1, "episode": 2,
+    "series_title": "Dune", "episode_orderings": {"dvd": 3}, "variant_kind": list(VariantKind)[0],
+    "edition": "Extended", "source_format": "BluRay", "content_genres": ["science fiction"],
+    "programme_format": list(ProgrammeFormat)[0], "picture_format": list(PictureFormat)[0],
+    "release_status": ReleaseStatus.ANNOUNCED, "aka": ["Arrakis"],
+    "localized_titles": [LocalizedTitle(title="Duna", language="pt")],
+    "credits": [director("David Lynch")], "tracklist": [track("Intro", 1)],
+    "relations": [WorkRelation(kind=WorkRelationKind.ADAPTED_FROM,
+                               target=Work(title="Dune", media_type=MediaType.BOOK))],
+    "external_ids": {"imdb": "tt0087182"}, "extra": {"note": "x"},
+}
+
+RELEASE = {
+    "work": movie(), "packaging": list(ReleasePackaging)[0], "edition": "Extended", "region": "PT",
+    "container": "mkv", "codec": "hevc", "bitrate": "8000k", "platform": "web", "resolution": "1080p",
+    "hdr": "HDR10", "audio_channels": "5.1", "sample_rate": 48000, "frame_rate": 24.0,
+    "aspect_ratio": "2.39:1", "color": False, "audio_present": False,
+    "picture_format": list(PictureFormat)[0], "stream_mode": StreamMode.CONTINUOUS,
+    "audio_language": "en", "subtitle_languages": ["pt"], "release_status": ReleaseStatus.ANNOUNCED,
+    "release_date": "1984-12-14", "license": "CC0-1.0", "region_locked": True,
+    "regions_available": ["PT"], "availability_windows": [AvailabilityWindow(start="2020")],
+    "uri": "https://example.com/dune.mkv", "image": "https://example.com/dune.jpg",
+    "chapters": [Chapter(offset=0, title="A")],
+    "accessibility": [AccessibilityTrack(kind=list(AccessibilityKind)[0])],
+    "contents": [track("Intro", 1)], "label": DUNE, "distributor": DUNE,
+    "relations": [ReleaseRelation(kind=ReleaseRelationKind.REMASTER_OF, target=Release(work=movie()))],
+    "match_confidence": 0.5, "external_ids": {"imdb": "tt0087182"}, "extra": {"note": "x"},
+}
+
+
+@pytest.mark.parametrize("model, values", [(Signals, SIGNALS), (Work, WORK), (Release, RELEASE)])
+def test_each_field_of_a_model_has_a_value_here(model, values):
+    assert values.keys() == model.model_fields.keys()
+
+
+@pytest.mark.parametrize("field", SIGNALS.keys() - {"role"})
+def test_merge_signals_keeps_each_field(field):
+    given = Signals(**{field: SIGNALS[field]})
+    assert getattr(merge_signals(Signals(), given), field) == getattr(given, field)
+
+
+@pytest.mark.parametrize("field", WORK)
+def test_merge_keeps_each_field(field):
+    # movie() itself gives the title and the media type.
+    given = movie(**{field: WORK[field]} if field not in ("title", "media_type") else {})
+    assert getattr(merge(movie(), given), field) == getattr(given, field)
+
+
+@pytest.mark.parametrize("field", RELEASE)
+def test_merge_releases_keeps_each_field(field):
+    given = release(**{field: RELEASE[field]})
+    assert getattr(merge_releases(release(), given), field) == getattr(given, field)
