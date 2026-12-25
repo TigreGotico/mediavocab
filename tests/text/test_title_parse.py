@@ -1,8 +1,11 @@
 """Tests for `mediavocab.text.title_parse` — raw-title field extraction."""
+from dataclasses import fields
+
 import pytest
 
 from mediavocab import ReleasePackaging, VariantKind
-from mediavocab.text import parse_title
+from mediavocab import MediaType, Signals, compare_signals
+from mediavocab.text import TitleParseResult, parse_title
 
 
 # ---------------------------------------------------------------------------
@@ -403,3 +406,156 @@ def test_a_remix_in_a_bracket_stays(raw):
 def test_language_marks_of_all_locales(raw, lang):
     r = parse_title(raw, lang=lang)
     assert (r.title, r.language_hint) == ("Some Name", "dubbed")
+
+
+@pytest.mark.parametrize("raw", [
+    "Some Name (Foo Remix)", "Some Name (Live)", "Some Name (Live from Paris)",
+    "Some Name [Remix HD]", "Some Name (Remix HD)", "Some Name [IMAX Remix]",
+    "Some Name (Extended Remix)", "Some Name (Remastered Live)", "Some Name (Ao Vivo)",
+])
+def test_a_live_or_remix_mark_stays_in_the_title(raw):
+    result = parse_title(raw)
+    assert (result.title, result.aka, result.year, result.variant_kind, result.edition) == (raw, [], None, None, None)
+
+
+@pytest.mark.parametrize("raw, title", [
+    ("Some Name HD (Live)", "Some Name (Live)"),
+    ("Some Name [HD] (Live)", "Some Name (Live)"),
+    ("Some Name Official Video (Live)", "Some Name (Live)"),
+    ("Some Name (Live) (Remastered)", "Some Name (Live)"),
+])
+def test_a_mark_stays_when_an_upload_mark_before_it_leaves(raw, title):
+    assert parse_title(raw).title == title
+
+
+def test_a_live_mark_with_a_place_and_year_keeps_the_year():
+    result = parse_title("Some Name (Live at Paris, 1972)")
+    assert (result.title, result.year) == ("Some Name (Live at Paris, 1972)", 1972)
+
+
+def test_a_mark_of_an_episode_title_leaves_with_it():
+    assert parse_title("Some Show S01E02 (Live)").title == "Some Show"
+    assert parse_title("Some Show Episode 5 - Live").title == "Some Show"
+
+
+@pytest.mark.parametrize("raw", ["Some Name (Live)", "Some Name (Foo Remix)"])
+def test_two_recordings_stay_apart_after_parsing(raw):
+    studio, other = (Signals(title=parse_title(name).title, medium=MediaType.MUSIC)
+                     for name in ("Some Name", raw))
+    assert compare_signals(studio, other)
+
+
+@pytest.mark.parametrize("raw, title", [
+    ("Dune (2021) | Q&A with Denis (Live)", "Dune"),
+    ("Breaking News | CNN (Live)", "Breaking News"),
+    ("Dune | Podcast - Live", "Dune"),
+])
+def test_a_mark_of_another_piece_between_pipes_stays_out(raw, title):
+    assert parse_title(raw).title == title
+
+
+@pytest.mark.parametrize("raw, year", [
+    ("Nirvana - About A Girl (Live On MTV Unplugged, 1993 / Unedited)", 1993),
+    ("Song (Live at Paris, 1972 HD)", 1972),
+    ("Song (Live, 1986)", 1986),
+    ("Queen at Live Aid (live at Wembley Stadium, 13th July 1985)", 1985),
+    ("I Was Born to Love You (live at Summer Sonic, Tokyo, Japan / 2014)", 2014),
+    ("Song (Live Acoustic)", None),
+])
+def test_a_mark_stays_and_gives_the_year_after_its_comma(raw, year):
+    r = parse_title(raw)
+    assert (r.title, r.year) == (raw, year)
+
+
+def test_a_year_that_ends_a_tail_is_still_the_year():
+    r = parse_title("Artist - Live at X 1979")
+    assert (r.title, r.year) == ("Artist - Live at X", 1979)
+
+
+
+@pytest.mark.parametrize("raw, title, year", [
+    ("Queen - Live at Wembley 1986 HD", "Queen - Live at Wembley", 1986),
+    ("Pink Floyd - Live at Pompeii HD", "Pink Floyd - Live at Pompeii", None),
+    ("Pink Floyd - Live at Pompeii 1992 1080p", "Pink Floyd - Live at Pompeii", 1992),
+    ("Pink Floyd - Live at Pompeii 4K", "Pink Floyd - Live at Pompeii", None),
+    ("Bob Marley - Live in Santa Barbara 1979 Official Video",
+     "Bob Marley - Live in Santa Barbara", 1979),
+    ("How We Live - Live in Fear 2004 Official Trailer", "How We Live - Live in Fear", 2004),
+    ("Some Name [Remix HD]", "Some Name [Remix HD]", None),
+])
+def test_upload_marks_at_the_end_of_a_tail_leave(raw, title, year):
+    r = parse_title(raw)
+    assert (r.title, r.year) == (title, year)
+
+
+@pytest.mark.parametrize("raw, year", [
+    ("Song (Live, July 1986)", 1986),
+    ("Song (Live Acoustic Version)", None),
+    ("Song (Live and Acoustic)", None),
+])
+def test_other_spellings_of_a_live_mark_stay(raw, year):
+    r = parse_title(raw)
+    assert (r.title, r.year) == (raw, year)
+
+
+# For each field of the result: a tail in which the parser reads something is
+# read as any other text.
+_AFTER_A_LIVE_TAIL = [
+    (" 1986", {"year": 1986}),
+    (", 1986", {"year": 1986}),
+    (" 13 July 1985", {"title": "X - Live at Y 13 July", "year": 1985}),
+    (" Season 2", {"season": 2}),
+    (" Episode 5", {"episode": 5}),
+    (", Episode 5", {"episode": 5}),
+    (" S01E02", {"season": 1, "episode": 2}),
+    (" Director's Cut", {"variant_kind": VariantKind.DIRECTORS, "edition": "Director's Cut"}),
+    (" Deluxe Edition", {"packaging": ReleasePackaging.DELUXE, "edition": "Deluxe Edition"}),
+    (" DVD", {"source_format": "DVD"}),
+    (" Dublado", {"language_hint": "dubbed"}),
+    (" HD", {}),
+    (" Official Video", {}),
+    (" (Official Video)", {}),
+    (" (Kairo)", {"aka": ["Kairo"]}),
+]
+
+
+@pytest.mark.parametrize("thing, read", _AFTER_A_LIVE_TAIL)
+def test_what_follows_a_live_tail_is_read(thing, read):
+    expected = TitleParseResult(**{"title": "X - Live at Y", **read})
+    assert parse_title("X - Live at Y" + thing) == expected
+
+
+def test_the_live_tail_cases_cover_each_field():
+    covered = {"title"}.union(*(read for _, read in _AFTER_A_LIVE_TAIL))
+    assert covered == {f.name for f in fields(TitleParseResult)}
+
+
+@pytest.mark.parametrize("raw, season, episode", [
+    ("My Podcast - Live from London Episode 5", None, 5),
+    ("ABC - Live in Front of a Studio Audience S01E02", 1, 2),
+    ("Some Show - Remix Season 2", 2, None),
+    ("Some Show - Live, Episode 5", None, 5),
+    ("Some Show (Live, Episode 5)", None, 5),
+])
+def test_a_season_or_episode_after_a_mark_is_read(raw, season, episode):
+    r = parse_title(raw)
+    assert (r.season, r.episode) == (season, episode)
+
+
+@pytest.mark.parametrize("raw", [
+    "Song (Live, July)",
+    "Song (Live, 13th July 1985)",
+    "Song (Live, July 13, 1985)",
+    "Song (Live, 4/6/1971)",
+])
+def test_a_date_after_live_and_a_comma_stays(raw):
+    assert parse_title(raw).title == raw
+
+
+@pytest.mark.parametrize("raw, title, year", [
+    ("Song - 2011 Remix", "Song - Remix", 2011),
+    ("Song - Live at Paris, 1972", "Song - Live at Paris", 1972),
+])
+def test_a_tail_with_a_year_is_read_as_any_text(raw, title, year):
+    r = parse_title(raw)
+    assert (r.title, r.year) == (title, year)
