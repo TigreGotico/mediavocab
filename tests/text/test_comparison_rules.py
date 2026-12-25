@@ -170,15 +170,19 @@ def test_strict_merge_names_each_field_that_compare_reports():
     assert "'year', 'language'" in str(both)
 
 
-def test_strict_merge_names_the_hash_input_when_compare_reports_nothing():
-    assert _strict(runtime=(6000.0, 6200.0)).fields == ["runtime"]
-    assert _strict(year=(1995, 1996)).fields == ["year"]
-    assert _strict(production_country=("", "GB")).fields == ["production_country"]
+def test_strict_merge_takes_what_compare_takes():
+    heat = dict(title="Heat", media_type=MediaType.MOVIE)
+    for first, second in (({"runtime": 6000.0}, {"runtime": 6200.0}), ({"year": 1995}, {"year": 1996}),
+                          ({}, {"production_country": "GB"})):
+        merge(Work(**heat, **first), Work(**heat, **second), strict=True)
+
+
+def test_strict_merge_raises_on_two_countries_in_two_slots():
     a = Work(title="Heat", media_type=MediaType.MOVIE, production_country="GB")
     b = Work(title="Heat", media_type=MediaType.MOVIE, publication_country="US")
     with pytest.raises(IdentityConflict) as error:
         merge(a, b, strict=True)
-    assert error.value.values == ["GB", "US"]
+    assert (error.value.field, error.value.values) == ("country", ["GB", "US"])
 
 
 # --- no hash moves ------------------------------------------------------------

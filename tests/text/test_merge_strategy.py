@@ -7,6 +7,7 @@ from mediavocab.text import (
     IdentityConflict,
     MergeStrategy,
     merge,
+    merge_all,
 )
 
 
@@ -27,11 +28,23 @@ def test_default_strategy_defaults():
 # ---------------------------------------------------------------------------
 
 def test_title_strategy_longest_picks_longer():
-    """Default ('longest') recovers the fuller title from abbreviated providers."""
+    """Default ('longest') takes the longer spelling of one title."""
+    a = Work(title="Tom & Jerry", media_type=MediaType.MOVIE)
+    b = Work(title="Tom and Jerry", media_type=MediaType.MOVIE)
+    assert merge(a, b).title == "Tom and Jerry"
+
+
+def test_a_named_title_strategy_acts_on_a_conflict():
     a = Work(title="Inception", media_type=MediaType.MOVIE)
     b = Work(title="Inception: The Full Title", media_type=MediaType.MOVIE)
-    m = merge(a, b)
+    m = merge(a, b, strategy=MergeStrategy(title_strategy="longest"))
     assert m.title == "Inception: The Full Title"
+
+
+def test_title_strategy_does_not_act_on_a_conflict_by_default():
+    a = Work(title="Inception", media_type=MediaType.MOVIE)
+    b = Work(title="Inception: The Full Title", media_type=MediaType.MOVIE)
+    assert merge(a, b).title == "Inception"
 
 
 def test_title_strategy_first_keeps_first():
@@ -191,3 +204,10 @@ def test_merge_takes_a_country_when_the_base_has_none():
     c = Work(title="A", media_type=MediaType.MOVIE, production_country="US")
     m = merge(a, b, c)
     assert (m.production_country, m.publication_country) == ("", "GB")
+
+
+def test_merge_all_passes_the_strategy_on_only_when_one_is_given():
+    works = [Work(title="Inception", media_type=MediaType.MOVIE),
+             Work(title="Inception: The Full Title", media_type=MediaType.MOVIE)]
+    assert merge_all(works).title == "Inception"
+    assert merge_all(works, strategy=DEFAULT_STRATEGY).title == "Inception: The Full Title"
