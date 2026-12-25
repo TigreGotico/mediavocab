@@ -1,5 +1,5 @@
 {
- "mediavocab": "4.0.0a1",
+ "mediavocab": "4.0.1a1",
  "headline": {
   "positive": 1057,
   "negative": 1142,
@@ -555,39 +555,67 @@
   }
  },
  "hand": {
-  "positive": 7,
-  "negative": 9,
+  "positive": 9,
+  "negative": 11,
   "precision": 1.0,
   "recall": 1.0,
   "f1": 1.0,
-  "signal_hash_equal": 0.5714,
-  "match_key_equal": 0.5714,
-  "match_key_collision": 0.1111,
+  "signal_hash_equal": 0.5556,
+  "match_key_equal": 0.5556,
+  "match_key_collision": 0.1818,
   "by_kind": {
    "negative/ft_length": {
     "pairs": 6,
-    "share_of_side": 0.6667,
+    "share_of_side": 0.5455,
     "compare_signals_match": 0.0,
     "signal_hash_equal": 0.0,
     "match_key_equal": 0.0
    },
+   "negative/ordinal": {
+    "pairs": 1,
+    "share_of_side": 0.0909,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   },
+   "negative/version_mark": {
+    "pairs": 1,
+    "share_of_side": 0.0909,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 1.0,
+    "match_key_equal": 1.0
+   },
    "negative/volume_mark": {
     "pairs": 3,
-    "share_of_side": 0.3333,
+    "share_of_side": 0.2727,
     "compare_signals_match": 0.0,
     "signal_hash_equal": 0.3333,
     "match_key_equal": 0.3333
    },
    "positive/ft_credit": {
     "pairs": 4,
-    "share_of_side": 0.5714,
+    "share_of_side": 0.4444,
     "compare_signals_match": 1.0,
     "signal_hash_equal": 1.0,
     "match_key_equal": 1.0
    },
+   "positive/live_in_subtitle": {
+    "pairs": 1,
+    "share_of_side": 0.1111,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 1.0,
+    "match_key_equal": 1.0
+   },
+   "positive/number_words": {
+    "pairs": 1,
+    "share_of_side": 0.1111,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   },
    "positive/volume_form": {
     "pairs": 3,
-    "share_of_side": 0.4286,
+    "share_of_side": 0.3333,
     "compare_signals_match": 1.0,
     "signal_hash_equal": 0.0,
     "match_key_equal": 0.0

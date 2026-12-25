@@ -1,4 +1,6 @@
 """The rules that decide whether two values of a record agree (spec: §6.5)."""
+import time
+
 import pytest
 
 from mediavocab import MediaType, Signals, Work, compare_signals, signal_hash
@@ -389,3 +391,46 @@ def test_another_volume_among_the_other_titles_does_not_score_in_either_order(ma
     assert max(score(one, two), score(two, one)) < 0.9
     signals = [signals_from(w) for w in (one, two)]
     assert match_quality(*signals) == match_quality(*signals[::-1]) < 0.9
+
+
+# --- forms of a version mark and of a number ----------------------------------
+
+@pytest.mark.parametrize("marked", ["Heroes (Live, 1994)", "Heroes (Live Session)", "Heroes (Remixed)"])
+def test_a_version_mark_is_another_recording(marked):
+    assert _signals("title", "Heroes", marked, MediaType.MUSIC) == ["title"]
+    assert _signals("title", marked, "Heroes", MediaType.MUSIC) == ["title"]
+
+
+@pytest.mark.parametrize("subtitle", ["The Place Where We Live", "Born to Live", "Long Live"])
+def test_a_subtitle_that_ends_in_live_is_no_mark(subtitle):
+    assert _signals("title", "Heaven", f"Heaven ({subtitle})", MediaType.MUSIC) == []
+
+
+@pytest.mark.parametrize("a, b, medium", [
+    ("Friday the 13th", "Friday the 12th", MediaType.MOVIE),
+    ("Harbour Lights (Part First)", "Harbour Lights (Part Second)", MediaType.BOOK),
+    ("Harbour Lights (Volume Zero)", "Harbour Lights (Volume One)", MediaType.BOOK),
+])
+def test_ordinals_and_zero_tell_two_titles_apart(a, b, medium):
+    assert _signals("title", a, b, medium) == ["title"]
+    assert _signals("title", b, a, medium) == ["title"]
+
+
+@pytest.mark.parametrize("a, b", [
+    ("The Thirty-Nine Steps", "The 39 Steps"),
+    ("Ninety Nine Red Balloons", "99 Red Balloons"),
+    ("Fifteen Men", "15 Men"),
+    ("Harbour Lights (Volume Zero)", "Harbour Lights Vol. 0"),
+    ("Harbour Lights (Part First)", "Harbour Lights Part 1"),
+])
+def test_one_number_in_words_and_digits_is_one_title(a, b):
+    assert _signals("title", a, b, MediaType.BOOK) == []
+    assert _signals("title", b, a, MediaType.BOOK) == []
+
+
+@pytest.mark.parametrize("mark", ["- ", ": "])
+def test_many_subtitle_marks_take_linear_time(mark):
+    title = "x " + mark * 3000
+    start = time.perf_counter()
+    _signals("title", title, title + "y", MediaType.BOOK)
+    assert time.perf_counter() - start < 1
