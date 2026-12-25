@@ -44,8 +44,28 @@ flexibility at consumer boundaries.
 | `extra` | `Dict[str, Any]` | Escape hatch for JSON-serialisable values |
 
 The model validator rejects pipeline sentinels and enforces at most one
-country slot non-empty. The `country` property returns the slot that is
-set, or `""`.
+country slot non-empty.
+
+`country` is the value of the slot that is set, or `""`. The constructor takes
+it as an input and puts it in the slot of the media type. A value stays as
+written. When the input holds `country` and a slot name, the two values must be
+equal. An empty slot beside `country="PT"` raises.
+
+A dump holds the three slots and not `country`. To change the country of a
+dumped Work, set the slot. `country` also takes no assignment.
+
+`model_copy(update={"country": ...})` keeps the slot that is set. Pydantic does
+not check a `model_copy` update, so a value of any type stays as given. When one
+update holds `country` and a slot name, `country` can replace the slot value
+without an error.
+
+```python
+from mediavocab import MediaType, Work
+
+work = Work(title="Battery", media_type=MediaType.MUSIC, country="US")
+work.country              # "US"
+work.publication_country  # "US"
+```
 
 ## `Release`: a specific manifestation
 
@@ -287,6 +307,26 @@ ids.streams       # → List[Stream] expanded from URL/ID keys in `extra`
 ids.to_dict()     # plain Dict[str, str]
 ```
 
+`from_dict(data, media_type=None)` reads the dict form. A known key that names
+the ID of a typed field fills that field, if the field has no good value:
+`anilist`, `anidb`, `myanimelist`, `igdb`, `librivox`, `podcast_index`,
+`apple_podcasts`, `audible`, `openlibrary` and `isbn`. The key also stays in
+`extra`, so `to_dict` gives it back. Thus `anilist_id = None` does not clear the
+ID while `anilist` is in `extra`.
+
+`media_type` is the type of the work that holds the dict. `anilist`,
+`myanimelist` and `openlibrary` can also name a person or a company, so they
+fill a field only when `media_type` is given. `tmdb` fills `tmdb_movie` for a
+movie or a short film and `tmdb_tv` for an episodic series. `isbn` fills
+nothing when `isbn_10` or `isbn_13` has a value, because it can name another
+edition.
+
+A bad value in a typed field, for example `tvdb="abc"`, does not raise. It logs
+one warning and stays in `extra` under the field name. It is not kept when
+`extra` already has that key, or when `from_dict` fills the field from another
+key, or when a set field has that name in `to_dict`. The warning is then the
+only record of it. `extra` must be a dict, and an unknown field name raises.
+
 On `Work` and `Release` models, use the `external_ids_model` property
 to dynamically access or update `external_ids` using this typed model
 instance:
@@ -308,8 +348,9 @@ field under a structured `signals_meta` dictionary (e.g.,
 `extra["signals_meta"]["artist"]`).
 
 `KNOWN_EXTERNAL_IDS` (exported from `mediavocab`) is a frozenset of every
-well-known key string (the `ALL_KNOWN_KEYS` constants plus every typed
-`ExternalIds` field name), for O(1) membership testing.
+well-known key string, for O(1) membership testing. It holds the items of
+`external_ids.ALL_KNOWN_KEYS`: the key constants and every typed
+`ExternalIds` field name.
 
 ## `Stream`: playable media stream
 
@@ -343,8 +384,8 @@ Fields: `title`, `aka`, `artist`, `year`, `country`, `runtime`, `medium`,
 `include_variants`, `content_form`, `playback_type`, `picture_format`,
 `programme_format`, `accessibility`, `role`.
 
-`Signals.country` is a single field (resolver-side hint), distinct from the
-three country slots on `Work`.
+`Signals.country` is a single field (resolver-side hint). `Work.from_signals`
+puts it in the country slot of the media type.
 
 Comparison helpers:
 
