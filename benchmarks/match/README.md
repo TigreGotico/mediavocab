@@ -186,7 +186,7 @@ The sources give fewer pairs than wanted for some kinds:
   two works of one title under such names are nearly always one book of one person
   ("Miller" and "I. J. Miller"), so no id proves that they differ.
 - `cut`: only the films that Wikidata links as a version with its own IMDb id.
-- `number_spelling`: the sources rarely write one number in two ways, and most
+- `number_spelling`: the sources rarely write one number in two ways, and about half
   of the pairs are games.
 - `packaging_word`: few books carry such a word in an Open Library title and also
   have a Wikidata item.
