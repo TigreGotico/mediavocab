@@ -640,6 +640,7 @@ Two values agree as this table says. A value that one side lacks never disagrees
 | Rule | Example |
 | :--- | :--- |
 | Titles equal apart from one number at the same place differ. | "Rocky III", "Rocky IV" differ |
+| Titles equal apart from one number, in digits and in Roman, after the first word agree. | "Rocky II: Redemption", "Rocky 2: Redemption" agree |
 | An ordinal next to a word such as "part" is a number. | "Rocky Part 2nd", "Rocky Part 3rd" differ |
 | An English ordinal in digits is a number wherever it stands. | "Friday the 13th", "Friday the 14th" differ |
 | No number is the same as 1 only after a word such as "part". | "Rocky Part 1", "Rocky" agree |

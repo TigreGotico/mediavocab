@@ -68,6 +68,9 @@ agree. One Roman letter counts only when the rest of the two titles is equal.
 When only one title has a number, the two differ by it only when the other title
 is the rest of the numbered one. Two titles that are equal apart from one number
 at the same place also differ: "Symphony No. 3 in D" and "Symphony No. 5 in D".
+When the one number is in digits in one title and the same Roman number in the
+other, and it is not the first word, the two agree: "Witchcraft 13: Blood of the
+Chosen" and "Witchcraft XIII: Blood of the Chosen".
 A year and a tag such as "1080p" or "4K" are no number. An ordinal next to a
 word such as "part" is a number: "Deuxième partie" is "Partie 2". An English
 ordinal in digits is a number wherever it stands: "Friday the 13th" and
