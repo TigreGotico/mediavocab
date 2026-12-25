@@ -98,8 +98,11 @@ Galactica (2004)" conflict. A country counts only for series: "The Office (UK)"
 and "The Office (US)" are two shows, and "Sonic the Hedgehog (Japan)" and
 "(USA)" are two releases of one game. `score` gives 0 for two such titles and
 halves for two such series titles. A bracket on one side only, or with other
-words, says nothing. Years one apart are one year. A country code of two or
-three letters counts only in capitals, and "(TV)" is no country.
+words, says nothing. Years one apart are one year. A year in a title says
+nothing for two books, which have one year for each edition, or for two records
+whose `year` fields agree. The codes for a country are US, USA, UK, GB, AU, NZ
+and CA, in capitals. Give any other country its name in full: "(DE)" and "(FR)"
+often name a dub, and they say nothing.
 
 For a book, a title with a subtitle on one side only, such as "Dune" and
 "Dune: Part One", is a conflict. A tail that names a release or a binding ("A Novel", "EP",

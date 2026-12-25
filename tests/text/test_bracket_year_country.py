@@ -129,3 +129,40 @@ def test_two_years_count_for_every_medium(medium):
 ])
 def test_tv_is_no_country_code(ours, theirs, conflicts):
     assert [c.field for c in compare(pilot(ours), pilot(theirs))] == conflicts
+
+
+@pytest.mark.parametrize("ours, theirs", [("US", "UK"), ("USA", "GB"), ("AU", "NZ"), ("CA", "US"),
+                                          ("Germany", "France"), ("Norway", "Italy")])
+def test_these_codes_and_names_in_full_are_countries(ours, theirs):
+    a, b = pilot(f"Harbour Lights ({ours})"), pilot(f"Harbour Lights ({theirs})")
+    assert [c.field for c in compare(a, b)] == ["series_title"]
+
+
+@pytest.mark.parametrize("ours, theirs", [("DE", "FR"), ("NO", "IT"), ("PG", "MA"), ("AM", "PM"), ("CD", "TV"),
+                                          ("SE", "BD"), ("DEU", "FRA"), ("UAE", "US"), ("DE", "US")])
+def test_other_capitals_are_no_country(ours, theirs):
+    a, b = pilot(f"Harbour Lights ({ours})"), pilot(f"Harbour Lights ({theirs})")
+    assert compare(a, b) == []
+    x, y = show(f"Harbour Lights ({ours})"), show(f"Harbour Lights ({theirs})")
+    assert compare(x, y) == []
+
+
+def test_year_fields_that_agree_outrank_the_bracket_years():
+    a, b = show("King of Bays (1997)", year=1959), show("King of Bays (2011)", year=1959)
+    assert compare(a, b) == []
+    assert compare_signals(signals(a), signals(b)) == []
+    b = show("King of Bays (2011)", year=1975)
+    assert [c.field for c in compare(a, b)] == ["title", "year"]
+
+
+@pytest.mark.parametrize("medium_a, medium_b", [(MediaType.BOOK, MediaType.BOOK), (MediaType.BOOK, None),
+                                                (None, MediaType.BOOK)])
+def test_a_year_in_brackets_does_not_split_two_books(medium_a, medium_b):
+    a = Signals(title="Tales of the Wild [1825]", medium=medium_a)
+    b = Signals(title="Tales of the Wild [1867]", medium=medium_b)
+    assert compare_signals(a, b) == []
+    assert match_quality(a, b) > 0.5
+    if medium_a and medium_b:
+        x, y = Work(title=a.title, media_type=medium_a), Work(title=b.title, media_type=medium_b)
+        assert compare(x, y) == []
+        assert score(x, y) > 0.5
