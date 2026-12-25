@@ -516,3 +516,9 @@ def test_many_subtitle_marks_take_linear_time(mark):
     start = time.perf_counter()
     _signals("title", title, title + "y", MediaType.BOOK)
     assert time.perf_counter() - start < 1
+
+
+@pytest.mark.parametrize("one, two", [(["Lina"], ["Li Na", "Lina"]), (["Li Na", "Lina"], ["Lina"])])
+def test_a_merge_gives_the_exact_name_its_own_credit(one, two):
+    merged = merge(*[_song(*[(name, {}) for name in names], media_type=MediaType.MOVIE) for names in (one, two)])
+    assert sorted(c.entity.name for c in merged.credits) == ["Li Na", "Lina"]
