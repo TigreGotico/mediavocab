@@ -106,7 +106,6 @@ PAIRS = [
 # Pairs that the rules get wrong, with the reason.
 STAYS_WRONG = {
     ("Se7en", "Seven"): "a digit used as a letter",
-    ("Kill Bill: Volume 2", "Kill Bill: Vol. 2"): "no rule reads \"vol\" as \"volume\"",
     ("仁義なき戦い 第2部", "仁義なき戦い 第二部"): "no number words in Japanese",
     ("Se Eu Fosse Você 2", "Se Eu Fosse Você Dois"): "a number word counts only after a word such as \"parte\"",
     ("Toy Story 3", "Toy Story 3D 3"): "a format tag between the title and the number",
