@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from mediavocab.models._checked import Checked
 from mediavocab._iso_date import iso_compare
 from mediavocab.taxonomy import (
     EntityKind,
@@ -42,7 +43,7 @@ class EntityRef(BaseModel):
     localized_names: List[Tuple[str, str]] = Field(default_factory=list)
 
 
-class Membership(BaseModel):
+class Membership(Checked):
     """A time-sliced membership of an entity in a group (spec: A5, §5.2).
 
     Two orthogonal facets (A5):
@@ -122,7 +123,7 @@ class Credit(BaseModel):
         return self
 
 
-class Entity(BaseModel):
+class Entity(Checked):
     """The third identity of §1.3 — a participant that is not a Work
     (spec: §1.3/§5.2). A person, group, organisation, series, or device."""
 

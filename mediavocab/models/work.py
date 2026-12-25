@@ -27,6 +27,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from mediavocab._iso_date import IsoDate, iso_compare
 from mediavocab.models.entity import Credit, EntityRef
 from mediavocab.models.license import License
+from mediavocab.models._checked import Checked
 from mediavocab.taxonomy import (
     AccessibilityKind,
     ContentForm,
@@ -110,7 +111,7 @@ class AccessibilityTrack(BaseModel):
     note: Optional[str] = None
 
 
-class AvailabilityWindow(BaseModel):
+class AvailabilityWindow(Checked):
     """A single (start, end) availability window — the §5.5 broadcast-slot
     derivation, not a model (spec: §5.4/§5.5). None = open-ended on that side
     (A2 — absence is not a value). `start` / `end` are the `IsoDate` boundary
@@ -278,28 +279,32 @@ class Work(BaseModel):
                 raise ValueError(f"Work has no {name}: give country={value!r}")
         return data
 
-    @model_validator(mode="after")
-    def _check(self) -> "Work":
-        # T8: pipeline sentinels never reach a canonical Work (← A4). A Work
-        # constructed with GENERIC / NOT_MEDIA / CONTROL raises at validation.
-        if self.media_type in PIPELINE_SENTINELS:
-            raise ValueError(
-                f"Work.media_type must be a concrete kind; "
-                f"{self.media_type.value!r} is a pipeline sentinel (T8)"
-            )
-        return self
+    # T8: a pipeline sentinel never reaches a canonical Work (A4).
+    @field_validator("media_type")
+    @classmethod
+    def _concrete_media_type(cls, v):
+        if v in PIPELINE_SENTINELS:
+            raise ValueError(f"Work.media_type must be a concrete kind; {v.value!r} is a pipeline sentinel (T8)")
+        return v
 
     def _known_titles(self) -> List[str]:
         """The title, then each other title: ``aka`` and ``localized_titles``."""
         return [self.title, *self.aka, *(t.title for t in self.localized_titles)]
 
-    def _artist_names(self) -> List[str]:
-        """The names of the first role of ``_ARTIST_ROLES`` that has a credit,
-        or else the artist that ``from_signals`` stored."""
+    def _artist_credits(self) -> List[Credit]:
+        """The credits of the first role of ``_ARTIST_ROLES`` that has one."""
         for role in _ARTIST_ROLES:
-            names = [c.entity.name for c in self.credits if c.relation_role is role]
-            if names:
-                return names
+            found = [c for c in self.credits if c.relation_role is role]
+            if found:
+                return found
+        return []
+
+    def _artist_names(self) -> List[str]:
+        """The names of ``_artist_credits``, or else the artist that
+        ``from_signals`` stored."""
+        names = [c.entity.name for c in self._artist_credits()]
+        if names:
+            return names
         meta = self.extra.get("signals_meta")
         stored = meta.get("artist") if isinstance(meta, dict) else None
         return [stored] if stored and isinstance(stored, str) else []
@@ -362,7 +367,7 @@ class Work(BaseModel):
         return cls(**kwargs)
 
 
-class Release(BaseModel):
+class Release(Checked):
     """A specific physical or digital manifestation of a Work — the second
     identity of §1.3 (spec: T2/A3/T6, §5.4).
 
@@ -391,8 +396,8 @@ class Release(BaseModel):
     # Audio / video quality — description (T6 attributes, not identity); excluded from release_hash (§6.4)
     hdr: str = ""
     audio_channels: str = ""
-    sample_rate: Optional[int] = None
-    frame_rate: Optional[float] = None
+    sample_rate: Optional[int] = Field(None, gt=0)
+    frame_rate: Optional[float] = Field(None, gt=0)
     aspect_ratio: str = ""
     color: Optional[bool] = None
     audio_present: Optional[bool] = None
@@ -440,7 +445,7 @@ class Release(BaseModel):
     relations: List[ReleaseRelation] = Field(default_factory=list)
 
     # Resolver-side scoring
-    match_confidence: float = 0.0
+    match_confidence: float = Field(0.0, ge=0, le=1)
 
     # Cross-references
     external_ids: Dict[str, str] = Field(default_factory=dict)
@@ -494,14 +499,6 @@ class Release(BaseModel):
         # region_locked ↔ regions_available invariant
         if self.region_locked is False and self.regions_available:
             raise ValueError("region_locked=False requires regions_available to be empty")
-
-        # Positive numeric quality fields
-        if self.sample_rate is not None and self.sample_rate <= 0:
-            raise ValueError("sample_rate must be positive (Hz)")
-        if self.frame_rate is not None and self.frame_rate <= 0:
-            raise ValueError("frame_rate must be positive (fps)")
-        if self.match_confidence < 0.0 or self.match_confidence > 1.0:
-            raise ValueError("match_confidence must be in [0.0, 1.0]")
         return self
 
 

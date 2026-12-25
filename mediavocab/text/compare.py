@@ -270,11 +270,14 @@ def _report(conflicts: List[Conflict], strict: bool, a: Work, b: Work) -> None:
 
 
 def _work_conflicts(a: Work, b: Work) -> List[Conflict]:
-    """``compare()``, and two artists of a piece of music that share no name."""
+    """``compare()``, and two artists of a piece of music that share no name
+    and no person."""
     conflicts = compare(a, b)
     if a.media_type is b.media_type is MediaType.MUSIC:
         ours, theirs = a._artist_names(), b._artist_names()
-        if ours and theirs and all(disagree("artist", x, y) for x in ours for y in theirs):
+        if (ours and theirs and all(disagree("artist", x, y) for x in ours for y in theirs)
+                and not any(_same_person(x.entity, y.entity)
+                            for x in a._artist_credits() for y in b._artist_credits())):
             conflicts.append(Conflict(field="artist", ours=" & ".join(ours), theirs=" & ".join(theirs)))
     return conflicts
 

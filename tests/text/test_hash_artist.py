@@ -47,3 +47,22 @@ def test_a_track_by_another_artist_is_not_the_same_track():
 
     assert len(merge(album("The xx"), album("The xx")).tracklist) == 1
     assert [a.work._artist_names() for a in merge(album("The xx"), album("M83")).tracklist] == [["The xx"]]
+
+
+def _by(name, **ids):
+    performer = EntityRef(name=name, kind=EntityKind.PERSON, external_ids=ids)
+    return Work(title="Intro", media_type=MediaType.MUSIC,
+                credits=[Credit(entity=performer, relation_role=RelationRole.PERFORMER)])
+
+
+@pytest.mark.parametrize("first, second", [
+    ("Prince", "The Artist Formerly Known as Prince"), ("Ye", "Kanye West"), ("AC/DC", "ACDC"),
+])
+def test_two_names_with_one_external_id_are_one_artist(first, second):
+    merged = merge(_by(first, musicbrainz="x"), _by(second, musicbrainz="x"), strict=True)
+    assert [c.entity.name for c in merged.credits] == [first]
+
+
+def test_two_names_with_two_external_ids_stay_two_artists():
+    with pytest.raises(IdentityConflict):
+        merge(_by("Ye", musicbrainz="x"), _by("Kanye West", musicbrainz="y"), strict=True)
