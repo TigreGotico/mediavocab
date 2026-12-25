@@ -206,8 +206,10 @@ in conflict, `.field` is the first of them, and `.values` holds its two values.
 Without `strict`, the first value stays, and one warning names both titles and
 the field.
 
-On a conflict the first `title` and `edition` stay, so `MergeStrategy` picks
-between two values only when `compare` takes them as equal.
+Without a `strategy`, `merge` takes the longest of two titles that `compare`
+takes as equal, and keeps the first `title` and `edition` on a conflict. A
+`MergeStrategy` that you give is followed on a conflict too. A second merge of
+the same record can then change the result.
 
 Two main titles that differ are no conflict when nothing else differs, they
 carry no other live or remix mark, and one is a known title of the other

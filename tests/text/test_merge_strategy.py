@@ -7,6 +7,7 @@ from mediavocab.text import (
     IdentityConflict,
     MergeStrategy,
     merge,
+    merge_all,
 )
 
 
@@ -33,7 +34,14 @@ def test_title_strategy_longest_picks_longer():
     assert merge(a, b).title == "Tom and Jerry"
 
 
-def test_title_strategy_does_not_act_on_a_conflict():
+def test_a_named_title_strategy_acts_on_a_conflict():
+    a = Work(title="Inception", media_type=MediaType.MOVIE)
+    b = Work(title="Inception: The Full Title", media_type=MediaType.MOVIE)
+    m = merge(a, b, strategy=MergeStrategy(title_strategy="longest"))
+    assert m.title == "Inception: The Full Title"
+
+
+def test_title_strategy_does_not_act_on_a_conflict_by_default():
     a = Work(title="Inception", media_type=MediaType.MOVIE)
     b = Work(title="Inception: The Full Title", media_type=MediaType.MOVIE)
     assert merge(a, b).title == "Inception"
@@ -66,11 +74,11 @@ def test_edition_strategy_first_keeps_first():
     assert m.edition == "Criterion"   # first non-empty wins
 
 
-def test_edition_strategy_does_not_act_on_a_conflict():
+def test_edition_strategy_longest():
     a = Work(title="x", media_type=MediaType.MOVIE, edition="Criterion")
     b = Work(title="x", media_type=MediaType.MOVIE, edition="Anniversary Edition")
     m = merge(a, b, strategy=MergeStrategy(edition_strategy="longest"))
-    assert m.edition == "Criterion"
+    assert m.edition == "Anniversary Edition"
 
 
 # ---------------------------------------------------------------------------
@@ -196,3 +204,10 @@ def test_merge_takes_a_country_when_the_base_has_none():
     c = Work(title="A", media_type=MediaType.MOVIE, production_country="US")
     m = merge(a, b, c)
     assert (m.production_country, m.publication_country) == ("", "GB")
+
+
+def test_merge_all_passes_the_strategy_on_only_when_one_is_given():
+    works = [Work(title="Inception", media_type=MediaType.MOVIE),
+             Work(title="Inception: The Full Title", media_type=MediaType.MOVIE)]
+    assert merge_all(works).title == "Inception"
+    assert merge_all(works, strategy=DEFAULT_STRATEGY).title == "Inception: The Full Title"

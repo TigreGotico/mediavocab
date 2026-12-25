@@ -2317,7 +2317,7 @@ class MergeStrategy(BaseModel):
 DEFAULT_STRATEGY = MergeStrategy()
 
 
-def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
+def merge(*works: Work, strategy: MergeStrategy | None = None,
           strict: bool = False) -> Work:
     """Combine partial records. Contract:
 
@@ -2330,8 +2330,10 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
        `IdentityConflict(field, values, fields)`. The default keeps the first
        value and logs one warning for each different conflict.
 
-    2. `title` and `edition` use the strategy's tie-breaker, and keep the first
-       value on a conflict. Other scalar fields keep the first value. Empty
+    2. `title` and `edition` use the tie-breaker of the strategy. Without a
+       `strategy`, `DEFAULT_STRATEGY` applies, and a conflict keeps the first
+       value. A strategy that the caller gives is followed on a conflict too,
+       so a second merge of the same record can then change the result. Other scalar fields keep the first value. Empty
        strings and
        None are treated as "no opinion" and skipped. A `release_status`,
        `match_confidence` or `stream_mode` that a record does not state is no

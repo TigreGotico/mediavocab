@@ -417,7 +417,7 @@ def _join_relations(record: BaseModel, relations: list, conflicts) -> None:
         if not any(o.kind == r.kind and not conflicts(o.target, r.target) for o in old)])
 
 
-def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
+def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
           strict: bool = False) -> Work:
     """Combine partial records (spec: §6.6, A7).
 
@@ -432,8 +432,11 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
     None and "" are no value; 0 and False are values. A `release_status` that a
     record does not state is no value. Of two stated ones, the higher wins
     (RELEASED > WITHDRAWN > ANNOUNCED > IN_PRODUCTION > CANCELLED > UNKNOWN).
-    Lists are joined only when the two records have no conflict. On a conflict
-    the first `title` and `edition` stay.
+    Lists are joined only when the two records have no conflict.
+
+    Without a `strategy`, the first `title` and `edition` stay on a conflict.
+    A `strategy` that the caller gives is followed on a conflict too, so a
+    second merge of the same record can then change the result.
 
     Main titles that differ are no conflict when nothing else differs, they
     carry no other live or remix mark, and one is a known title of the other
@@ -442,6 +445,8 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
     if not works:
         raise ValueError("merge() requires at least one Work")
 
+    named = strategy is not None
+    strategy = strategy or DEFAULT_STRATEGY
     base = works[0].model_copy(deep=True)
     LIST_FIELDS = (
         "aka", "localized_titles", "content_genres",
@@ -465,11 +470,11 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
             new = getattr(w, name)
             # Strategy-driven tie-breaker for two specific free-text fields.
             if name == "title":
-                order = "first" if conflicts else strategy.title_strategy
+                order = "first" if conflicts and not named else strategy.title_strategy
                 setattr(base, name, _pick_title(cur, new, order))
                 continue
             if name == "edition":
-                order = "first" if conflicts else strategy.edition_strategy
+                order = "first" if conflicts and not named else strategy.edition_strategy
                 setattr(base, name, _pick_title(cur, new, order))
                 continue
             if name in _DEFAULTED:
@@ -510,7 +515,7 @@ def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
     return base
 
 
-def merge_all(works: List[Work], strategy: MergeStrategy = DEFAULT_STRATEGY,
+def merge_all(works: List[Work], strategy: Optional[MergeStrategy] = None,
               strict: bool = False) -> Work:
     """Reduce an iterable of Works into one via `merge()`.
 
