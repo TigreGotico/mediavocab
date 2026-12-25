@@ -467,7 +467,7 @@ IMDB/TMDB identity space and theatrical-class economics.
 authoritative databases (Sundance Shorts, Cannes Court Métrage,
 Clermont-Ferrand, Vimeo Staff Picks, shortoftheweek), separate award lists,
 festival premiere date instead of theatrical release date, runtime ≤ 40 min
-by convention, precise comparison tolerance (5 s, vs MOVIE's 120 s).
+by convention, a finer hash quantum (5 s, vs MOVIE's 120 s).
 
 **`EPISODIC_SERIES`** *(A1(a)(b))*: On-demand episodic video: anime, drama,
 sitcoms, web series, streaming originals. Anything with ordered episodes
@@ -2047,9 +2047,10 @@ def normalise_language(s: str) -> str:
 
 ### 6.2 Runtime quantum table
 
-`work_hash` rounds `runtime` to a per-MediaType quantum before hashing, so
-two providers reporting durations within tolerance produce the same digest.
-The quantum equals the identity tolerance.
+`work_hash` rounds `runtime` to a per-MediaType quantum before it hashes. Two
+durations that round to the same multiple give the same digest. Two close
+durations on two sides of a boundary give two digests, so a hash does not tell
+that two records are the same work. `compare` decides that.
 
 ```python
 QUANTUM_SKIP = -1     # sentinel: exclude runtime from the hash for this MediaType
@@ -2184,7 +2185,7 @@ def compare(a: Work, b: Work) -> List[Conflict]:
     """Return overlapping fields that disagree.
 
     Compared (only when both sides have a value):
-        title (fuzzy), year, runtime (within RUNTIME_HASH_QUANTUM_S[media_type]),
+        title, year, runtime (by medium),
         media_type, language, season, episode, series_title,
         production_country, publication_country, broadcaster_country,
         variant_kind, edition, source_format, content_form.
@@ -2208,6 +2209,7 @@ def score(query: Work, candidate: Work) -> float:
 
     Hard penalties (multiplicative):
     - Title fuzzy ratio is the primary driver; aka and localized_titles are fallbacks.
+    - A title with another sequel number counts as 0.
     - Year mismatch beyond YEAR_WINDOW halves the score.
     - MediaType mismatch halves the score.
     - ContentForm mismatch halves the score (a trailer is not the film).
@@ -2221,10 +2223,32 @@ def score(query: Work, candidate: Work) -> float:
     - programme_format agreement: +0.02."""
 ```
 
-The compare tolerance and the hash quantum are the same dict
-(`RUNTIME_HASH_QUANTUM_S`, §6.2). The quantum *is* the tolerance: two
-durations that round to the same multiple hash identically and compare
-as a match.
+Two values agree as this table says. A value that one side does not have never
+disagrees.
+
+| Field | Two values agree when |
+| :--- | :--- |
+| `title`, `series_title` | the fuzzy ratio or the token-sort ratio is `TITLE_MIN` or more, and the sequel numbers are equal |
+| `year` | they differ by `YEAR_WINDOW` at most |
+| `runtime`, film | they differ by 10 % of the longer one at most |
+| `runtime`, no medium on either side | they differ by 5 seconds at most |
+| `runtime`, series or playlist | always |
+| `runtime`, all other media | they differ by the quantum of §6.2 at most |
+| `edition`, `source_format` | they are equal when case is ignored |
+
+A sequel number is a number at the end of a title, in Arabic (1 to 999) or
+Roman (up to XXXIX, or C) form. No number is the same as 1 only after a word such as "part"; for a bare 1 the
+title ratio alone decides. One Roman letter
+counts only when the rest of the two titles is equal. A year, a number with a
+leading zero and a number in brackets are no sequel numbers. When only one title
+has a number, it is a conflict only when the other title is the rest of the
+numbered one. One to ten are numbers after a word such as "part", "volume",
+"chapter", "book" or "season" (en, da, pt, es, fr, de, it). Two titles that are
+equal without spaces and signs agree.
+
+The runtime tolerance of `compare` is a rule of the comparison. It is not the
+rounding of `work_hash`. Two films of 5400 s and 6000 s agree, and have two
+hashes.
 
 ### 6.6 `merge` and `merge_releases`
 
@@ -2238,12 +2262,14 @@ class MergeStrategy(BaseModel):
 DEFAULT_STRATEGY = MergeStrategy()
 
 
-def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY) -> Work:
+def merge(*works: Work, strategy: MergeStrategy = DEFAULT_STRATEGY,
+          strict: bool = False) -> Work:
     """Combine partial records. Contract:
 
-    1. Identity fields (work_hash inputs) MUST agree after normalisation across
-       all inputs. Disagreement raises `IdentityConflict(field, values)`. Two
-       provider records with different `year` are two different Works.
+    1. With `strict=True`, the inputs MUST have one work_hash. If not, the merge
+       raises `IdentityConflict(field, values, fields)`: `fields` names the
+       fields that compare() reports, or the hash inputs that differ when it
+       reports none.
 
     2. Scalar mutable fields use the strategy's tie-breaker. Empty strings and
        None are treated as "no opinion" and skipped.
