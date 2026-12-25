@@ -175,7 +175,8 @@ def _other_inner_number(na: str, nb: str) -> bool:
 
 def _same_inner_number(na: str, nb: str) -> bool:
     """True when two normalized titles differ in one word only, not the first,
-    which is a number in digits on one side and the same Roman number on the other."""
+    which is a number in digits on one side and the same Roman number, up to
+    XXXIX, on the other. "C" is a word, as in "Plan C"."""
     x, y = na.split(), nb.split()
     if len(x) != len(y) or x[:1] != y[:1]:
         return False
@@ -183,7 +184,7 @@ def _same_inner_number(na: str, nb: str) -> bool:
     if len(differ) != 1:
         return False
     digits, roman = sorted(differ[0])
-    return bool(_ARABIC.fullmatch(digits)) and _ROMAN.get(roman) == int(digits)
+    return roman != "c" and bool(_ARABIC.fullmatch(digits)) and _ROMAN.get(roman) == int(digits)
 
 
 def _sequel(normalized: str) -> Tuple[str, Optional[int], bool]:
@@ -713,6 +714,7 @@ def any_title_agrees(ours: List[str], theirs: List[str], medium: Optional[MediaT
             if ((x.numbered and y.numbered
                  or _may_reach(x.whole, y.whole)
                  or x.text.replace(" ", "") == y.text.replace(" ", "")
+                 or _same_inner_number(x.text, y.text)
                  or (x.rest, y.rest) != (x.whole, y.whole) and _may_reach(x.rest, y.rest))
                     and _same_title(x.title, y.title, medium)):
                 return True
