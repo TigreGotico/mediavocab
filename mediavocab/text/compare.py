@@ -588,7 +588,7 @@ def merge_releases(*releases: Release,
                     _put(base, name, new)
                 continue
             if name == "region_locked" and new is False and base.regions_available:
-                continue  # §5.5: an unlocked release lists no regions
+                continue  # §5.4: an unlocked release lists no regions
             if cur in (None, "") and new not in (None, ""):
                 _put(base, name, new)
             elif name == "external_ids":

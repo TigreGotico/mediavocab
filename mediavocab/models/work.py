@@ -459,7 +459,7 @@ class Release(Checked):
 
     @model_validator(mode="after")
     def _check(self) -> "Release":
-        # §5.5 closure: availability windows ordered, non-overlapping, at most
+        # §5.4: availability windows ordered, non-overlapping, at most
         # one open-ended (must be last) — the broadcast-slot invariant that lets
         # AvailabilityWindow subsume a Schedule/Programme model (§1.4 closure).
         fault = _window_fault(self.availability_windows, cmp_to_key(iso_compare))
