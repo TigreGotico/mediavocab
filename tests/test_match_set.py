@@ -26,6 +26,12 @@ def test_hard_negatives_are_there():
         assert kinds[kind] >= 30, (kind, kinds[kind])
 
 
+def test_common_true_pairs_are_there():
+    kinds = Counter(r["kind"] for r in run.load() if r["same"])
+    for kind in ("number_spelling", "digits_and_signs", "and_sign", "accent", "apostrophe", "packaging_word"):
+        assert kinds[kind] >= 5, (kind, kinds[kind])
+
+
 def test_the_outside_id_decides():
     for row in run.load():
         a, b = row["a"]["outside_ids"], row["b"]["outside_ids"]

@@ -11,9 +11,11 @@ import build as kit
 import pyarrow.parquet as pq
 
 PER_GROUP = 4  # pairs of one series or one artist
-ROMAN = "i ii iii iv v vi vii viii ix x xi xii xiii xiv xv".split()
-WORDS = "one two three four five six seven eight nine ten eleven twelve".split()
-NUMBER = {w: str(n) for names in (ROMAN[1:], WORDS) for n, w in enumerate(names, 2 if names is not WORDS else 1)}
+ROMAN = ["ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii",
+         "xiii", "xiv", "xv"]
+WORDS = ["one", "two", "three", "four", "five", "six",
+         "seven", "eight", "nine", "ten", "eleven", "twelve"]
+NUMBER = {w: str(n) for n, w in enumerate(ROMAN, 2)} | {w: str(n) for n, w in enumerate(WORDS, 1)}
 MARKS = {"pt": "part", "vol": "volume"}
 APOSTROPHES = re.compile("['’‘ʼ`´]")
 # The signs between a figure and the word or figure next to it.

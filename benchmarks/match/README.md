@@ -12,8 +12,8 @@ The script measures the mediavocab that Python imports, and prints its path.
 
 | Line in `results.json` | Precision | Recall | F1 |
 | :--- | ---: | ---: | ---: |
-| `headline` | 0.927 | 0.785 | 0.850 |
-| `headline_without_one_side_lacks` | 0.807 | 0.559 | 0.660 |
+| `headline` | 0.933 | 0.774 | 0.846 |
+| `headline_without_one_side_lacks` | 0.842 | 0.579 | 0.686 |
 | `headline_without_hard` | 0.974 | 0.794 | 0.875 |
 | `headline_without_hard_or_one_side_lacks` | 0.923 | 0.571 | 0.706 |
 
@@ -29,7 +29,7 @@ The book precision is not a figure for books in general.
 
 | Field | Content |
 | :--- | :--- |
-| `medium` | `film`, `series`, `anime`, `episode`, `music` or `book` |
+| `medium` | `film`, `series`, `anime`, `episode`, `music`, `book` or `game` |
 | `same` | the answer |
 | `kind` | the reason that the pair is in the set |
 | `a`, `b` | one record each: `source`, `id`, `licence`, `outside_ids`, `signals` |
@@ -59,6 +59,7 @@ opinion of a person do not decide it.
 | music, album | all editions in one release group | MusicBrainz release group |
 | music, track | one recording | MusicBrainz recording |
 | book | the work, not an edition | Open Library work |
+| game | the game | Wikidata item, which DBpedia names with `owl:sameAs` |
 
 An ISBN names an edition, so the set does not use it.
 
@@ -164,8 +165,8 @@ source shows one film in two cuts.
 item of a series with an Open Library work id, where the two titles give one
 number in two forms, for example "Volume 1" and "Vol. 1". It takes at most four
 books of one series, chosen by the seed. Most are manga volumes, and most
-differ only as "Volume N" and "Vol. N". `compare_signals` can show a loss for
-few of these pairs only, because it joins the others already.
+differ only as "Volume N" and "Vol. N". It can show a loss for 2 of its 12
+pairs only, because `compare_signals` does not join the others.
 
 `common.py` chooses the other positive kinds. Both titles are as their source
 writes them, and an id of a source joins them. It takes at most four pairs of one
@@ -179,6 +180,10 @@ The sources give fewer pairs than wanted for some kinds:
   two works of one title under such names are nearly always one book of one person
   ("Miller" and "I. J. Miller"), so no id proves that they differ.
 - `cut`: only the films that Wikidata links as a version with its own IMDb id.
+- `number_spelling`: the sources rarely write one number in two ways.
+- `packaging_word`: few books carry such a word in an Open Library title and also
+  have a Wikidata item.
+- `article_position`: one pair.
 - "Selected Poems" and alike, two works by one author: the local Open Library
   files give none, so the set does not hold the kind.
 
@@ -204,7 +209,7 @@ Wikidata also imports from them.
 | [MusicBrainz](https://musicbrainz.org) core data | music | CC0 1.0 |
 | [Open Library](https://openlibrary.org) | books | Open Library asserts no new rights on its records |
 | [TVmaze](https://www.tvmaze.com) | series, anime, episodes | CC BY-SA 4.0 |
-| [DBpedia](https://www.dbpedia.org) | films | CC BY-SA 3.0 |
+| [DBpedia](https://www.dbpedia.org) | films, games | CC BY-SA 3.0 |
 
 Each record names its licence. The TVmaze and DBpedia records stay under CC BY-SA.
 Credit TVmaze and DBpedia when you copy them. The licence of the package does
