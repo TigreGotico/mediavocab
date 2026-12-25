@@ -1,4 +1,4 @@
-"""End-to-end *Master of Puppets* worked example (spec §5.8).
+"""End-to-end *Master of Puppets* worked example.
 
 Builds the full object graph — Entities, Works, Releases, Memberships,
 Credits, Relations, Appearances — and asserts every spec-promised
