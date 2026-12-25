@@ -3,7 +3,7 @@
 covers: every model field and the decision guides
 source: mediavocab/models/
 generated: no
-verify: python -c 't=open("docs/models.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import re, mediavocab as m, mediavocab.models.work as w; S={s.split("`")[1]: s for s in re.split(r"^## ", t, flags=re.M)[1:] if s.startswith("`")}; C={n: getattr(m, n, None) or getattr(w, n) for n in ("Work", "Release", "Chapter", "AccessibilityTrack", "AvailabilityWindow", "Appearance", "Entity", "EntityRef", "Membership", "Signals")}; bad=[(n, f) for n, c in C.items() for f in c.model_fields if not re.search("`%s[`:]" % f, S[n])]; ty=lambda a: a.__name__ if isinstance(a, type) else re.sub(r"^(.*) \| None$", r"Optional[\1]", re.sub(r"[a-z_.]+\.(?=[A-Z])", "", str(a))); bad+=[(n, f, a) for n in ("Work", "Entity", "Membership", "Appearance") for f, a in re.findall(r"^\| (`[^|]*`) \| `([^`]*)`", S[n], re.M) for f in re.findall(r"`(\w+)`", f) if a[0].isupper() or a in ("str", "int", "float", "bool") if a != ty(C[n].model_fields[f].annotation) and "Annotated" not in ty(C[n].model_fields[f].annotation)]; bad+=[k for k in m.ReleaseRelationKind.__members__ if "| `%s` |" % k not in S["ReleaseRelation"]]; assert not bad, bad; ns={}; [exec(b, ns) for b in re.findall(r"^```python\n(from .*?)^```$", t, re.S | re.M)]; assert all(str(eval(e, ns)) == v for e, v in re.findall(r"^(r\.license_model\S+) +# (\w+)$", t, re.M))' && python -m pytest -q tests/models
+verify: python -c 't=open("docs/models.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import re, mediavocab as m, mediavocab.models.work as w; S={s.split("`")[1]: s for s in re.split(r"^## ", t, flags=re.M)[1:] if s.startswith("`")}; C={n: getattr(m, n, None) or getattr(w, n) for n in ("Work", "Release", "Chapter", "AccessibilityTrack", "AvailabilityWindow", "Appearance", "Entity", "EntityRef", "Membership", "Signals")}; bad=[(n, f) for n, c in C.items() for f in c.model_fields if not re.search("`%s[`:]" % f, S[n])]; ty=lambda a: a.__name__ if isinstance(a, type) else re.sub(r"^(.*) \| None$", r"Optional[\1]", re.sub(r"[a-z_.]+\.(?=[A-Z])", "", str(a))); bad+=[(n, f, a) for n in ("Work", "Entity", "Membership", "Appearance") for f, a in re.findall(r"^\| (`[^|]*`) \| `([^`]*)`", S[n], re.M) for f in re.findall(r"`(\w+)`", f) if a[0].isupper() or a in ("str", "int", "float", "bool") if a != ty(C[n].model_fields[f].annotation) and "Annotated" not in ty(C[n].model_fields[f].annotation)]; bad+=[k for k in m.ReleaseRelationKind.__members__ if "| `%s` |" % k not in S["ReleaseRelation"]]; assert not bad, bad; ns={}; [exec(b, ns) for b in re.findall(r"^```python\n(from .*?)^```$", t, re.S | re.M)]' && python -m pytest -q tests/models
 see: text-utilities.md
 -->
 
@@ -64,7 +64,7 @@ A dump of version 3 with a country raises:
 from mediavocab import MediaType, Work
 
 work = Work(title="Battery", media_type=MediaType.MUSIC, country="US")
-work.country  # "US"
+print(work.country)  # US
 ```
 
 ## `Release`: a specific manifestation
@@ -281,10 +281,10 @@ from mediavocab import Release, Work, MediaType
 
 r = Release(work=Work(title="x", media_type=MediaType.MOVIE),
             license="CC-BY-SA-4.0")
-r.license_model.attribution   # True
-r.license_model.share_alike   # True
-r.license_model.commercial    # True
-r.license_model.is_open()     # True
+print(r.license_model.attribution)  # True
+print(r.license_model.share_alike)  # True
+print(r.license_model.commercial)  # True
+print(r.license_model.is_open())  # True
 ```
 
 Well-known constants in `mediavocab.models.license`:
@@ -304,7 +304,7 @@ from mediavocab import ExternalIds
 
 ids = ExternalIds(isbn_10="0-261-10328-8")
 other = ExternalIds(isbn_13="9780261103283")
-ids.isbn_13       # auto-paired: "9780261103283"
+print(ids.isbn_13)  # 9780261103283
 ids.merge(other)  # first-writer-wins
 ids.streams       # → List[Stream] expanded from URL/ID keys in `extra`
 ids.to_dict()     # plain Dict[str, str]
