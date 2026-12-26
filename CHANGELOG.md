@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.5a1](https://github.com/TigreGotico/mediavocab/tree/4.1.5a1) (2026-12-25)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.4a1...4.1.5a1)
+
+**Merged pull requests:**
+
+- fix: two parts behind a guest credit are two titles [\#197](https://github.com/TigreGotico/mediavocab/pull/197) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.1.4a1](https://github.com/TigreGotico/mediavocab/tree/4.1.4a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.3a2...4.1.4a1)
@@ -345,10 +353,6 @@
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.2.0a1...3.3.0a1)
 
-**Merged pull requests:**
-
-- feat: compare runtime by medium and notice sequel numbers [\#63](https://github.com/TigreGotico/mediavocab/pull/63) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [3.2.0a1](https://github.com/TigreGotico/mediavocab/tree/3.2.0a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.1.0a1...3.2.0a1)
@@ -382,10 +386,6 @@
 ## [3.0.2a5](https://github.com/TigreGotico/mediavocab/tree/3.0.2a5) (2026-12-24)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a4...3.0.2a5)
-
-**Merged pull requests:**
-
-- test: compare the video classifiers [\#64](https://github.com/TigreGotico/mediavocab/pull/64) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.0.2a4](https://github.com/TigreGotico/mediavocab/tree/3.0.2a4) (2026-12-24)
 
