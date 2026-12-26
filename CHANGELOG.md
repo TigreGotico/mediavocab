@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.0a1](https://github.com/TigreGotico/mediavocab/tree/4.2.0a1) (2026-12-26)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.8a1...4.2.0a1)
+
+**Merged pull requests:**
+
+- feat: provider\_priority orders a merge that knows the source of each record [\#207](https://github.com/TigreGotico/mediavocab/pull/207) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.1.8a1](https://github.com/TigreGotico/mediavocab/tree/4.1.8a1) (2026-12-26)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.7a1...4.1.8a1)
@@ -372,10 +380,6 @@
 ## [3.4.1a1](https://github.com/TigreGotico/mediavocab/tree/3.4.1a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.4.0a1...3.4.1a1)
-
-**Merged pull requests:**
-
-- fix: fill the typed external ids from known keys and keep bad values in extra [\#79](https://github.com/TigreGotico/mediavocab/pull/79) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.4.0a1](https://github.com/TigreGotico/mediavocab/tree/3.4.0a1) (2026-12-25)
 
