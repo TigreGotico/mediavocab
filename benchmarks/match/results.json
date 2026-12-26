@@ -1,5 +1,5 @@
 {
- "mediavocab": "4.0.9a1",
+ "mediavocab": "4.1.8a1",
  "headline": {
   "positive": 1057,
   "negative": 1142,
@@ -668,5 +668,9 @@
     "match_key_equal": 0.0
    }
   }
+ },
+ "match_quality_without_aka": {
+  "0.9": 6,
+  "0.6": 66
  }
 }

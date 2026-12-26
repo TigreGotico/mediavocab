@@ -251,23 +251,32 @@ _DEFAULTED = frozenset({"release_status", "match_confidence", "stream_mode"})
 
 
 @lru_cache(maxsize=1024)
-def _log_conflict(titles: str, field: str, detail: str) -> None:
-    _LOG.warning("merge: %s: %s %s: kept the first", titles, field, detail)
+def _log_conflict(titles: str, field: str, detail: str, kept: str = "the first") -> None:
+    _LOG.warning("merge: %s: %s %s: kept %s", titles, field, detail, kept)
 
 
 def _titles(a: Work, b: Work) -> str:
     return f"{a.title[:80]!r} and {b.title[:80]!r}"
 
 
-def _report(conflicts: List[Conflict], strict: bool, a: Work, b: Work) -> None:
+def _report(conflicts: List[Conflict], strict: bool, a: Work, b: Work,
+            strategy: Optional[MergeStrategy] = None) -> None:
+    """Raise on a conflict, or with ``strict=False`` log each one. ``strategy`` is the one by which the merge
+    picks a title and an edition of two works that differ; without it the first value stays."""
     if not conflicts:
         return
     if strict:
         first = conflicts[0]
         raise IdentityConflict(first.field, [first.ours, first.theirs],
                                [c.field for c in conflicts])
+    orders = {"title": strategy.title_strategy, "edition": strategy.edition_strategy} if strategy else {}
     for c in conflicts:
-        _log_conflict(_titles(a, b), c.field, f"differs, {c.ours!r:.80} and {c.theirs!r:.80}")
+        kept = "the first"
+        if c.field in orders:
+            picked = _pick_title(c.ours, c.theirs, orders[c.field])
+            if picked != c.ours.strip():
+                kept = f"{picked!r:.80}"
+        _log_conflict(_titles(a, b), c.field, f"differs, {c.ours!r:.80} and {c.theirs!r:.80}", kept)
 
 
 def _one_artist(a: Work, b: Work) -> bool:
@@ -692,7 +701,7 @@ def _merge_works(works: Sequence[Work], strategy: Optional[MergeStrategy], stric
         other_title = bool(conflicts) and not _two_works(conflicts, base, w)
         if other_title:
             conflicts = []  # one work under two main titles
-        _report(conflicts, strict, base, w)
+        _report(conflicts, strict, base, w, strategy if named else None)
         ours = base.title.strip()
         for name in type(w).model_fields:
             if name in _WORK_LISTS:

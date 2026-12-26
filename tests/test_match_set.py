@@ -110,6 +110,9 @@ def test_the_readme_counts_of_the_other_title_pairs():
         same = "yes" if side == "positive" else "no"
         assert f"| `{kind}` | {same} | {row['pairs']} | {matched} |" in readme
     assert f"`aka.jsonl` holds {part['positive'] + part['negative']} pairs" in readme
+    scored = json.loads((FOLDER / "results.json").read_text(encoding="utf-8"))["match_quality_without_aka"]
+    assert (f"gives {scored['0.9']} of the {part['positive']} true pairs 0.9 or more with no `aka`, and "
+            f"{scored['0.6']} of them 0.6 or more.") in " ".join(readme.split())
     counts = json.loads((FOLDER / "aka_counts.json").read_text(encoding="utf-8"))
     text = " ".join(readme.split())
     for sentence in ("Of {candidate_true_pairs} candidate pairs, `aka.py` drops {dropped_by_folding} whose",

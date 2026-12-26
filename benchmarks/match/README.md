@@ -233,7 +233,7 @@ is taken away from both records. Thus the recall of `compare_signals` on this
 part without `aka` was 0 at the draw, and the recall with `aka` shows what the
 other names add. `signal_hash_equal` and `match_key_equal` of the true pairs are
 0 by the same choice. `match_quality`, the score, still gives 6 of the 150 true
-pairs 0.9 or more with no `aka`, and 68 of them 0.6 or more.
+pairs 0.9 or more with no `aka`, and 66 of them 0.6 or more.
 
 Of 902 candidate pairs, `aka.py` drops 272 whose two titles differ only in
 accents, signs, articles or the spelling of a numeral. Its own rule finds

@@ -22,7 +22,7 @@ says. `Work`,
 | `content_form` | `ContentForm` | Default `PRIMARY`. Enters `work_hash` (A8b) |
 | `year` | `Optional[int]` | Original release/broadcast year of *this* Work |
 | `runtime` | `Optional[float]` | Seconds. `None` for stations / paged / interactive |
-| `language` | `str` | The original language of the work, ISO 639-1 / 639-2. `""` = unknown. The language of a dub goes in `Release.audio_language` |
+| `language` | `str` | The original language of the work, ISO 639-1 / 639-2. `""` = unknown. The language of a dub goes in `Release.audio_language`. No model checks a language code: `validate_language` does |
 | `original_languages` | `List[str]` | For multi-lingual originals (e.g. Quebec FR+EN) |
 | `country` | `str` | Where a film was produced, a book or a record published, a station broadcasts from. `""` = unknown or several |
 | `season`, `episode` | `Optional[int]` | TV / episodic podcast / comic |
