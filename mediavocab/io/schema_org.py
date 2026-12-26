@@ -13,11 +13,13 @@ Reference: https://schema.org
 """
 from __future__ import annotations
 
+from functools import cmp_to_key
 from typing import TYPE_CHECKING, Any, Dict
 
 if TYPE_CHECKING:
     from mediavocab.models.work import Release, Work
 
+from mediavocab._iso_date import iso_compare
 from mediavocab.taxonomy.media_type import MediaType
 
 # mediavocab MediaType → schema.org @type
@@ -40,6 +42,22 @@ _TYPE_MAP: Dict[MediaType, str] = {
     MediaType.PROCEDURAL_AMBIENT: "AudioObject",
     MediaType.PLAYLIST:           "MusicPlaylist",
 }
+
+
+# A record of a part has another type than the record of the whole.
+_EPISODE_TYPES = {MediaType.EPISODIC_SERIES: "TVEpisode", MediaType.PODCAST: "PodcastEpisode",
+                  MediaType.AUDIO_DRAMA: "RadioEpisode"}
+_SEASON_TYPES = {MediaType.EPISODIC_SERIES: "TVSeason", MediaType.PODCAST: "PodcastSeason",
+                 MediaType.AUDIO_DRAMA: "RadioSeason"}
+
+
+def _later_end(a: str, b: str) -> int:
+    """``iso_compare`` of two ends of a window. A year or a month lasts to its end."""
+    if a != b and len(a) < 10 and b.startswith(a):
+        return 1
+    if a != b and len(b) < 10 and a.startswith(b):
+        return -1
+    return iso_compare(a, b)
 
 
 def _iso_duration(seconds: float) -> str:
@@ -69,7 +87,8 @@ def work_to_schema_org(work: "Work", **extra_props) -> Dict[str, Any]:
         A plain dict suitable for ``json.dumps``. The ``@context`` key is
         always ``"https://schema.org"``.
     """
-    schema_type = _TYPE_MAP.get(work.media_type, "CreativeWork")
+    parts = _EPISODE_TYPES if work.episode is not None else _SEASON_TYPES if work.season is not None else {}
+    schema_type = parts.get(work.media_type) or _TYPE_MAP.get(work.media_type, "CreativeWork")
 
     out: Dict[str, Any] = {
         "@context": "https://schema.org",
@@ -97,21 +116,27 @@ def work_to_schema_org(work: "Work", **extra_props) -> Dict[str, Any]:
         out["seasonNumber"] = work.season
     if work.episode is not None:
         out["episodeNumber"] = work.episode
+        if work.season is not None and work.media_type in _EPISODE_TYPES:
+            out["partOfSeason"] = {"@type": "CreativeWorkSeason", "seasonNumber": work.season}
 
     if work.aka:
         out["alternateName"] = work.aka[0] if len(work.aka) == 1 else work.aka
 
     # External IDs → sameAs links for well-known authorities
     eids = work.external_ids or {}
-    same_as = []
+    same_as, of_series = [], []
+    part = work.media_type in parts
     if eids.get("imdb"):
-        same_as.append(f"https://www.imdb.com/title/{eids['imdb']}/")
+        # IMDb gives a season no ID of its own, so that of a season record names the series.
+        links = of_series if part and parts is _SEASON_TYPES else same_as
+        links.append(f"https://www.imdb.com/title/{eids['imdb']}/")
     # The bare "tmdb" key takes the kind of the Work.
     series = work.media_type == MediaType.EPISODIC_SERIES
     tv = eids.get("tmdb_tv") or (eids.get("tmdb") if series else None)
     movie = eids.get("tmdb_movie") or (None if series else eids.get("tmdb"))
     if tv and (series or not movie):
-        same_as.append(f"https://www.themoviedb.org/tv/{tv}")
+        # The ID names the series, so for an episode or a season it is not the record's own page.
+        (of_series if part else same_as).append(f"https://www.themoviedb.org/tv/{tv}")
     elif movie:
         same_as.append(f"https://www.themoviedb.org/movie/{movie}")
     if eids.get("musicbrainz_recording"):
@@ -122,6 +147,9 @@ def work_to_schema_org(work: "Work", **extra_props) -> Dict[str, Any]:
         same_as.append(f"https://www.wikidata.org/wiki/{eids['wikidata']}")
     if same_as:
         out["sameAs"] = same_as[0] if len(same_as) == 1 else same_as
+    if of_series:
+        series_of = out.setdefault("partOfSeries", {"@type": "CreativeWorkSeries"})
+        series_of["sameAs"] = of_series[0] if len(of_series) == 1 else of_series
 
     out.update(extra_props)
     return out
@@ -159,15 +187,20 @@ def release_to_schema_org(release: "Release", **extra_props) -> Dict[str, Any]:
             {"@type": "Country", "name": r} for r in release.regions_available
         ]
 
-    # Availability timing has one typed home: availability_windows (A7).
-    # Map the earliest start / latest end across windows.
-    if release.availability_windows:
-        starts = [w.start for w in release.availability_windows if w.start]
-        ends = [w.end for w in release.availability_windows if w.end]
-        if starts:
-            out["availabilityStarts"] = str(min(starts))
-        if ends:
-            out["availabilityEnds"] = str(max(ends))
+    # The earliest start and the latest end. A window without one is open on that side.
+    windows = release.availability_windows
+    offer: Dict[str, Any] = {}
+    if windows and all(w.start for w in windows):
+        offer["availabilityStarts"] = min((w.start for w in windows), key=cmp_to_key(iso_compare))
+    if windows and all(w.end for w in windows):
+        offer["availabilityEnds"] = max((w.end for w in windows), key=cmp_to_key(_later_end))
+    out.update(offer)
+    # schema.org reads availability and regions from an Offer.
+    if release.regions_available:
+        offer["eligibleRegion"] = list(release.regions_available)
+    if offer:
+        # A RadioStation is an organisation and a place, which make offers.
+        out["makesOffer" if release.work.media_type == MediaType.RADIO else "offers"] = {"@type": "Offer", **offer}
 
     if release.image:
         out["image"] = release.image
