@@ -438,7 +438,7 @@ def _slot_key(appearance) -> tuple:
 
 
 # A search with fewer works than this on one of its sides costs less than the outlines that would shorten it.
-_OUTLINED_FROM = 3
+_OUTLINED_FROM = 2
 
 
 class _Titled:

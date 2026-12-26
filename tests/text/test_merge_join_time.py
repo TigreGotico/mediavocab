@@ -120,8 +120,16 @@ def test_two_equal_lists_need_no_outline(monkeypatch, build, count):
 
 
 @pytest.mark.parametrize("build", [album, related], ids=["tracks", "relations"])
-def test_a_list_of_two_needs_no_outline(monkeypatch, build):
-    assert outlines(monkeypatch, build(names("North")[:2]), build(names("Quiet"))) == 0
+def test_a_list_of_one_needs_no_outline(monkeypatch, build):
+    assert outlines(monkeypatch, build(names("North")[:1]), build(names("Quiet"))) == 0
+
+
+@pytest.mark.parametrize("disc", [1, 2], ids=["same-slot", "other-disc"])
+def test_one_work_of_another_title_is_found_without_an_outline(caplog, disc):
+    compare_module._log_conflict.cache_clear()
+    joined = merge(album(["Rocky II"]), album(["Rocky 2"], disc=disc))
+    assert [a.work.title for a in joined.tracklist] == ["Rocky II"]
+    assert "differs" not in caplog.text
 
 
 @pytest.mark.parametrize("first, second", [
