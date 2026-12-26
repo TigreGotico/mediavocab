@@ -50,7 +50,9 @@ class MergeStrategy(BaseModel):
     A merge that gets ``providers`` takes the records of the names in
     ``provider_priority`` first, in that order, and then the other records.
     Names compare exactly: case and spaces count. ``title_strategy`` stays
-    "longest", so the preferred title wins only with ``title_strategy="first"``.
+    "longest", so in ``merge`` and ``merge_all`` the preferred title wins only
+    with ``title_strategy="first"``. ``merge_releases`` takes the title of the
+    preferred work.
     ``title_strategy`` and ``edition_strategy`` are "longest" (default for the
     title), "first" (default for the edition) or "newest", which acts as "first".
     """
@@ -596,7 +598,9 @@ def _overlay(joined: BaseModel, values: BaseModel, keep: tuple) -> None:
         new, cur = getattr(values, name), getattr(joined, name)
         if name in keep or new in (None, "") or name in _DEFAULTED and name not in values.model_fields_set:
             continue
-        if isinstance(new, dict):
+        if name == "external_ids":
+            new = _join_ids(new, cur)  # a blank ID does not replace a filled one
+        elif isinstance(new, dict):
             new = {**cur, **new}
         if new != cur:
             _put(joined, name, new)
@@ -635,10 +639,11 @@ def _by_priority(join: Callable, records: tuple, providers: Optional[Sequence[st
         _overlay_work(joined, values)
     else:
         _overlay_work(joined.work, values.work)
-        # An unlocked release lists no regions.
-        kept = (*_RELEASE_LISTS, "work") if values.region_locked is not False or not joined.regions_available else (
-            *_RELEASE_LISTS, "work", "region_locked")
-        _overlay(joined, values, kept)
+        _overlay(joined, values, (*_RELEASE_LISTS, "work", "region_locked"))
+        # The lock and its regions are one value, so both come from the priority order.
+        for name in ("region_locked", "regions_available"):
+            if getattr(joined, name) != getattr(values, name):
+                _put(joined, name, getattr(values, name))
     return joined
 
 
@@ -760,6 +765,10 @@ def merge_releases(*releases: Release,
     Identity is the work, and region, container, codec, bitrate, platform,
     resolution and audio language. The work of the first record stays. The other
     fields are filled and joined as ``merge`` does it.
+
+    With a priority, the work holds the single values of the preferred work and
+    the lists of the first. ``region_locked`` and ``regions_available`` are one
+    value, taken in the priority order: the one list that a priority changes.
     """
     if not releases:
         raise ValueError("merge_releases() requires at least one Release")
@@ -800,11 +809,13 @@ def _merge_release_records(releases: Sequence[Release], strategy: MergeStrategy,
                 merged.update(cur)
                 _put(base, name, merged)
 
-        if conflicts or not lists:
+        if conflicts:
             continue
-        _join(base, "subtitle_languages", r.subtitle_languages)
         if base.region_locked is not False:
             _join(base, "regions_available", r.regions_available)
+        if not lists:
+            continue
+        _join(base, "subtitle_languages", r.subtitle_languages)
         _join_windows(base, r.availability_windows)
         _join(base, "chapters", r.chapters, lambda c: c.offset, lambda c: c.offset)
         _join(base, "accessibility", r.accessibility,

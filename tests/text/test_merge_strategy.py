@@ -17,6 +17,7 @@ from mediavocab import (
     ReleaseStatus,
     Work,
 )
+from mediavocab.helpers import is_available
 from mediavocab.text import (
     DEFAULT_STRATEGY,
     IdentityConflict,
@@ -455,8 +456,17 @@ def test_a_strict_merge_holds_the_same_lists_with_and_without_a_priority(release
         if not releases:
             assert _lists(preferred) == _lists(plain)
             continue
-        for name in ("subtitle_languages", "regions_available", "availability_windows", "chapters"):
+        for name in ("subtitle_languages", "availability_windows", "chapters"):
             assert getattr(preferred, name) == getattr(plain, name), name
+        # The lock and its regions are those of the records sorted by hand.
+        try:
+            by_hand = merge_releases(records[2], records[1], records[0])
+        except IdentityConflict:
+            # No strict merge by hand: each region of the preferred release is still there.
+            assert set(preferred.regions_available) >= set(records[2].regions_available)
+        else:
+            assert (preferred.region_locked, preferred.regions_available) == (
+                by_hand.region_locked, by_hand.regions_available)
         ours, theirs = _lists(preferred.work), _lists(plain.work)
         assert ours.pop("titles") >= theirs.pop("titles") and ours == theirs
         assert preferred.region_locked is not False or not preferred.regions_available
@@ -470,3 +480,24 @@ def test_an_order_that_does_not_change_needs_one_pass(monkeypatch):
     monkeypatch.setattr(compare_module, "_merge_works", lambda *a, **k: calls.append(1) or real(*a, **k))
     merge(_record(), _record(), strategy=_prefer("a"), providers=["a", "b"])
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("first, second, available", [
+    ((False, []), (True, ["GB", "PT"]), {"GB": True, "PT": True, "US": False}),
+    ((True, ["GB", "PT"]), (False, []), {"GB": True, "PT": True, "US": True}),
+    ((True, ["US"]), (True, ["GB", "PT"]), {"GB": True, "PT": True, "US": True}),
+], ids=["preferred-locks", "preferred-unlocks", "both-lock"])
+def test_the_lock_and_its_regions_follow_the_priority(first, second, available):
+    releases = [Release(work=_record(), region_locked=locked, regions_available=regions)
+                for locked, regions in (first, second)]
+    joined = merge_releases(*releases, strategy=_prefer("b"), providers=["a", "b"])
+    assert {region: is_available(joined, region) for region in available} == available
+    assert joined == merge_releases(*releases[::-1])
+
+
+@pytest.mark.parametrize("blank", ["", "  "])
+def test_a_blank_id_of_the_preferred_work_replaces_nothing(blank):
+    releases = [Release(work=_record(imdb="tt1"), external_ids={"imdb": "tt2"}),
+                Release(work=_record(imdb=blank), external_ids={"imdb": blank})]
+    joined = merge_releases(*releases, strategy=_prefer("b"), providers=["a", "b"])
+    assert (joined.work.external_ids, joined.external_ids) == ({"imdb": "tt1"}, {"imdb": "tt2"})

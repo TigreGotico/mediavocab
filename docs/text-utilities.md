@@ -308,7 +308,10 @@ is equal by `relation_role`, or by the `role` text when one side has none.
 
 Two track lists are joined only when each slot (disc, position) that both fill
 holds the same works. A join of two filled lists sorts tracks by slot and
-chapters by offset. `merge_releases` keeps the `work` of the first release.
+chapters by offset. `merge_releases` keeps the `work` of the first release. With a
+priority that work holds the single values of the preferred work and the lists of
+the first, and `region_locked` and `regions_available` both follow the priority
+order.
 
 `work_hash` is a fingerprint, not an ID: it changes when a record learns a
 year, a runtime or another identity field. Do not use it as a stored key.

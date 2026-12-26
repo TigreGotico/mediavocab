@@ -119,8 +119,9 @@ print(merge_all(cuts, strategy=longest, strict=False).edition)      # Final Cut
 ```
 
 `MergeStrategy` also sets which source is read first. Give one name of a source for each record. Names compare
-exactly, and case and spaces count. `title_strategy` stays "longest", so the preferred title wins only with
-`title_strategy="first"`:
+exactly, and case and spaces count. `title_strategy` stays "longest", so in `merge_all` the preferred title wins only
+with `title_strategy="first"`. `merge_releases` takes the title of the preferred work. It keeps the lists of the first
+work, and takes `region_locked` with `regions_available` in the priority order:
 
 ```python
 tmdb_first = MergeStrategy(provider_priority=["tmdb", "imdb"])
