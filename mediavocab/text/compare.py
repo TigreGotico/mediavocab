@@ -443,7 +443,8 @@ def _lost_of_credit(held: List[Credit], kept: Credit, credit: Credit) -> List[tu
     name = credit.entity.name
 
     def says(holders: List[Credit]) -> List[tuple]:
-        alike = [c for c in holders if _same_role(c, credit) or _said_as(c.role) == _said_as(credit.role)]
+        alike = [c for c in holders if _same_role(c, credit)
+                 or not (c.relation_role and credit.relation_role) and _said_as(c.role) == _said_as(credit.role)]
         lost = [(kind, text, f"{label} {text!r:.80}") for kind, label, text, said in (
                     ("role texts", "role", credit.role, [c.role for c in alike]),
                     ("notes", "note", credit.note, [c.note or "" for c in alike]))
@@ -479,7 +480,7 @@ def _join_credits(work: Work, credits: List[Credit], titles: str) -> None:
     losses: Dict[str, dict] = {}
     for at, credit in matched:
         for kind, text, said in _lost_of_credit(old + added, old[at], credit):
-            losses.setdefault(kind, {})[at, text] = said
+            losses.setdefault(kind, {}).setdefault((at, _said_as(text)), said)
     _log_losses(titles, "credits", losses)
     if added or learned:
         _put(work, "credits", old + added)
@@ -539,7 +540,8 @@ def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> No
         # One work is one track, so the other title or the second slot of it goes.
         elif _said_as(title) not in shown.get(slot, ()):
             kind = "titles" if slot in slots else "slots"
-            losses.setdefault(kind, {})[slot, title] = f"{title!r:.80} at disc {slot[0]}, position {slot[1]}"
+            losses.setdefault(kind, {}).setdefault((slot, _said_as(title)),
+                                                   f"{title!r:.80} at disc {slot[0]}, position {slot[1]}")
     _log_losses(titles, field, losses)
     _extend(record, field, added, _slot_key)
 

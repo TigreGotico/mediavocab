@@ -134,6 +134,22 @@ def test_two_long_texts_that_differ_at_the_end_are_two_losses(warnings_of):
     assert warnings[0].startswith("merge: 'Song' and 'Song': credits drops 2 notes: ")
 
 
+def test_a_credit_of_another_relation_role_holds_no_role_text(warnings_of):
+    composer = credit(role="Guitar").model_copy(update={"relation_role": RelationRole.COMPOSER})
+    _, warnings = warnings_of(song(credit(role="Bass"), composer), song(credit(role="Guitar")))
+    assert warnings == ["merge: 'Song' and 'Song': credits drops role 'Guitar' of 'Jonny Greenwood': kept the first"]
+
+
+@pytest.mark.parametrize("first, second, lost", [
+    (song(credit(note="Bart")), song(credit(note="Homer"), credit(note="homer ")),
+     "'Song' and 'Song': credits drops note 'Homer' of 'Jonny Greenwood'"),
+    (album(track("Alpha", 1)), album(track("Alpha (Demo)", 1), track("alpha (demo)", 1)),
+     "'Album' and 'Album': tracklist drops 'Alpha (Demo)' at disc 1, position 1"),
+], ids=["note", "title"])
+def test_one_text_in_two_forms_is_one_loss(warnings_of, first, second, lost):
+    assert warnings_of(first, second)[1] == [f"merge: {lost}: kept the first"]
+
+
 def test_a_release_says_what_it_drops(warnings_of):
     first, second = (Release(work=album(), contents=[track("Interlude", at)]) for at in (2, 4))
     joined, warnings = warnings_of(first, second, merge_releases)
