@@ -345,3 +345,13 @@ def test_a_priority_without_providers_warns_once(caplog):
 def test_providers_without_a_priority_change_nothing():
     records = [_record(1984), _record(edition="Second")]
     assert merge(*records, providers=["a", "b"]) == merge(*records)
+
+
+@pytest.mark.parametrize("strict", [True, False])
+def test_the_dropped_id_warning_names_the_value_that_is_dropped(strict, caplog):
+    compare_module._log_conflict.cache_clear()
+    records = [_record(imdb="tt1"), _record(imdb="tt2")]
+    joined = merge(*records, strategy=_prefer("b"), strict=strict, providers=["a", "b"])
+    assert joined.external_ids == {"imdb": "tt2"}
+    assert [r.getMessage() for r in caplog.records] == [
+        "merge: 'Dune' and 'Dune': external_ids[imdb] differs, 'tt2' and 'tt1': kept the first"]

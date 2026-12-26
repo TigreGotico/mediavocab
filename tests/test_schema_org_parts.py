@@ -145,3 +145,15 @@ def test_the_latest_end_is_the_latest_moment(first, second, latest):
     for order in (windows, windows[::-1]):
         rel = Release(work=series(), availability_windows=order)
         assert release_to_schema_org(rel)["availabilityEnds"] == latest
+
+
+@pytest.mark.parametrize("first, start, second, latest", [
+    ("2021", "2020-12-31T20:00:00-05:00", "2020-12-31T23:00:00-05:00", "2021"),
+    ("2021", "2021-12-31", "2022-01-01T00:00:00Z", "2022-01-01T00:00:00Z"),
+    ("2021-06", "2021-06-30", "2021-07-01", "2021-07-01"),
+    ("2021-12", "2021-12", "9999", "9999"),
+])
+def test_a_coarse_end_is_compared_with_a_moment_of_any_offset(first, start, second, latest):
+    windows = [AvailabilityWindow(start="2000", end=first), AvailabilityWindow(start=start, end=second)]
+    out = release_to_schema_org(Release(work=series(), availability_windows=windows))
+    assert out["availabilityEnds"] == latest

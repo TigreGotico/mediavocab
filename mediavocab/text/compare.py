@@ -11,6 +11,7 @@ import re
 import unicodedata
 from bisect import bisect_right
 from dataclasses import dataclass
+from contextvars import ContextVar
 from functools import cached_property, cmp_to_key, lru_cache
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 
@@ -240,6 +241,15 @@ def _pick_title(base: Optional[str], new: Optional[str], strategy: str) -> Optio
 _DEFAULTED = frozenset({"release_status", "match_confidence", "stream_mode"})
 
 
+# Set while a merge only decides whether it raises: its result is not used.
+_MUTED: ContextVar[bool] = ContextVar("mediavocab_merge_muted", default=False)
+
+
+def _warn_conflict(titles: str, field: str, detail: str) -> None:
+    if not _MUTED.get():
+        _log_conflict(titles, field, detail)
+
+
 @lru_cache(maxsize=1024)
 def _log_conflict(titles: str, field: str, detail: str) -> None:
     _LOG.warning("merge: %s: %s %s: kept the first", titles, field, detail)
@@ -257,7 +267,7 @@ def _report(conflicts: List[Conflict], strict: bool, a: Work, b: Work) -> None:
         raise IdentityConflict(first.field, [first.ours, first.theirs],
                                [c.field for c in conflicts])
     for c in conflicts:
-        _log_conflict(_titles(a, b), c.field, f"differs, {c.ours!r:.80} and {c.theirs!r:.80}")
+        _warn_conflict(_titles(a, b), c.field, f"differs, {c.ours!r:.80} and {c.theirs!r:.80}")
 
 
 def _one_artist(a: Work, b: Work) -> bool:
@@ -327,7 +337,7 @@ def _join_windows(release: Release, windows: list) -> None:
             if not _window_fault([*ordered[max(at - 1, 0):at], window, *ordered[at:at + 1]], key):
                 fits.append((key, rank, ordered, at))
         if not fits:
-            _log_conflict(_titles(release.work, release.work), "availability_windows",
+            _warn_conflict(_titles(release.work, release.work), "availability_windows",
                           f"overlap at {window.start} to {window.end}")
             continue
         for *_, ordered, at in fits:
@@ -378,7 +388,7 @@ def _join_record_ids(record: BaseModel, theirs: Dict[str, str], titles: str) -> 
     ours = record.external_ids
     for kind, value in theirs.items():
         if value.strip() and ours.get(kind, "").strip() and ours[kind] != value:
-            _log_conflict(titles, f"external_ids[{kind}]", f"differs, {ours[kind]!r:.80} and {value!r:.80}")
+            _warn_conflict(titles, f"external_ids[{kind}]", f"differs, {ours[kind]!r:.80} and {value!r:.80}")
     _put(record, "external_ids", _join_ids(ours, theirs))
 
 
@@ -435,7 +445,7 @@ def _log_losses(titles: str, field: str, losses: Dict[str, dict]) -> None:
     for kind, named in losses.items():
         said = [*named.values()][:3]
         count = f"{len(named)} {kind}: " if len(named) > 1 else ""
-        _log_conflict(titles, field, f"drops {count}{'; '.join(said)}")
+        _warn_conflict(titles, field, f"drops {count}{'; '.join(said)}")
 
 
 def _lost_of_credit(held: List[Credit], kept: Credit, credit: Credit) -> List[tuple]:
@@ -538,7 +548,7 @@ def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> No
         for ours, others in ((slots[slot], theirs[slot]), (theirs[slot], slots[slot])):
             found = _Titled(((o, o) for o in others), places)
             if not all(found.has_one(w, lambda o: not _work_conflicts(w, o), len(ours)) for w in ours):
-                _log_conflict(titles, field, f"differs at disc {slot[0]}, position {slot[1]}")
+                _warn_conflict(titles, field, f"differs at disc {slot[0]}, position {slot[1]}")
                 return
     shown: Dict[tuple, set] = {}
     for a in old:
@@ -599,7 +609,11 @@ def _by_priority(join: Callable, records: tuple, providers: Optional[Sequence[st
     place = {name: i for i, name in reversed(list(enumerate(priority)))}
     order = sorted(range(len(records)), key=lambda i: place.get(providers[i], len(priority)))
     if strict:
-        join(records, strategy, True)
+        muted = _MUTED.set(True)
+        try:
+            join(records, strategy, True)
+        finally:
+            _MUTED.reset(muted)
     return join([records[i] for i in order], strategy, False)
 
 

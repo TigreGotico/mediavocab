@@ -13,8 +13,9 @@ Reference: https://schema.org
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from functools import cmp_to_key
-from typing import TYPE_CHECKING, Any, Dict
+from typing import TYPE_CHECKING, Any, Dict, Tuple
 
 if TYPE_CHECKING:
     from mediavocab.models.work import Release, Work
@@ -51,13 +52,18 @@ _SEASON_TYPES = {MediaType.EPISODIC_SERIES: "TVSeason", MediaType.PODCAST: "Podc
                  MediaType.AUDIO_DRAMA: "RadioSeason"}
 
 
-def _later_end(a: str, b: str) -> int:
-    """``iso_compare`` of two ends of a window. A year or a month lasts to its end."""
-    if a != b and len(a) < 10 and b.startswith(a):
-        return 1
-    if a != b and len(b) < 10 and a.startswith(b):
-        return -1
-    return iso_compare(a, b)
+def _end_moment(end: str) -> Tuple[datetime, int]:
+    """Sort key of the end of a window. A year or a month lasts until the next one
+    starts, in UTC; at that same moment a date or a time is the later one."""
+    if len(end) < 10:
+        year, month = int(end[:4]), int(end[5:] or 12)
+        year, month = year + month // 12, month % 12 + 1
+        moment = datetime(year, month, 1) if year <= datetime.max.year else datetime.max
+        rank = -len(end)  # a year before a month that ends with it
+    else:
+        moment, rank = datetime.fromisoformat(end.replace("Z", "+00:00")), 0
+    return (moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)), rank
+
 
 
 def _iso_duration(seconds: float) -> str:
@@ -193,7 +199,7 @@ def release_to_schema_org(release: "Release", **extra_props) -> Dict[str, Any]:
     if windows and all(w.start for w in windows):
         offer["availabilityStarts"] = min((w.start for w in windows), key=cmp_to_key(iso_compare))
     if windows and all(w.end for w in windows):
-        offer["availabilityEnds"] = max((w.end for w in windows), key=cmp_to_key(_later_end))
+        offer["availabilityEnds"] = max((w.end for w in windows), key=_end_moment)
     out.update(offer)
     # schema.org reads availability and regions from an Offer.
     if release.regions_available:
