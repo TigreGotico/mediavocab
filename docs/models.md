@@ -236,12 +236,21 @@ stream = Release(work=pilot, regions_available=["US"], region_locked=True,
 print(release_to_schema_org(stream)["offers"])                                # {'@type': 'Offer', 'availabilityStarts': '2024', 'eligibleRegion': ['US']}
 ```
 
-A record with an `episode` is a `TVEpisode` or a `PodcastEpisode`. A record with a `season` and no episode is a
-`TVSeason` or a `PodcastSeason`. `offers` holds the earliest start and the latest end of the availability windows,
-and the regions. A window without a start or an end is open on that side, so the export writes no date there.
+The type comes from the media type. An episode of a series, a podcast or an audio drama is a `TVEpisode`, a
+`PodcastEpisode` or a `RadioEpisode`, and a season without an episode is a `TVSeason`, a `PodcastSeason` or a
+`RadioSeason`. A record of another media type keeps its own type, such as `ComicStory` or `MusicRecording`. For an
+episode or a season, the TMDB page of the series is in `partOfSeries.sameAs`. The IMDb page of a season record is
+there too, because IMDb gives a season no ID of its own.
 
-The dictionary also holds `availableInCountry`, `availabilityStarts`, `availabilityEnds` and `contentUrl` beside the
-work. schema.org does not give these properties to the type of the work, so read `offers` and `url`.
+`offers` holds the earliest start and the latest end of the availability windows, and the regions. A radio station
+has `makesOffer` in its place. A window without a start or an end is open on that side, so the export writes no date
+there.
+
+Some properties stand beside the work on types that schema.org does not give them to, and `availableInCountry` is no
+schema.org property: `availabilityEnds`, `availabilityStarts`, `contentUrl`, `countryOfOrigin`, `datePublished`,
+`duration`, `encodingFormat`, `episodeNumber`, `genre`, `inLanguage`, `license`, `partOfSeries` and `seasonNumber`.
+`contentUrl` belongs to `AudioObject`, `Audiobook` and `MusicVideoObject`. For availability and regions, read
+`offers`.
 
 ## `WorkRelation`: Work→Work links
 
