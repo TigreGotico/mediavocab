@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.6a2](https://github.com/TigreGotico/mediavocab/tree/4.1.6a2) (2026-12-26)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.6a1...4.1.6a2)
+
+**Merged pull requests:**
+
+- refactor: the imports of each module are at the top of its file [\#202](https://github.com/TigreGotico/mediavocab/pull/202) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.1.6a1](https://github.com/TigreGotico/mediavocab/tree/4.1.6a1) (2026-12-26)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.5a2...4.1.6a1)
