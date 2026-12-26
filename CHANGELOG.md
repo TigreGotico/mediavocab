@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.5a2](https://github.com/TigreGotico/mediavocab/tree/4.1.5a2) (2026-12-26)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.5a1...4.1.5a2)
+
+**Merged pull requests:**
+
+- perf: a merge of short or equal lists builds no outline [\#199](https://github.com/TigreGotico/mediavocab/pull/199) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.1.5a1](https://github.com/TigreGotico/mediavocab/tree/4.1.5a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.4a1...4.1.5a1)
@@ -372,8 +380,6 @@
 **Merged pull requests:**
 
 - feat: take the name of a service out of a request [\#69](https://github.com/TigreGotico/mediavocab/pull/69) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- feat: classify\_video says when it does not know [\#67](https://github.com/TigreGotico/mediavocab/pull/67) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- test: hard negative pairs for the match set [\#66](https://github.com/TigreGotico/mediavocab/pull/66) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.0.2a7](https://github.com/TigreGotico/mediavocab/tree/3.0.2a7) (2026-12-25)
 
