@@ -11,7 +11,7 @@ from mediavocab.text import merge_releases
 
 def _movie():
     return Work(title="Blade Runner", media_type=MediaType.MOVIE,
-                year=1982, production_country="US")
+                year=1982, country="US")
 
 
 def test_merge_releases_zero_args_raises():
@@ -35,8 +35,7 @@ def test_merge_releases_first_non_empty_wins_on_scalars():
     b = Release(work=w, container="Blu-ray", region="US",
                 packaging=ReleasePackaging.DELUXE)
     m = merge_releases(a, b)
-    assert m.license is not None
-    assert m.license.identifier == "all_rights_reserved"
+    assert m.license == "all_rights_reserved"
     assert m.packaging is ReleasePackaging.DELUXE
 
 

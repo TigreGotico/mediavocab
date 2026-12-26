@@ -1,4 +1,4 @@
-"""Predicate helpers for routing decisions in consuming code."""
+"""Predicates that code outside this package routes on."""
 from __future__ import annotations
 
 from mediavocab.taxonomy import EntityKind, MediaType, StreamMode
@@ -7,10 +7,9 @@ from mediavocab.models.work import Release
 
 
 def is_not_media(media_type: MediaType) -> bool:
-    """True if `media_type` is the terminal NOT_MEDIA sentinel.
+    """True if ``media_type`` is ``NOT_MEDIA``.
 
-    Pipeline sentinels never appear on a canonical Work (T8); call this on
-    `signals.medium` or `MediaType` directly, not on `work.media_type`.
+    No ``Work`` holds it, so call this on ``Signals.medium`` or a ``MediaType``.
     """
     return media_type == MediaType.NOT_MEDIA
 

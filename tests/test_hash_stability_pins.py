@@ -5,7 +5,7 @@ These pins catch any accidental shift in the hash algorithm: normalisation
 changes, field ordering changes, separator changes, etc.
 
 If a test here fails, the v1.x hash contract has been broken. Either revert
-the change or bump to a `work_hash_v2` symbol with a major-version release.
+the change, or increment `NORMALISE_TITLE_VERSION` in a major-version release.
 """
 from mediavocab import (
     ContentForm, MediaType, Release, VariantKind, Work,
@@ -25,7 +25,7 @@ class TestWorkHashPins:
     def test_master_of_puppets_album(self):
         w = Work(
             title="Master of Puppets", media_type=MediaType.MUSIC,
-            year=1986, runtime=3290.0, publication_country="US",
+            year=1986, runtime=3290.0, country="US",
         )
         assert work_hash(w) == "ce7f15b8776fb500c8efd49103c3796a5af017d822b6546f24d49012139b2a59"
 

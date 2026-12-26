@@ -1,12 +1,8 @@
-"""Canonical genre constant spellings. Spec §4.14.
+"""The spellings of the common genres.
 
-Genre is a free `List[str]` on Work.content_genres. These constants ensure
-consistent spelling when the genre is known. Consumers may add their own.
-
-Programme formats (concert, stand-up, talk show, reality, news, sports,
-documentary, quiz) live in `mediavocab.taxonomy.programme_format`, not here.
-Trailer / behind-the-scenes / reaction / social-clip live in
-`mediavocab.taxonomy.content_form`, not here.
+``Work.content_genres`` takes any string, and no hash reads it. Programme
+formats are in ``programme_format``, and trailers and reactions in
+``content_form``.
 """
 
 # Aesthetic narrative genres

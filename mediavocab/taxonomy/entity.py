@@ -1,22 +1,25 @@
-"""EntityKind + OrganisationKind — structural type of an Entity. Spec §4.5."""
+"""The kinds of an entity and of an organisation."""
 from enum import Enum
 
 
 class EntityKind(str, Enum):
-    """Classifies the structural type of an entity — what schema it needs."""
+    """The kind of an entity. It decides the fields that apply: a person has birth and
+    death years, a group has members, an organisation has an ``org_kind``.
+    """
 
     PERSON = "person"
     GROUP = "group"
     ORGANISATION = "organisation"
-    SERIES = "series"
-    DEVICE = "device"
+    SERIES = "series"        # container, not a Work (A3)
+    DEVICE = "device"        # delivery channel, not a Work (A3)
     OTHER = "other"
 
 
 class OrganisationKind(str, Enum):
-    """Sub-type of EntityKind.ORGANISATION.
+    """What an organisation does.
 
-    Set when Entity.kind == ORGANISATION; None otherwise.
+    ``Entity.org_kind`` must be ``None`` for another kind of entity. An
+    organisation without one logs a warning.
     """
 
     LABEL = "label"

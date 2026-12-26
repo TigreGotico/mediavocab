@@ -1,13 +1,12 @@
-"""VariantKind — Work-level restructuring of the canonical artefact. Spec §4.3.
-
-Each cut is its own Work (§3.4); Release-side packaging (deluxe, reissue,
-regional, bootleg, box-set) lives on `ReleasePackaging` (§4.4).
-"""
+"""The variants of a work and the packaging of a release."""
 from enum import Enum
 
 
 class VariantKind(str, Enum):
-    """Work-level restructuring (§3.4). None = canonical/default (A2)."""
+    """The kind of a changed version of a work. ``None`` is the usual version.
+
+    ``work_hash`` reads it: each cut is its own work.
+    """
 
     # Cuts — official or fan, treated uniformly
     THEATRICAL = "theatrical"
@@ -32,7 +31,9 @@ class VariantKind(str, Enum):
 
 
 class ReleasePackaging(str, Enum):
-    """Packaging of a Release independent of which Works it carries (§3.5)."""
+    """The packaging of a release, such as deluxe or box set. ``None`` is unmarked.
+    ``release_hash`` does not read it.
+    """
 
     DELUXE = "deluxe"
     REISSUE = "reissue"

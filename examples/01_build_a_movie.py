@@ -16,7 +16,7 @@ def main() -> None:
         media_type=MediaType.MOVIE,
         year=1982,
         runtime=117 * 60.0,
-        production_country="US",
+        country="US",
         variant_kind=VariantKind.THEATRICAL,
         credits=[Credit(
             entity=EntityRef(name="Ridley Scott", kind=EntityKind.PERSON),
@@ -32,7 +32,7 @@ def main() -> None:
         media_type=MediaType.MOVIE,
         year=1992,
         runtime=116 * 60.0,
-        production_country="US",
+        country="US",
         variant_kind=VariantKind.DIRECTORS,
         credits=theatrical_work.credits,  # same director
         relations=[WorkRelation(

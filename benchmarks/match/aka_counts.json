@@ -1,0 +1,7 @@
+{
+ "candidate_true_pairs": 902,
+ "dropped_by_folding": 272,
+ "dropped_by_compare_signals": 62,
+ "true_pairs_left": 568,
+ "dropped_films_that_can_be_one": 100
+}

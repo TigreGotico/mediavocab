@@ -1,10 +1,6 @@
-"""Cross-source resolver contract — abstract base, no runtime registry.
+"""The interface of a metadata provider.
 
-Defines the typed interface a metadata provider implements when participating
-in a cross-source resolver pipeline. Spec §4.11 (PlaybackType routing rule).
-
-The actual registry, dispatcher, and consolidation logic live in downstream
-packages (e.g. `metadatarr.resolve`). This module is the shared contract.
+A registry and a dispatcher belong to the package that runs the providers.
 """
 from __future__ import annotations
 
@@ -17,12 +13,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from mediavocab.models.external_ids import ExternalIds
 from mediavocab.models.signals import Signals, SignalConflict
 from mediavocab.taxonomy import MediaType, PlaybackType
+from mediavocab.taxonomy.genre import KNOWN_GENRES
 
 _LOG = logging.getLogger(__name__)
 
 
 class ProviderMatch(BaseModel):
-    """One provider's response to a `Signals` query."""
+    """The answer of one provider to a ``Signals`` query."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -33,7 +30,7 @@ class ProviderMatch(BaseModel):
 
 
 class ResolutionConflict(BaseModel):
-    """One provider match dropped because it disagreed with the accepted result."""
+    """A provider answer that was dropped, because it disagreed with the accepted result."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -43,22 +40,13 @@ class ResolutionConflict(BaseModel):
 
 
 class MetadataProvider(ABC):
-    """Abstract base for cross-source resolver providers.
+    """The base class of a metadata provider.
 
-    Routing is three-axis, each axis orthogonal (A6):
-
-    - `media`         — set of `MediaType` values handled.
-    - `playback_type` — set of `PlaybackType` values handled.
-    - `genre_filter`  — set of genre tags from `mediavocab.taxonomy.genre`.
-
-    A provider matches when ALL three hold:
-
-        (no `media`         declared OR signals.medium       in self.media)
-        AND (no `playback_type` declared OR signals.playback_type in self.playback_type)
-        AND (no `genre_filter`  declared OR self.genre_filter ∩ signals.content_genres)
-
-    The ``content_form`` axis was removed — no real provider filters on
-    ContentForm, and it added complexity with no real-world benefit.
+    A provider declares ``media``, ``playback_type`` and ``genre_filter``, and an
+    empty set admits every query. A query passes ``media`` and ``playback_type``
+    when it has no value for them or its value is in the set. It passes
+    ``genre_filter`` only when it shares a genre with it, so a query without genres
+    does not.
     """
 
     name: ClassVar[str] = ""
@@ -69,7 +57,6 @@ class MetadataProvider(ABC):
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
         if cls.genre_filter:
-            from mediavocab.taxonomy.genre import KNOWN_GENRES
             for g in cls.genre_filter:
                 if g not in KNOWN_GENRES:
                     _LOG.warning(
@@ -100,14 +87,15 @@ def _three_axis_gate(
     genre_filter: Set[str],
     signals: Signals,
 ) -> bool:
-    """Single source of truth for the three-axis routing gate (A6)."""
+    """True if the sets that a provider declares admit the query."""
     if media and signals.medium and signals.medium not in media:
         return False
     if playback_type and signals.playback_type and signals.playback_type not in playback_type:
         return False
     if genre_filter:
-        tags = set(signals.content_genres or [])
-        if not (tags & genre_filter):
+        # Lower case without end spaces, as a Work stores its genres.
+        tags = {genre.strip().lower() for genre in signals.content_genres or []}
+        if tags.isdisjoint(genre.strip().lower() for genre in genre_filter):
             return False
     return True
 

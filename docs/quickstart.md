@@ -1,7 +1,14 @@
 # Quickstart
+<!-- agent-hint
+covers: a walk-through of Work, Release, Entity and the text helpers
+source: mediavocab/models/, mediavocab/text/
+generated: no
+verify: python -c 't=open("docs/quickstart.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; import contextlib, io, re; b="".join(re.findall(r"^```python\n(.*?)^```$", t, re.S | re.M)); w=re.findall(r"^print\(.*?\) +# (.*)$", b, re.M); o=io.StringIO(); c=contextlib.redirect_stdout(o); c.__enter__(); exec(b, {}); c.__exit__(None, None, None); g=o.getvalue().splitlines(); assert len(w) == b.count("\nprint(") and w == g, (w, g)'
+see: taxonomy.md
+-->
 
 ```bash
-pip install mediavocab
+uv pip install --prerelease=allow mediavocab
 ```
 
 ## Build a Work
@@ -15,11 +22,11 @@ w = Work(
     year=1986,
     runtime=515.0,
     language="en",
-    publication_country="US",
+    country="US",
 )
 ```
 
-`Work` is the *canonical* creative work — abstract, no playback URI. To
+`Work` is the *canonical* creative work: abstract, no playback URI. To
 represent a specific manifestation (a CD pressing, a remaster, a stream URL)
 wrap the Work in a `Release`:
 
@@ -30,7 +37,7 @@ from mediavocab import Release, VariantKind, Work, WorkRelation, WorkRelationKin
 remaster_work = Work(
     title="Master of Puppets (Remastered)",
     media_type=MediaType.MUSIC, year=2017,
-    runtime=515.0, language="en", publication_country="US",
+    runtime=515.0, language="en", country="US",
     variant_kind=VariantKind.REMASTERED,
     relations=[WorkRelation(kind=WorkRelationKind.DERIVED_FROM, target=w)],
 )
@@ -49,7 +56,7 @@ from mediavocab import Credit, EntityKind, EntityRef, RelationRole, CreditSectio
 
 w.credits.append(Credit(
     entity=EntityRef(name="James Hetfield", kind=EntityKind.PERSON),
-    role="vocals",
+    role="performer",
     relation_role=RelationRole.PERFORMER,
     section=CreditSection.PRINCIPAL,
 ))
@@ -61,29 +68,33 @@ w.credits.append(Credit(
 from mediavocab.text import score, compare, work_hash
 
 other = Work(title="Master of Puppets", media_type=MediaType.MUSIC, year=1986)
-print(score(w, other))            # ~1.0
-print(compare(w, other))          # []  (no conflicts)
-print(work_hash(w))               # stable SHA-256 (64 hex chars)
+print(score(w, other))            # 1.0
+print(compare(w, other))          # []
+print(work_hash(w)[:16])          # 8ec9f17d9a769ee0
 ```
+
+`compare` returns the list of conflicts, so `[]` means no conflict. `work_hash`
+returns a stable SHA-256 hash of 64 hexadecimal characters.
 
 ## Parse raw titles
 
 ```python
 from mediavocab.text import parse_title
 
-r = parse_title("Blade Runner (1982) [Director's Cut] [4K UHD].mkv")
-# r.title="Blade Runner"  r.year=1982  r.variant_kind=VariantKind.DIRECTORS
-# r.source_format="4K UHD"
+r = parse_title("Blade Runner (1982) [Director's Cut] [4K UHD]")
+print(r.title, r.year)            # Blade Runner 1982
+print(r.variant_kind.name)        # DIRECTORS
+print(r.source_format)            # 4K UHD
 ```
 
 Locale-aware via the optional `lang=` parameter (`"pt-pt"`, `"es"`,
-`"fr-fr"`, …) — the `.voc` keyword tree lives at
+`"fr-fr"`, …): the `.voc` keyword tree lives at
 `mediavocab/locale/<lang>/`.
 
 ## Resolve across providers
 
 `mediavocab.Signals` is the disambiguation bag every cross-source resolver
-shares. The `playback_type` field gates which providers are invoked — orthogonal to
+shares. The `playback_type` field gates which providers are invoked: orthogonal to
 `medium` (A6):
 
 ```python
@@ -102,38 +113,41 @@ local = Signals(
 )
 
 # When the caller has no verb hint, infer from the media type:
-# infer_playback_type(MediaType.PODCAST) → PlaybackType.AUDIO
+print(infer_playback_type(MediaType.PODCAST).name)  # AUDIO
 local_audio = Signals(
     title="Hardcore History", medium=MediaType.PODCAST,
     playback_type=infer_playback_type(MediaType.PODCAST),
 )
 
 ids = ExternalIds(isbn_10="0-261-10328-8")     # ISBN-13 auto-paired
-print(ids.streams)                              # → typed list of playable URLs
+print(ids.isbn_13)                              # 9780261103283
 
 # Per-edition dedup across mirrors / availability changes
-print(release_hash(remaster))
+print(release_hash(remaster)[:16])              # 3cf483bcd569a045
 ```
 
-## Pick the best available release
+## Filter to available releases
 
-Each cut is its own Work (§3.4); `quality_score` reads
-`release.work.variant_kind` for the cut and `release.packaging` for the
-edition.
+Each cut is its own Work (§3.4). `release.work.variant_kind` carries the
+cut and `release.packaging` the edition. mediavocab ships the
+availability predicate. Ranking by preference (4K > 1080p, Atmos >
+stereo) is application logic: see
+[`patterns/quality-and-ranking.md`](./patterns/quality-and-ranking.md)
+for a reference scorer.
 
 ```python
 from mediavocab import (
     MediaType, Release, ReleasePackaging, VariantKind, Work,
 )
-from mediavocab.helpers.queries import best_release, quality_score
+from mediavocab.helpers import is_available
 
 theatrical_work = Work(title="Alien", media_type=MediaType.MOVIE,
                        year=1979, runtime=117 * 60.0,
-                       production_country="US",
+                       country="US",
                        variant_kind=VariantKind.THEATRICAL)
 directors_work = Work(title="Alien", media_type=MediaType.MOVIE,
                       year=2003, runtime=116 * 60.0,
-                      production_country="US",
+                      country="US",
                       variant_kind=VariantKind.DIRECTORS)
 
 theatrical = Release(work=theatrical_work, container="Blu-ray",
@@ -145,56 +159,13 @@ directors  = Release(work=directors_work, container="UHD Blu-ray",
                      packaging=ReleasePackaging.DELUXE,
                      uri="file:///x/directors.mkv")
 
-winner = best_release(theatrical, directors)
-print(winner.work.variant_kind, winner.resolution)
+accessible = [r for r in (theatrical, directors)
+              if is_available(r, region="US")]
+print(len(accessible))                          # 2
 ```
-
-`best_release` returns `None` when called with no arguments. List order
-breaks ties — pre-order by preference (local file before stream).
-
-## Model a broadcast schedule
-
-Per T4, a broadcast channel is itself a Work (`RADIO` / `TV`). A
-`Programme` slot points at two Works: the channel-Work and the
-content-Work being aired.
-
-```python
-from mediavocab import MediaType, Programme, Schedule, Work
-
-bbc_r4 = Work(title="BBC Radio 4", media_type=MediaType.RADIO,
-              broadcaster_country="GB",
-              external_ids={"tunein": "s17725"})
-
-did = Work(title="Desert Island Discs",
-           media_type=MediaType.PODCAST,
-           broadcaster_country="GB",
-           external_ids={"bbc_pid": "b006qnmr"})
-
-slot = Programme(
-    work=did,
-    channel=bbc_r4,
-    starts_at="2026-05-06T09:00:00Z",
-    ends_at="2026-05-06T09:45:00Z",
-)
-
-schedule = Schedule(
-    channel=bbc_r4,
-    programmes=[slot],
-    valid_from="2026-05-06T00:00:00Z",
-    valid_until="2026-05-07T00:00:00Z",
-    source="tvmaze",
-)
-
-# Find what's on at a given instant
-now = "2026-05-06T09:20:00Z"
-current = next(
-    (p for p in schedule.programmes
-     if p.starts_at <= now < (p.ends_at or "9999")),
-    None,
-)
-```
-
-See `docs/patterns/scheduling.md` for the full broadcast scheduling pattern.
 
 See `docs/text-utilities.md` for the full text / parsing / classifier
 surface and `docs/models.md` for the model catalogue.
+
+---
+[Home](index.md) · [Overview →](overview.md)

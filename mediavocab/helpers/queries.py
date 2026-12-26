@@ -7,9 +7,12 @@ from __future__ import annotations
 
 from typing import Dict, Iterable, List, Optional
 
+from mediavocab._iso_date import iso_compare
 from mediavocab.taxonomy import RelationRole, WorkRelationKind, ReleaseRelationKind
 from mediavocab.models.entity import Credit, EntityRef
+from mediavocab.models.license import allows_commercial, is_open, requires_attribution
 from mediavocab.models.work import Release, Work, WorkRelation, ReleaseRelation
+from mediavocab.text.compare import work_hash
 
 
 def credits_with_role(work: Work, relation_role: RelationRole) -> List[Credit]:
@@ -67,9 +70,11 @@ def episodes_of(series: Work, all_works: Iterable[Work]) -> List[Work]:
 
     The match is by ``series_title`` (canonical name) — consumers
     that promote ``Entity(kind=SERIES)`` should pre-resolve to the
-    canonical name before calling.
+    canonical name before calling. A series without a title has no episode.
     """
     name = series.series_title or series.title
+    if not name:
+        return []
     eps = [
         w for w in all_works
         if w.episode is not None and (w.series_title or "") == name
@@ -83,23 +88,19 @@ def filmography_of(entity: EntityRef, all_works: Iterable[Work],
                    ) -> List[Work]:
     """Return Works on which the given Entity is credited.
 
-    Match by ``EntityRef.external_ids`` overlap (any shared, non-empty
-    key/value pair anchors the match) or, as a last resort, by name
-    equality. Optionally restrict to a specific role.
+    A shared kind of filled external ID decides: one equal value is a match, else
+    there is none. Without a shared kind the exact name decides.
+    Optionally restrict to a specific role.
     """
-    target_ids = {k: v for k, v in (entity.external_ids or {}).items() if v}
+    target_ids = {k: v for k, v in (entity.external_ids or {}).items() if v.strip()}
     out: List[Work] = []
     for w in all_works:
         for c in (w.credits or []):
             if relation_role is not None and c.relation_role != relation_role:
                 continue
-            cand_ids = c.entity.external_ids or {}
-            if any(target_ids.get(k) == v and v for k, v in cand_ids.items()):
-                out.append(w)
-                break
-            if cand_ids and target_ids:
-                continue  # had IDs that didn't overlap → not a match
-            if c.entity.name and c.entity.name == entity.name:
+            shared = [k for k, v in c.entity.external_ids.items() if v.strip() and k in target_ids]
+            if (any(c.entity.external_ids[k] == target_ids[k] for k in shared) if shared
+                    else c.entity.name and c.entity.name == entity.name):
                 out.append(w)
                 break
     return out
@@ -136,10 +137,6 @@ def derived_from(work: Work) -> List[WorkRelation]:
     return relations_of_kind(work, WorkRelationKind.DERIVED_FROM)
 
 
-#: Backward-compatible alias for derived_from().
-all_cuts = derived_from
-
-
 def release_variants(release: Release) -> List[ReleaseRelation]:
     """All SUPERSEDES ReleaseRelations on the Release."""
     return [r for r in (release.relations or []) if r.kind == ReleaseRelationKind.SUPERSEDES]
@@ -156,7 +153,6 @@ def group_by_hash(works: Iterable[Work]) -> Dict[str, List[Work]]:
     Works that share a hash are likely duplicates (same title, year, media_type,
     etc.). Inspect each group to resolve conflicts or pick a canonical record.
     """
-    from mediavocab.text.compare import work_hash
     groups: Dict[str, List[Work]] = {}
     for w in works:
         h = work_hash(w)
@@ -169,64 +165,53 @@ def group_by_hash(works: Iterable[Work]) -> Dict[str, List[Work]]:
 # ---------------------------------------------------------------------------
 
 def is_available(release: Release, region: str = "", at: Optional[str] = None) -> bool:
-    """Return True iff `release` is available in `region` at time `at`.
+    """True if ``release`` is available in ``region`` at the time ``at``.
 
-    Args:
-        release: the Release to check.
-        region: ISO 3166-1 alpha-2 country code. Empty string = region not checked.
-        at: ISO date string (year, year-month, or full date). None = time not checked.
-
-    Rules applied in order:
-    1. If `region` given and release is region-locked and `region` not in
-       `regions_available` → False.
-    2. If `at` given and `available_from` set and `at` precedes it → False.
-    3. If `at` given and `available_until` set and `at` follows it → False.
-    4. If `at` given and `availability_windows` non-empty → True only if `at`
-       falls within at least one window (start ≤ at ≤ end).
-    5. Otherwise → True.
+    ``region`` is an ISO 3166-1 alpha-2 code and ``at`` an ISO year, month or
+    date; an empty value is not checked. A region-locked release needs its region
+    in ``regions_available``. A release with availability windows needs ``at``
+    inside one of them, and an end that is a year or a month includes all of it.
+    Else a year or a month is its first day, as in ``iso_compare``: an ``at`` of
+    "2026" is before a start of "2026-05".
     """
-    from mediavocab._iso_date import iso_compare
-
     if region and release.region_locked is True:
         if region.upper() not in [r.upper() for r in release.regions_available]:
             return False
 
-    if at is not None:
-        if release.available_from and iso_compare(at, str(release.available_from)) < 0:
+    if at and release.availability_windows:
+        in_window = False
+        for w in release.availability_windows:
+            start_ok = w.start is None or iso_compare(at, w.start) >= 0
+            # len < 10: a year (YYYY) or a month (YYYY-MM).
+            end_ok = (w.end is None or iso_compare(at, w.end) <= 0
+                      or (len(w.end) < 10 and at.startswith(w.end)))
+            if start_ok and end_ok:
+                in_window = True
+                break
+        if not in_window:
             return False
-        if release.available_until and iso_compare(at, str(release.available_until)) > 0:
-            return False
-        if release.availability_windows:
-            in_window = False
-            for w in release.availability_windows:
-                start_ok = w.start is None or iso_compare(at, w.start) >= 0
-                end_ok = w.end is None or iso_compare(at, w.end) <= 0
-                if start_ok and end_ok:
-                    in_window = True
-                    break
-            if not in_window:
-                return False
 
     return True
 
 
 # ---------------------------------------------------------------------------
-# License helpers (guard against Optional[License] = None)
+# License helpers — operate on the canonical `Release.license` SPDX string
+# (A7; §7.2). The string is the single source of truth.
 # ---------------------------------------------------------------------------
 
 def release_is_open(release: Release) -> bool:
     """True iff the release has a license and that license is open."""
-    return release.license.is_open() if release.license else False
+    return is_open(release.license) if release.license else False
 
 
 def release_requires_attribution(release: Release) -> bool:
     """True iff the release license requires attribution (unknown → True)."""
-    return release.license.attribution if release.license else True
+    return requires_attribution(release.license) if release.license else True
 
 
 def release_allows_commercial(release: Release) -> bool:
     """True iff the release license permits commercial use (unknown → False)."""
-    return release.license.commercial if release.license else False
+    return allows_commercial(release.license) if release.license else False
 
 
 __all__ = [
@@ -240,7 +225,7 @@ __all__ = [
     "relations_of_kind",
     "is_sequel_of",
     "is_part_of_series",
-    "derived_from", "all_cuts",
+    "derived_from",
     "release_variants",
     "group_by_hash",
     "is_available",

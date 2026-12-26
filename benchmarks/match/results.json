@@ -1,0 +1,676 @@
+{
+ "mediavocab": "4.2.2a1",
+ "headline": {
+  "positive": 1057,
+  "negative": 1142,
+  "precision": 0.9906,
+  "recall": 0.8959,
+  "f1": 0.9409,
+  "signal_hash_equal": 0.0596,
+  "match_key_equal": 0.8486,
+  "match_key_collision": 0.4842
+ },
+ "headline_without_one_side_lacks": {
+  "positive": 553,
+  "negative": 1142,
+  "precision": 0.9803,
+  "recall": 0.8119,
+  "f1": 0.8882,
+  "signal_hash_equal": 0.1139,
+  "match_key_equal": 0.7107,
+  "match_key_collision": 0.4842
+ },
+ "headline_without_hard": {
+  "positive": 924,
+  "negative": 868,
+  "precision": 0.9891,
+  "recall": 0.8864,
+  "f1": 0.9349,
+  "signal_hash_equal": 0.0292,
+  "match_key_equal": 0.9026,
+  "match_key_collision": 0.5276
+ },
+ "headline_without_hard_or_one_side_lacks": {
+  "positive": 420,
+  "negative": 868,
+  "precision": 0.9727,
+  "recall": 0.7643,
+  "f1": 0.856,
+  "signal_hash_equal": 0.0643,
+  "match_key_equal": 0.7857,
+  "match_key_collision": 0.5276
+ },
+ "all_pairs": {
+  "positive": 1205,
+  "negative": 1142,
+  "precision": 0.9906,
+  "recall": 0.7867,
+  "f1": 0.877,
+  "signal_hash_equal": 0.0523,
+  "match_key_equal": 0.7444,
+  "match_key_collision": 0.4842
+ },
+ "false_matches": {
+  "anime/other_title": {
+   "pairs": 12,
+   "false_matches": 0
+  },
+  "anime/sequel_season_or_remake": {
+   "pairs": 60,
+   "false_matches": 0
+  },
+  "anime/spin_off": {
+   "pairs": 17,
+   "false_matches": 0
+  },
+  "book/cut_title": {
+   "pairs": 14,
+   "false_matches": 0
+  },
+  "book/other_title": {
+   "pairs": 15,
+   "false_matches": 0
+  },
+  "book/same_author_other_volume": {
+   "pairs": 60,
+   "false_matches": 0
+  },
+  "book/same_title_other_author": {
+   "pairs": 128,
+   "false_matches": 0
+  },
+  "episode/other_season": {
+   "pairs": 40,
+   "false_matches": 0
+  },
+  "episode/same_episode_title": {
+   "pairs": 44,
+   "false_matches": 0
+  },
+  "episode/two_parts": {
+   "pairs": 40,
+   "false_matches": 0
+  },
+  "film/cut": {
+   "pairs": 20,
+   "false_matches": 0
+  },
+  "film/film_and_series": {
+   "pairs": 40,
+   "false_matches": 0
+  },
+  "film/other_title": {
+   "pairs": 24,
+   "false_matches": 0
+  },
+  "film/remake": {
+   "pairs": 90,
+   "false_matches": 1
+  },
+  "film/remake_near_runtime": {
+   "pairs": 61,
+   "false_matches": 0
+  },
+  "film/same_title_film": {
+   "pairs": 2,
+   "false_matches": 0
+  },
+  "film/sequel": {
+   "pairs": 90,
+   "false_matches": 0
+  },
+  "film/spin_off": {
+   "pairs": 36,
+   "false_matches": 0
+  },
+  "music/edition_or_namesake": {
+   "pairs": 60,
+   "false_matches": 6
+  },
+  "music/name_inside_name": {
+   "pairs": 6,
+   "false_matches": 0
+  },
+  "music/other_title": {
+   "pairs": 15,
+   "false_matches": 0
+  },
+  "music/same_title_other_artist": {
+   "pairs": 90,
+   "false_matches": 0
+  },
+  "series/cut_title": {
+   "pairs": 5,
+   "false_matches": 0
+  },
+  "series/other_title": {
+   "pairs": 12,
+   "false_matches": 0
+  },
+  "series/remake_or_namesake": {
+   "pairs": 127,
+   "false_matches": 2
+  },
+  "series/spin_off": {
+   "pairs": 34,
+   "false_matches": 0
+  }
+ },
+ "by_medium": {
+  "anime": {
+   "positive": 125,
+   "negative": 89,
+   "precision": 1.0,
+   "recall": 0.792,
+   "f1": 0.8839,
+   "signal_hash_equal": 0.032,
+   "match_key_equal": 0.72,
+   "match_key_collision": 0.1236
+  },
+  "book": {
+   "positive": 159,
+   "negative": 217,
+   "precision": 1.0,
+   "recall": 0.8679,
+   "f1": 0.9293,
+   "signal_hash_equal": 0.0189,
+   "match_key_equal": 0.6604,
+   "match_key_collision": 0.5899
+  },
+  "episode": {
+   "positive": 82,
+   "negative": 124,
+   "precision": 1.0,
+   "recall": 0.9878,
+   "f1": 0.9939,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.9268,
+   "match_key_collision": 0.5806
+  },
+  "film": {
+   "positive": 380,
+   "negative": 363,
+   "precision": 0.9972,
+   "recall": 0.9211,
+   "f1": 0.9576,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.9474,
+   "match_key_collision": 0.4077
+  },
+  "game": {
+   "positive": 21,
+   "negative": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "signal_hash_equal": 0.2381,
+   "match_key_equal": 0.2381,
+   "match_key_collision": null
+  },
+  "music": {
+   "positive": 148,
+   "negative": 171,
+   "precision": 0.9562,
+   "recall": 0.8851,
+   "f1": 0.9193,
+   "signal_hash_equal": 0.2905,
+   "match_key_equal": 0.9459,
+   "match_key_collision": 0.6784
+  },
+  "series": {
+   "positive": 142,
+   "negative": 178,
+   "precision": 0.9845,
+   "recall": 0.8944,
+   "f1": 0.9373,
+   "signal_hash_equal": 0.0563,
+   "match_key_equal": 0.8521,
+   "match_key_collision": 0.4382
+  }
+ },
+ "by_medium_without_one_side_lacks": {
+  "anime": {
+   "positive": 52,
+   "negative": 89,
+   "precision": 1.0,
+   "recall": 0.5192,
+   "f1": 0.6835,
+   "signal_hash_equal": 0.0769,
+   "match_key_equal": 0.3269,
+   "match_key_collision": 0.1236
+  },
+  "book": {
+   "positive": 155,
+   "negative": 217,
+   "precision": 1.0,
+   "recall": 0.8645,
+   "f1": 0.9273,
+   "signal_hash_equal": 0.0194,
+   "match_key_equal": 0.6516,
+   "match_key_collision": 0.5899
+  },
+  "episode": {
+   "positive": 15,
+   "negative": 124,
+   "precision": 1.0,
+   "recall": 0.9333,
+   "f1": 0.9655,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.6,
+   "match_key_collision": 0.5806
+  },
+  "film": {
+   "positive": 139,
+   "negative": 363,
+   "precision": 0.991,
+   "recall": 0.7914,
+   "f1": 0.88,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.8561,
+   "match_key_collision": 0.4077
+  },
+  "game": {
+   "positive": 21,
+   "negative": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "signal_hash_equal": 0.2381,
+   "match_key_equal": 0.2381,
+   "match_key_collision": null
+  },
+  "music": {
+   "positive": 114,
+   "negative": 171,
+   "precision": 0.9434,
+   "recall": 0.8772,
+   "f1": 0.9091,
+   "signal_hash_equal": 0.3772,
+   "match_key_equal": 0.9298,
+   "match_key_collision": 0.6784
+  },
+  "series": {
+   "positive": 57,
+   "negative": 178,
+   "precision": 0.9556,
+   "recall": 0.7544,
+   "f1": 0.8431,
+   "signal_hash_equal": 0.1404,
+   "match_key_equal": 0.6316,
+   "match_key_collision": 0.4382
+  }
+ },
+ "by_kind": {
+  "negative/cut": {
+   "pairs": 20,
+   "share_of_side": 0.0175,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.05
+  },
+  "negative/cut_title": {
+   "pairs": 19,
+   "share_of_side": 0.0166,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "negative/edition_or_namesake": {
+   "pairs": 60,
+   "share_of_side": 0.0525,
+   "compare_signals_match": 0.1,
+   "signal_hash_equal": 0.0833,
+   "match_key_equal": 0.4167
+  },
+  "negative/film_and_series": {
+   "pairs": 40,
+   "share_of_side": 0.035,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "negative/name_inside_name": {
+   "pairs": 6,
+   "share_of_side": 0.0053,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.8333
+  },
+  "negative/other_season": {
+   "pairs": 40,
+   "share_of_side": 0.035,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "negative/other_title": {
+   "pairs": 78,
+   "share_of_side": 0.0683,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "negative/remake": {
+   "pairs": 90,
+   "share_of_side": 0.0788,
+   "compare_signals_match": 0.0111,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.9444
+  },
+  "negative/remake_near_runtime": {
+   "pairs": 61,
+   "share_of_side": 0.0534,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 1.0
+  },
+  "negative/remake_or_namesake": {
+   "pairs": 127,
+   "share_of_side": 0.1112,
+   "compare_signals_match": 0.0157,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.6142
+  },
+  "negative/same_author_other_volume": {
+   "pairs": 60,
+   "share_of_side": 0.0525,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "negative/same_episode_title": {
+   "pairs": 44,
+   "share_of_side": 0.0385,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 1.0
+  },
+  "negative/same_title_film": {
+   "pairs": 2,
+   "share_of_side": 0.0018,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.5
+  },
+  "negative/same_title_other_artist": {
+   "pairs": 90,
+   "share_of_side": 0.0788,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.9556
+  },
+  "negative/same_title_other_author": {
+   "pairs": 128,
+   "share_of_side": 0.1121,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 1.0
+  },
+  "negative/sequel": {
+   "pairs": 90,
+   "share_of_side": 0.0788,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "negative/sequel_season_or_remake": {
+   "pairs": 60,
+   "share_of_side": 0.0525,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.1833
+  },
+  "negative/spin_off": {
+   "pairs": 87,
+   "share_of_side": 0.0762,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "negative/two_parts": {
+   "pairs": 40,
+   "share_of_side": 0.035,
+   "compare_signals_match": 0.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.7
+  },
+  "positive/accent": {
+   "pairs": 9,
+   "share_of_side": 0.0075,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 0.1111,
+   "match_key_equal": 1.0
+  },
+  "positive/and_sign": {
+   "pairs": 6,
+   "share_of_side": 0.005,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "positive/apostrophe": {
+   "pairs": 5,
+   "share_of_side": 0.0041,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 0.2,
+   "match_key_equal": 0.8
+  },
+  "positive/article_position": {
+   "pairs": 7,
+   "share_of_side": 0.0058,
+   "compare_signals_match": 0.8571,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "positive/different_title": {
+   "pairs": 148,
+   "share_of_side": 0.1228,
+   "compare_signals_match": 0.0068,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "positive/digits_and_signs": {
+   "pairs": 15,
+   "share_of_side": 0.0124,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 0.2,
+   "match_key_equal": 0.8
+  },
+  "positive/number_spelling": {
+   "pairs": 31,
+   "share_of_side": 0.0257,
+   "compare_signals_match": 0.9355,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "positive/one_side_lacks": {
+   "pairs": 504,
+   "share_of_side": 0.4183,
+   "compare_signals_match": 0.9881,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 1.0
+  },
+  "positive/other_language": {
+   "pairs": 80,
+   "share_of_side": 0.0664,
+   "compare_signals_match": 0.8,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.9
+  },
+  "positive/packaging_word": {
+   "pairs": 48,
+   "share_of_side": 0.0398,
+   "compare_signals_match": 1.0,
+   "signal_hash_equal": 0.6458,
+   "match_key_equal": 0.7917
+  },
+  "positive/runtime_differs": {
+   "pairs": 52,
+   "share_of_side": 0.0432,
+   "compare_signals_match": 0.8846,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 1.0
+  },
+  "positive/same_title": {
+   "pairs": 158,
+   "share_of_side": 0.1311,
+   "compare_signals_match": 0.9557,
+   "signal_hash_equal": 0.1646,
+   "match_key_equal": 1.0
+  },
+  "positive/subtitle_or_article": {
+   "pairs": 32,
+   "share_of_side": 0.0266,
+   "compare_signals_match": 0.3438,
+   "signal_hash_equal": 0.0312,
+   "match_key_equal": 0.2188
+  },
+  "positive/title_variant": {
+   "pairs": 59,
+   "share_of_side": 0.049,
+   "compare_signals_match": 0.2881,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0339
+  },
+  "positive/volume_spelling": {
+   "pairs": 12,
+   "share_of_side": 0.01,
+   "compare_signals_match": 0.8333,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 0.0
+  },
+  "positive/year_differs_more": {
+   "pairs": 21,
+   "share_of_side": 0.0174,
+   "compare_signals_match": 0.7143,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 1.0
+  },
+  "positive/year_off_by_one": {
+   "pairs": 18,
+   "share_of_side": 0.0149,
+   "compare_signals_match": 0.9444,
+   "signal_hash_equal": 0.0,
+   "match_key_equal": 1.0
+  }
+ },
+ "hand": {
+  "positive": 13,
+  "negative": 19,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "signal_hash_equal": 0.3846,
+  "match_key_equal": 0.6923,
+  "match_key_collision": 0.5263,
+  "by_kind": {
+   "negative/ft_length": {
+    "pairs": 6,
+    "share_of_side": 0.3158,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   },
+   "negative/ordinal": {
+    "pairs": 1,
+    "share_of_side": 0.0526,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   },
+   "negative/other_artist": {
+    "pairs": 8,
+    "share_of_side": 0.4211,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 1.0
+   },
+   "negative/version_mark": {
+    "pairs": 1,
+    "share_of_side": 0.0526,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 1.0,
+    "match_key_equal": 1.0
+   },
+   "negative/volume_mark": {
+    "pairs": 3,
+    "share_of_side": 0.1579,
+    "compare_signals_match": 0.0,
+    "signal_hash_equal": 0.3333,
+    "match_key_equal": 0.3333
+   },
+   "positive/artist_form": {
+    "pairs": 4,
+    "share_of_side": 0.3077,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 1.0
+   },
+   "positive/ft_credit": {
+    "pairs": 4,
+    "share_of_side": 0.3077,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 1.0,
+    "match_key_equal": 1.0
+   },
+   "positive/live_in_subtitle": {
+    "pairs": 1,
+    "share_of_side": 0.0769,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 1.0,
+    "match_key_equal": 1.0
+   },
+   "positive/number_words": {
+    "pairs": 1,
+    "share_of_side": 0.0769,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   },
+   "positive/volume_form": {
+    "pairs": 3,
+    "share_of_side": 0.2308,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   }
+  }
+ },
+ "aka": {
+  "positive": 150,
+  "negative": 49,
+  "precision": 0.8108,
+  "recall": 1.0,
+  "f1": 0.8955,
+  "signal_hash_equal": 0.0,
+  "match_key_equal": 0.0,
+  "match_key_collision": 0.0,
+  "by_kind": {
+   "negative/series_name": {
+    "pairs": 33,
+    "share_of_side": 0.6735,
+    "compare_signals_match": 0.9394,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   },
+   "negative/shared_other_title": {
+    "pairs": 16,
+    "share_of_side": 0.3265,
+    "compare_signals_match": 0.25,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   },
+   "positive/only_the_other_title": {
+    "pairs": 150,
+    "share_of_side": 1.0,
+    "compare_signals_match": 1.0,
+    "signal_hash_equal": 0.0,
+    "match_key_equal": 0.0
+   }
+  }
+ },
+ "match_quality_without_aka": {
+  "0.9": 6,
+  "0.6": 66
+ }
+}

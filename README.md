@@ -1,138 +1,76 @@
 # mediavocab
+<!-- agent-hint
+covers: what mediavocab does, the install, one example and the main documentation pages
+source: pyproject.toml, mediavocab/models/, mediavocab/text/compare.py
+generated: no
+verify: python -m pytest -q tests/test_docs_examples.py
+see: docs/index.md
+-->
 
-Reference vocabulary and pydantic data model for cataloguing media works:
-movies, music, books, comics, games, podcasts, audio dramas, radio,
-sound effects, and procedural ambient streams — all in a single shared
-schema.
+mediavocab is a Python data model for media works, so that programs can describe a film, a song, a book or a radio station in one way and compare two descriptions.
 
-`mediavocab` is a foundation library. It defines the *vocabulary* (enums,
-genre constants) and the *structural models* (Work, Release, Entity, Credit,
-Membership, Appearance). Application logic — provider clients, resolvers,
-playback, UI — lives outside this package.
+It holds a vocabulary (fixed lists of values) and data models only. It sends no request and plays nothing: clients, resolvers and
+players are other packages.
+
+A `Work` is what was made. A `Release` is one way to get it, such as a disc, a file or a stream.
+A credit of a `Work` names its `Entity` with a short `EntityRef`.
+The [start page](https://github.com/TigreGotico/mediavocab/blob/dev/docs/index.md) shows the three in a figure.
 
 ## Install
 
 ```bash
-pip install mediavocab
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow mediavocab
 ```
-
-The only runtime dependency is `pydantic>=2`. The `taxonomy/` and `text/`
-subpackages import nothing beyond the stdlib, so they are safe to vendor in
-minimal environments.
 
 ## Quickstart
 
 ```python
 from mediavocab import (
-    Credit, CreditSection, EntityKind, EntityRef, MediaType,
-    RelationRole, Release, VariantKind, Work, WorkRelation, WorkRelationKind,
+    Credit, EntityKind, EntityRef, MediaType, RelationRole, Release, Work,
 )
-from mediavocab.text import score, work_hash
+from mediavocab.text import compare, score
 
-# Each cut is its own Work (spec §3.4); director's cut links via WorkRelation.
-theatrical = Work(
-    title="Blade Runner", media_type=MediaType.MOVIE,
-    year=1982, runtime=117 * 60.0, production_country="US",
-    variant_kind=VariantKind.THEATRICAL,
+film = Work(
+    title="Blade Runner", media_type=MediaType.MOVIE, year=1982, runtime=117 * 60,
     credits=[Credit(
         entity=EntityRef(name="Ridley Scott", kind=EntityKind.PERSON),
-        role="Director", relation_role=RelationRole.DIRECTOR,
-        section=CreditSection.PRINCIPAL,
+        relation_role=RelationRole.DIRECTOR,
     )],
 )
-directors = Work(
-    title="Blade Runner", media_type=MediaType.MOVIE,
-    year=1992, runtime=116 * 60.0, production_country="US",
-    variant_kind=VariantKind.DIRECTORS,
-    relations=[WorkRelation(kind=WorkRelationKind.DERIVED_FROM, target=theatrical)],
-)
+disc = Release(work=film, container="Blu-ray", region="US",
+               uri="file:///films/blade-runner.mkv")
 
-# A Release manifests a Work — many formats, mirrors, packages per Work.
-bluray = Release(work=theatrical, container="Blu-ray", region="US",
-                 uri="file:///library/blade-runner.mkv")
+# A record from another source, with other capitals, no runtime and no credits.
+found = Work(title="blade runner", media_type=MediaType.MOVIE, year=1982)
 
-print(work_hash(theatrical))            # stable SHA-256 identity hash
-print(score(theatrical, theatrical))    # 1.0 (self-match)
+print(score(film, found))                      # 1.0
+print(compare(film, found))                    # []
+print(disc.work.title, "-", disc.container)    # Blade Runner - Blu-ray
+
+# Two films with one title are two records: the years disagree.
+old = Work(title="Dune", media_type=MediaType.MOVIE, year=1984)
+new = Work(title="Dune", media_type=MediaType.MOVIE, year=2021)
+print(score(new, old))                         # 0.5
+print(compare(new, old))                       # [Conflict(field='year', ours=2021, theirs=1984)]
 ```
 
-More walked-through examples in [`examples/`](./examples/) covering albums,
-band lineups, radio stations, IoT device routing, work comparison, the
-pipeline-sentinel `NOT_MEDIA` / `CONTROL` flow, and broadcast schedules.
+`score` gives the likeness of two records, from 0 to 1. `compare` gives the list of conflicts,
+so `[]` says that no field conflicts.
 
-## What's in the box
+More scripts are in [`examples/`](https://github.com/TigreGotico/mediavocab/tree/dev/examples).
 
-| Module | Contents |
-|---|---|
-| `mediavocab.taxonomy` | `MediaType` (+ `PIPELINE_SENTINELS`), `VariantKind`, `ReleasePackaging`, `EntityKind`, `OrganisationKind`, `RelationRole`, `CreditSection`, `MembershipKind`, `TemporalState`, `ReleaseStatus`, `StreamMode`, `WorkRelationKind`, `ReleaseRelationKind`, `ContentForm`, `ProgrammeFormat`, `AccessibilityKind`, `PlaybackType`, plus `GENRE_*` string constants. Zero deps. |
-| `mediavocab.models` | `Work`, `Release`, `Appearance`, `Chapter`, `AccessibilityTrack`, `AvailabilityWindow`, `LocalizedTitle`, `WorkRelation`, `ReleaseRelation`, `Entity`, `EntityRef`, `Membership`, `Credit`, `Programme`, `Schedule`, `ExternalIds`, `License`, `Signals`. Pydantic v2. |
-| `mediavocab.text` | Normalisation, fuzzy matching, work / release comparison and scoring, SHA-256 identity hashes (`work_hash` / `release_hash`), merge with `MergeStrategy` / `IdentityConflict`, title parser, content classifier, ISO 639 / 3166 / 8601 / ISBN helpers. Stdlib only. |
-| `mediavocab.helpers` | Classifier predicates (`is_not_media`, `is_device_entity`, `is_continuous_release`), credit lookups (`director`, `author`, `performers`, `filmography_of`, `episodes_of`), and release ranking (`quality_score`, `best_release`). Non-normative. |
+## Documentation
 
-## Design highlights
+| Page | Read it for |
+| :--- | :--- |
+| [Start page](https://github.com/TigreGotico/mediavocab/blob/dev/docs/index.md) | the reading order of all pages |
+| [Quickstart](https://github.com/TigreGotico/mediavocab/blob/dev/docs/quickstart.md) | a walk-through of the main models |
+| [Specification](https://github.com/TigreGotico/mediavocab/blob/dev/docs/mediavocab_spec.md) | the rules that the code implements |
 
-- **A type earns its place by changing the schema (A1).** `SOUND_EFFECT`,
-  `PROCEDURAL_AMBIENT`, `AUDIO_DRAMA`, `MUSIC_VIDEO`, etc. each catalogue
-  against different external databases or with different runtime tolerances.
-- **Devices are entities, not works (A3).** `EntityKind.DEVICE` represents
-  physical playback endpoints. The Work is still a RADIO/MOVIE/MUSIC; the
-  device is how the consumer routes playback. A receiver-class device
-  additionally has a `Work` counterpart for *"turn on the radio"* invocation.
-- **Pipeline sentinels never reach a canonical Work (T8).** `MediaType.GENERIC`,
-  `NOT_MEDIA`, and `CONTROL` live on the resolver bag and are rejected at
-  `Work` construction.
-- **Each cut is its own Work (§3.4).** Theatrical, director's, extended,
-  remaster, fanedit — restructurings of the canonical artefact each get a
-  new Work linked by `WorkRelation`. `ReleasePackaging` (deluxe / reissue /
-  box-set / bootleg) is independent — that's how an edition ships.
-- **`PlaybackType` is derived from `MediaType` (A6).** `AUDIO` / `VIDEO` /
-  `PAGED` / `INTERACTIVE` routes resolver dispatch by playback intent. Never
-  persisted on Work or Release. Declare
-  `playback_type: ClassVar[Set[PlaybackType]]` on each provider.
-- **Genre is a free `List[str]`** with canonical spellings in
-  `mediavocab.taxonomy.genre`. ASMR, ambient, anime, adult, etc. are genre
-  tags applied across multiple media types — not types of their own (T1).
-  Programme formats (documentary, concert, talk show) live in
-  `ProgrammeFormat`, not in genres.
-
-See [`docs/`](./docs/) for full reference and pattern guides.
-
-## Workspace position
-
-`mediavocab` sits at the bottom of the stack. Every other package in
-this workspace depends on it:
-
-```
-                          mediavocab
-                              ▲
-        ┌───────────┬─────────┼─────────┬───────────┐
-        │           │         │         │           │
-      tutubo   pyfanedit   pymetal   pyo*…       py_bandcamp / nuvem-de-som
-        ▲           ▲         ▲                       ▲
-        └────────┬──┴─────────┴───────────────────────┘
-                 │
-              metadatarr  ◄── canonical resolver, ships every provider above
-                 ▲
-                 │
-           media-archivist  ◄── source-DB orchestrator + sidecars + CLI/server
-```
-
-- **mediavocab**: vocabulary + structural models (this package).
-- **tutubo**, **pyfanedit**, **pymetal**, **py_bandcamp**, **nuvem_de_som**,
-  **radiosoma**, **tunein**, **audiobooker**: API clients / scrapers. Each
-  emits `mediavocab.Work` / `Release` / `Entity` directly.
-- **metadatarr**: cross-source resolver framework. Bundles every
-  first-party scraper as a hard runtime dep (no extras juggling) and
-  ships ~24 providers under `metadatarr.resolve.providers`.
-- **media-archivist**: local source-DB indexer / canonicalizer /
-  CLI / web server. Consumes metadatarr's resolver.
-
-## Testing
-
-```bash
-pip install -e ".[test]"
-pytest -q
-```
+Contributors: [AGENTS.md](https://github.com/TigreGotico/mediavocab/blob/dev/AGENTS.md) gives the repo map and the test commands.
 
 ## License
 
-Apache 2.0. See [LICENSE](./LICENSE).
+Apache 2.0. See [LICENSE](https://github.com/TigreGotico/mediavocab/blob/dev/LICENSE).

@@ -19,7 +19,7 @@ from mediavocab.models.work import AvailabilityWindow, WorkRelation, ReleaseRela
 from mediavocab.taxonomy import WorkRelationKind, ReleaseRelationKind
 from mediavocab.text import IDENTITY_FIELDS, NORMALISE_TITLE_VERSION
 from mediavocab.helpers import (
-    relations_of_kind, is_sequel_of, is_part_of_series, all_cuts,
+    relations_of_kind, is_sequel_of, is_part_of_series, derived_from,
     release_variants,
 )
 
@@ -211,13 +211,13 @@ def test_is_part_of_series():
     assert is_part_of_series(entry)
 
 
-def test_all_cuts_returns_derived_from():
+def test_derived_from_returns_derived_from():
     theatrical = _movie()
     directors = _movie("Blade Runner: Final Cut")
     directors = directors.model_copy(update={
         "relations": [WorkRelation(kind=WorkRelationKind.DERIVED_FROM, target=theatrical)]
     })
-    cuts = all_cuts(directors)
+    cuts = derived_from(directors)
     assert len(cuts) == 1
     assert cuts[0].kind == WorkRelationKind.DERIVED_FROM
 
@@ -278,7 +278,7 @@ def test_identity_fields_excludes_non_identity():
 
 def test_normalise_title_version_is_int():
     assert isinstance(NORMALISE_TITLE_VERSION, int)
-    assert NORMALISE_TITLE_VERSION >= 1
+    assert NORMALISE_TITLE_VERSION == 3
 
 
 def test_token_sort_ratio_handles_article_reordering():
@@ -286,6 +286,16 @@ def test_token_sort_ratio_handles_article_reordering():
     assert token_sort_ratio("The Dark Knight", "Dark Knight, The") > 0.95
     assert token_sort_ratio("Lord of the Rings", "The Lord of the Rings") > 0.85
     assert token_sort_ratio("Completely Different", "Nothing Similar") < 0.5
+
+
+def test_score_breakdown_total_equals_score_with_a_runtime_mismatch():
+    from mediavocab.text import score, score_breakdown
+    a = Work(title="Blade Runner", media_type=MediaType.MOVIE, runtime=100)
+    b = Work(title="Blade Runner", media_type=MediaType.MOVIE, runtime=9000)
+    bd = score_breakdown(a, b)
+    assert score(a, b) == 1.0
+    assert bd.total == 1.0
+    assert bd.runtime == 0.5
 
 
 def test_score_breakdown_total_matches_score():
@@ -349,8 +359,10 @@ def test_is_available_region_locked():
 
 def test_is_available_date_bounds():
     from mediavocab.helpers import is_available
+    from mediavocab import AvailabilityWindow
     r = Release(work=Work(title="x", media_type=MediaType.MOVIE),
-                available_from="2025-01", available_until="2026-12")
+                availability_windows=[AvailabilityWindow(start="2025-01",
+                                                         end="2026-12")])
     assert is_available(r, at="2025-06") is True
     assert is_available(r, at="2024-12") is False
     assert is_available(r, at="2027-01") is False
@@ -380,7 +392,7 @@ def test_work_from_signals():
 
 
 def test_normalise_title_golden_values():
-    """NORMALISE_TITLE_VERSION=1 golden values — changing any output is a breaking change."""
+    """NORMALISE_TITLE_VERSION=3 golden values — changing any output is a breaking change."""
     from mediavocab.text import normalise_title
     # ASCII + punctuation
     assert normalise_title("") == ""
@@ -402,3 +414,13 @@ def test_normalise_title_golden_values():
     assert normalise_title("君の名は。") == "君の名は"               # Japanese full-stop stripped as punctuation
     assert normalise_title("مدينة الألوان") == "مدينة الالوان"     # Arabic hamza-above stripped
     assert normalise_title("Ἰλιάς") == "ιλιας"                    # Ancient Greek — diacritics stripped, lowercased
+
+
+def test_from_signals_keeps_content_form():
+    from mediavocab import ContentForm, Signals
+    from mediavocab.text import work_hash
+    w = Work.from_signals(Signals(title="Dune", medium=MediaType.MOVIE,
+                                  content_form=ContentForm.TRAILER))
+    assert w.content_form is ContentForm.TRAILER
+    assert work_hash(w) == work_hash(Work(title="Dune", media_type=MediaType.MOVIE,
+                                          content_form=ContentForm.TRAILER))

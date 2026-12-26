@@ -20,24 +20,24 @@ from mediavocab.text import work_hash, release_hash
 def _works():
     return {
         "movie_full": Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982,
-                           production_country="US", language="en", runtime=117.0,
+                           country="US", language="en", runtime=117.0,
                            variant_kind=VariantKind.DIRECTORS, edition="Final Cut",
                            source_format="bluray"),
         "movie_trailer": Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982,
-                              production_country="US", content_form=ContentForm.TRAILER),
+                              country="US", content_form=ContentForm.TRAILER),
         "music": Work(title="Battery", media_type=MediaType.MUSIC, year=1986,
-                      publication_country="US", language="en", runtime=312.0),
+                      country="US", language="en", runtime=312.0),
         "radio": Work(title="BBC Radio 4", media_type=MediaType.RADIO,
-                      broadcaster_country="GB", language="en"),
+                      country="GB", language="en"),
         "episode": Work(title="Ozymandias", media_type=MediaType.EPISODIC_SERIES,
                         series_title="Breaking Bad", season=5, episode=14, year=2013),
-        "book": Work(title="Dune", media_type=MediaType.BOOK, publication_country="US",
+        "book": Work(title="Dune", media_type=MediaType.BOOK, country="US",
                      language="en", year=1965),
     }
 
 
 WORK_HASH_GOLDEN = {
-    "movie_full": "41d68846e36ce186dec7bf407c2d294fe68758371a644a8d19ba4a08f3755019",
+    "movie_full": "52225690ef3a07cfc580de4d8d669996bd8676064e30f410fca9152d2f3a7461",
     "movie_trailer": "72986379271b5ed541a5cb2f4abaa206076c96f0aa3ffc5cde7439d500c05fd4",
     "music": "4dcd85a37377a85bb7278c9aaefe8324094a25bb9e500df890f2cb0ab9c683df",
     "radio": "a6d9a4309eb1cb2efb2ff5a014d63bdcb98becf6ed156fafcd21d52f207dfab5",
@@ -46,8 +46,8 @@ WORK_HASH_GOLDEN = {
 }
 
 
-_MUSIC = Work(title="Battery", media_type=MediaType.MUSIC, year=1986, publication_country="US")
-_MOVIE = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982, production_country="US")
+_MUSIC = Work(title="Battery", media_type=MediaType.MUSIC, year=1986, country="US")
+_MOVIE = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982, country="US")
 
 
 def _releases():
@@ -84,6 +84,21 @@ def test_release_hash_golden():
         "release_hash digests changed — release identity is no longer stable. "
         "If this is an intended breaking change, regenerate the golden values."
     )
+
+
+# Digests written out from spec §6.3 by hand (13 inputs joined by \x1f, SHA-256).
+_TITLE_GOLDEN = [
+    ({"title": "Das Geschäft mit dem Tod", "media_type": MediaType.MOVIE},
+     "c6956dd2294397c40125a27a75f9a096611219d5e45a1ede1020f764427b6a1e"),
+    ({"title": "[REC]", "media_type": MediaType.MOVIE, "year": 2007},
+     "2241b290905f9c2daec9912371e79c2648439a06a19785933c1b7e92b0c2ace7"),
+    ({"title": "हिन्दी फिल्म", "media_type": MediaType.MOVIE, "language": "hi"},
+     "8e2b70e17d891d90056779ee749de1eba8fc0d00f60b2009ca4d3b3f573e6739"),
+]
+
+
+def test_work_hash_golden_for_titles():
+    assert [work_hash(Work(**kw)) for kw, _ in _TITLE_GOLDEN] == [d for _, d in _TITLE_GOLDEN]
 
 
 def test_codec_container_normalisation_collides():

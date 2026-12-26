@@ -16,7 +16,7 @@ from mediavocab.text import work_hash, release_hash
 def _work():
     return Work(
         title="Blade Runner", media_type=MediaType.MOVIE, year=1982,
-        production_country="US", language="en", runtime=117.0,
+        country="US", language="en", runtime=117.0,
         content_form=ContentForm.PRIMARY, variant_kind=VariantKind.DIRECTORS,
         edition="Final Cut", source_format="bluray",
         content_genres=["sci_fi"], aka=["Blade Runner: The Final Cut"],

@@ -19,7 +19,6 @@ from mediavocab.text.compare import (
     TITLE_MIN,
     ARTIST_MIN,
     YEAR_WINDOW,
-    RUNTIME_TOLERANCE_S,
     RUNTIME_HASH_QUANTUM_S,
     QUANTUM_SKIP,
     IDENTITY_FIELDS,
@@ -30,6 +29,7 @@ from mediavocab.text.compare import (
     compare,
     score,
     score_breakdown,
+    match_keys,
     merge,
     merge_all,
     merge_releases,
@@ -50,6 +50,7 @@ from mediavocab.text.isbn import (
 )
 from mediavocab.text.title_parse import parse_title, TitleParseResult
 from mediavocab.text.classify import classify_video, extract_tags, ClassificationResult
+from mediavocab.text.service import service_queries
 from mediavocab._iso_date import IsoDate, parse_iso_date
 
 __all__ = [
@@ -60,10 +61,10 @@ __all__ = [
     "normalise_codec", "normalise_container",
     "normalise_country", "normalise_language",
     "TITLE_MIN", "ARTIST_MIN", "YEAR_WINDOW",
-    "RUNTIME_TOLERANCE_S", "RUNTIME_HASH_QUANTUM_S", "QUANTUM_SKIP",
+    "RUNTIME_HASH_QUANTUM_S", "QUANTUM_SKIP",
     "IDENTITY_FIELDS",
     "IdentityConflict", "MergeStrategy", "DEFAULT_STRATEGY",
-    "ScoreBreakdown", "compare", "score", "score_breakdown",
+    "ScoreBreakdown", "compare", "score", "score_breakdown", "match_keys",
     "merge", "merge_all", "merge_releases",
     "country_slot",
     "work_hash", "release_hash",
@@ -72,5 +73,6 @@ __all__ = [
     "isbn10_to_13", "isbn13_to_10", "normalize_isbn",
     "parse_title", "TitleParseResult",
     "ClassificationResult", "classify_video", "extract_tags",
+    "service_queries",
     "IsoDate", "parse_iso_date",
 ]

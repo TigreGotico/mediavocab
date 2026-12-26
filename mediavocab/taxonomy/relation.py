@@ -1,15 +1,11 @@
-"""RelationRole, CreditSection, WorkRelationKind, ReleaseRelationKind. Spec §4.6, §4.7, §4.13.
-
-Every value in these enums is admitted by A9: a relation kind earns its place
-only when (a) the connection is not already implied by an identity field and
-(b) it is not subsumed by an existing kind of the same family. Relation kinds
-are navigation/description, never identity (A6) — keep them non-redundant.
-"""
+"""The roles of credits and the kinds of relations."""
 from enum import Enum
 
 
 class RelationRole(str, Enum):
-    """How an entity participates in a specific Work or Release (A9)."""
+    """What an entity did on a work or a release. ``CREATOR`` is the general role. A
+    channel is an entity or a work, not a role.
+    """
 
     CREATOR = "creator"
 
@@ -55,7 +51,7 @@ class RelationRole(str, Enum):
 
 
 class CreditSection(str, Enum):
-    """Which section of a Work's credits an entity appears in."""
+    """The part of the credits that names an entity: principals, guests or staff."""
 
     PRINCIPAL = "principal"
     GUEST = "guest"
@@ -63,9 +59,9 @@ class CreditSection(str, Enum):
 
 
 class WorkRelationKind(str, Enum):
-    """How one Work relates to another (§4.13). Admitted by A9 — each kind links
-    to a *different* Work and is not implied by an identity field (e.g. there is
-    no ``EPISODE_OF``: ``season``/``episode``/``series_title`` already carry it)."""
+    """How a work relates to another work. There is no ``EPISODE_OF``: ``season``,
+    ``episode`` and ``series_title`` say that.
+    """
 
     COVERS = "covers"
     SAMPLES = "samples"
@@ -88,9 +84,7 @@ class WorkRelationKind(str, Enum):
 
 
 class ReleaseRelationKind(str, Enum):
-    """How one Release relates to another (§4.13). Admitted by A9 — a more
-    specific kind (``REMASTER_OF`` vs ``DERIVED_FROM``) earns its place only when
-    consumers traverse it as a distinct edge."""
+    """How a release relates to another release."""
 
     SUPERSEDES = "supersedes"
     PORT_OF = "port_of"

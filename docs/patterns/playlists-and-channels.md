@@ -1,4 +1,11 @@
 # Playlists, anthologies, and live-streamer channels
+<!-- agent-hint
+covers: user playlists and live-streamer channels
+source: mediavocab/models/work.py
+generated: no
+verify: python -c 'import enum, re, mediavocab as m, mediavocab.text, mediavocab.taxonomy as x; t=open("docs/patterns/playlists-and-channels.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; E={k: v for k, v in {**vars(x), **vars(m)}.items() if isinstance(v, type) and issubclass(v, enum.Enum)}; known={n for e in E.values() for n in e.__members__} | set(vars(m)) | set(vars(x.genre)) | set(vars(m.text)) | set(vars(m.models.external_ids)) | {"WARNING"}; bad=[(a, b) for a, b in re.findall(r"\b(\w+)\.([A-Z][A-Z_]+)\b", t) if a in E and b not in E[a].__members__]; bad+=[n for n in re.findall(r"\bGENRE_\w+|(?<=`)[A-Z][A-Z_]{2,}(?=`)", t) if n not in known]; assert not bad, bad' && python -m pytest -q tests/models/test_work.py
+see: iot-devices.md
+-->
 
 Three patterns that reuse `Work` + `Release` differently from a typical
 single-media-type catalogue entry.
@@ -9,7 +16,7 @@ A user playlist (Spotify playlist, YouTube playlist, M3U file, OPML
 podcast bundle) is a `Work` with `media_type = MediaType.PLAYLIST` and
 a `tracklist` of `Appearance`s pointing to the constituent Works.
 
-The curator is credited via `RelationRole.CURATOR` — *not* `CREATOR`,
+The curator is credited via `RelationRole.CURATOR`: *not* `CREATOR`,
 because the playlist's value is in the *selection and ordering*, not
 in the underlying recordings (which have their own creator credits).
 
@@ -18,6 +25,9 @@ from mediavocab import (
     Appearance, Credit, CreditSection, EntityKind, EntityRef,
     MediaType, RelationRole, Work,
 )
+
+track1 = Work(title="Weightless", media_type=MediaType.MUSIC)
+track2 = Work(title="Gymnopédie No. 1", media_type=MediaType.MUSIC)
 
 playlist = Work(
     title="Evening Wind-Down",
@@ -39,10 +49,10 @@ playlist = Work(
 ### Why a dedicated `MediaType.PLAYLIST`
 
 A YouTube playlist routinely mixes music videos with vlogs and feature
-films; a Spotify playlist mixes podcast episodes and music; an M3U
+films. A Spotify playlist mixes podcast episodes and music. An M3U
 file mixes radio streams and on-demand audio. None of these fit
 `MediaType.MUSIC` (or any other single type), and the cataloguing
-schema is genuinely different — the *order* and *curator* are the
+schema is genuinely different: the *order* and *curator* are the
 identity, the constituent Works are mutable, the database providers
 (Spotify Playlist API, YouTube Playlist API) are distinct from the
 Work-level providers underneath. Per spec A1 (§2.1), that earns its own
@@ -50,7 +60,7 @@ type.
 
 A single-media-type curated set that is itself a recognised release
 (a rapper's mixtape, an artist's compilation album) stays as
-`MediaType.MUSIC` with `variant_kind = COMPILATION` — the schema is
+`MediaType.MUSIC` with `variant_kind = COMPILATION`: the schema is
 the same as a regular album.
 
 ### Mutability
@@ -77,14 +87,20 @@ different *kind of object* from a user-curated playlist even when the
 content overlaps:
 
 ```python
+from mediavocab import VariantKind
+
+story_1 = Work(title="The Atlas of Hell", media_type=MediaType.BOOK)
+story_2 = Work(title="Wendigo Nights", media_type=MediaType.BOOK)
+
 anthology = Work(
     title="Year's Best Weird Fiction Vol. 5",
     media_type=MediaType.BOOK,
     variant_kind=VariantKind.COMPILATION,
-    tracklist=[Appearance(work=story_1, position=1), ...],
+    tracklist=[Appearance(work=story_1, position=1),
+               Appearance(work=story_2, position=2)],
     credits=[Credit(
         entity=EntityRef(name="Editor Name", kind=EntityKind.PERSON),
-        role="editor",
+        role="curator",
         relation_role=RelationRole.CURATOR,
     )],
     external_ids={"isbn": "9781771485204"},
@@ -94,12 +110,14 @@ anthology = Work(
 ## Live-streamer channels
 
 A streamer's channel (Twitch, Kick, YouTube Live) is modelled exactly
-like a radio station — a `Work` with `media_type = MediaType.TV` (live
+like a radio station: a `Work` with `media_type = MediaType.TV` (live
 linear broadcast channel) whose stream URLs are `Release`s with
 `stream_mode = StreamMode.CONTINUOUS` while live, transitioning to
 `stream_mode = ON_DEMAND` once archived as a VOD.
 
 ```python
+from mediavocab import Release, StreamMode
+
 channel = Work(
     title="some_streamer",
     media_type=MediaType.TV,         # live broadcast channel
@@ -113,5 +131,8 @@ vod  = Release(work=channel, uri="https://twitch.tv/videos/...",
 ```
 
 When a stream is a discrete catalogued piece (e.g. a one-off marathon)
-it becomes its own Work whose `series_title` is the channel name —
+it becomes its own Work whose `series_title` is the channel name:
 exactly as a specific radio programme on a station is its own Work.
+
+---
+[← Model a radio station](radio.md) · [Home](../index.md) · [Soundtracks →](soundtracks.md)

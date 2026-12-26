@@ -1,15 +1,15 @@
-"""Conflict — one disagreement between two Works. Spec §7.2."""
+"""One disagreement between two records."""
 from typing import Any
 from pydantic import BaseModel, ConfigDict
 
 
 class Conflict(BaseModel):
-    """A single overlapping field where two Works disagree.
+    """An identity field where two records disagree.
 
-    Absence of a value on either side is NOT a conflict — it is unknown.
+    A value that only one record has is no conflict.
     """
 
-    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
     field: str
     ours: Any = None

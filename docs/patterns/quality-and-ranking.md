@@ -1,9 +1,17 @@
 # Quality and release ranking
+<!-- agent-hint
+covers: how to rank Releases by quality
+source: mediavocab/helpers/queries.py
+generated: no
+verify: python -c 'import enum, re, mediavocab as m, mediavocab.text, mediavocab.taxonomy as x; t=open("docs/patterns/quality-and-ranking.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; E={k: v for k, v in {**vars(x), **vars(m)}.items() if isinstance(v, type) and issubclass(v, enum.Enum)}; known={n for e in E.values() for n in e.__members__} | set(vars(m)) | set(vars(x.genre)) | set(vars(m.text)) | set(vars(m.models.external_ids)) | {"WARNING"}; bad=[(a, b) for a, b in re.findall(r"\b(\w+)\.([A-Z][A-Z_]+)\b", t) if a in E and b not in E[a].__members__]; bad+=[n for n in re.findall(r"\bGENRE_\w+|(?<=`)[A-Z][A-Z_]{2,}(?=`)", t) if n not in known]; assert not bad, bad' && python -m pytest -q tests/helpers/test_episodes_filmography_quality.py
+see: playlists-and-channels.md
+-->
 
-`quality_score()` and `best_release()` were removed from mediavocab in v1.1 —
-they encoded application preferences (4K > 1080p, Atmos > stereo) that differ
-meaningfully between a home-theatre collector, a mobile listener, and a
-bandwidth-constrained archivist. No single ranking is correct.
+Release ranking is application logic, not vocabulary. A scorer encodes
+preferences (4K > 1080p, Atmos > stereo) that differ meaningfully between a
+home-theatre collector, a mobile listener, and a bandwidth-constrained
+archivist: no single ranking is correct, so mediavocab ships the release
+fields and the availability predicate but leaves the scoring to the consumer.
 
 This pattern shows how to implement release ranking for your use case.
 
@@ -12,7 +20,15 @@ This pattern shows how to implement release ranking for your use case.
 Before ranking, filter to releases the user can actually access:
 
 ```python
+from mediavocab import MediaType, Release, Work
 from mediavocab.helpers import is_available
+
+film_a = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982)
+film_b = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1983)
+releases = [
+    Release(work=film_a, resolution="1080p", uri="file:///br-1080.mkv"),
+    Release(work=film_a, resolution="2160p", uri="file:///br-2160.mkv"),
+]
 
 region = "US"
 now = "2026-05-28"
@@ -42,12 +58,12 @@ _PACKAGING  = {
     ReleasePackaging.DELUXE:    4,
 }
 _VARIANT = {
-    VariantKind.FANEDIT:     1,
-    VariantKind.THEATRICAL:  2,
-    VariantKind.EXTENDED:    3,
-    VariantKind.REMASTER:    4,
-    VariantKind.RESTORATION: 5,
-    VariantKind.DIRECTORS:   6,
+    VariantKind.FANEDIT:      1,
+    VariantKind.THEATRICAL:   2,
+    VariantKind.EXTENDED:     3,
+    VariantKind.REMASTERED:   4,
+    VariantKind.PRESERVATION: 5,
+    VariantKind.DIRECTORS:    6,
 }
 
 
@@ -108,7 +124,15 @@ def mobile_score(release: Release) -> tuple:
 `score_breakdown(query, candidate)` explains why `score()` returned a given value:
 
 ```python
-from mediavocab.text import score_breakdown
-bd = score_breakdown(film_a, film_b)
-print(f"title={bd.title:.2f}, year={bd.year}, media={bd.media_type}, total={bd.total:.2f}")
+from mediavocab.text import score, score_breakdown
+
+remake = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=2017)
+bd = score_breakdown(film_a, remake)
+print(f"title={bd.title:.2f}, year={bd.year}, media={bd.media_type}, total={bd.total:.2f}")  # title=1.00, year=0.5, media=1.0, total=0.50
+assert bd.total == score(film_a, remake)
 ```
+
+`total` is the value of `score`. `runtime` is information only: neither `score` nor `total` reads it.
+
+---
+[← Format, quality, rights and availability](quality-rights-availability.md) · [Home](../index.md) · [IoT and device-mediated playback →](iot-devices.md)

@@ -1,22 +1,21 @@
-"""External identifiers — known keys + typed model.
+"""External identifiers: the key names and a typed model.
 
-The string constants below are the canonical key names for the free-form
-``external_ids`` dicts on :class:`Work` / :class:`Release` / :class:`Entity`
-/ :class:`EntityRef`. Using the constants improves cross-package
-interoperability without forcing a closed enum.
-
-The :class:`ExternalIds` Pydantic model is a typed alternative for
-consumers who want validation, IDE completion, automatic ISBN pairing,
-and a first-writer-wins :meth:`merge`. Either representation is
-acceptable; the model serialises to and from the same dict shape.
+A record keeps them in ``external_ids: Dict[str, str]``. The constants here are
+the key names. ``ExternalIds`` is a typed view of the same dict, with
+validation, ISBN pairs and a merge where the first value wins.
 """
 from __future__ import annotations
 
+import logging
+from functools import lru_cache
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
-from mediavocab.text.isbn import isbn10_to_13, isbn13_to_10, normalize_isbn
+from mediavocab.taxonomy import MediaType
+from mediavocab._isbn import isbn10_to_13, isbn13_to_10, normalize_isbn
+
+_LOG = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
@@ -154,7 +153,7 @@ MQTT_TOPIC = "mqtt_topic"
 WIKIDATA = "wikidata"
 YOUTUBE = "youtube"
 
-ALL_KNOWN_KEYS = (
+_NAMED_KEYS = (
     IMDB, TMDB, TVMAZE, TVDB,
     MUSICBRAINZ_ARTIST, MUSICBRAINZ_RECORDING, MUSICBRAINZ_RELEASE,
     MUSICBRAINZ_RELEASE_GROUP, MUSICBRAINZ_LABEL,
@@ -185,11 +184,52 @@ ALL_KNOWN_KEYS = (
     WIKIDATA, YOUTUBE,
 )
 
-# frozenset variant for O(1) membership testing. Augmented at the end of the
-# module (after `ExternalIds` is defined) with the typed model's own field
-# names, so `ExternalIds.to_dict()` output never validates as "unknown" — one
-# source of truth for the key vocabulary (A7).
-KNOWN_EXTERNAL_IDS: frozenset = frozenset(ALL_KNOWN_KEYS)
+# A known key that names the same ID as a typed field. "tmdb" and "isbn" also
+# need the media type or the length to select their field.
+_SAME_ID = {
+    ANILIST: "anilist_id",
+    ANIDB: "anidb_id",
+    MYANIMELIST: "mal_id",
+    IGDB: "igdb_id",
+    LIBRIVOX: "librivox_id",
+    PODCAST_INDEX: "podcast_index_id",
+    APPLE_PODCASTS: "apple_podcast_id",
+    AUDIBLE: "audible_asin",
+    OPENLIBRARY: "olid",
+}
+# These also name a person or a company, so they fill a field only for a work.
+_WORK_ONLY = frozenset({ANILIST, MYANIMELIST, OPENLIBRARY})
+_TMDB_FIELD = {
+    MediaType.MOVIE: "tmdb_movie",
+    MediaType.SHORT_FILM: "tmdb_movie",
+    MediaType.EPISODIC_SERIES: "tmdb_tv",
+}
+
+
+_INT = TypeAdapter(int)
+
+
+@lru_cache(maxsize=1024)
+def _log_bad_value(key: str, shown: str, outcome: str) -> None:
+    _LOG.warning("%s: %s is not a valid value: %s", key, shown, outcome)
+
+
+def _warn_bad_value(key: str, value: Any, outcome: str = "kept in extra") -> None:
+    _log_bad_value(key, repr(value)[:80], outcome)
+
+
+def _fits(annotation: Any, value: Any) -> bool:
+    """True when a field of this type takes the value."""
+    if annotation != Optional[int]:
+        return isinstance(value, str)
+    # The usual ID. It needs no call into pydantic.
+    if type(value) is str and value.isascii() and value.isdigit():
+        return True
+    try:
+        _INT.validate_python(value)
+    except ValidationError:
+        return False
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -211,21 +251,14 @@ _STREAM_MAP = (
 
 
 class Stream(BaseModel):
-    """A playable media stream from a known platform.
+    """A playable stream of a known platform, made by ``ExternalIds.streams``.
 
-    Constructed from :meth:`ExternalIds.streams` — aggregates playable
-    URLs and IDs stored in ``ExternalIds.extra`` into a typed, uniform
-    list. Consumers building players should iterate
-    ``ids.streams`` rather than reaching into the raw dict.
-
-    `kind` is the platform's *asset category* ("track", "album",
-    "video", "playlist", "stream") — distinct from `MediaType` (the
-    canonical mediavocab schema-axis enum). Two different concepts;
-    a YouTube "video" Stream may carry a Work of `MediaType.MOVIE`,
-    `MUSIC_VIDEO`, or `EPISODIC_SERIES`.
+    It is a view of an ``external_ids`` key and is not stored. ``kind`` is what
+    the platform calls the asset ("track", "video", "playlist"), not a
+    ``MediaType``.
     """
 
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="forbid")
 
     platform: str         # "bandcamp", "soundcloud", "youtube", "youtube_music", "radio", …
     url: str              # fully-formed playable URL
@@ -238,17 +271,11 @@ class Stream(BaseModel):
 # ---------------------------------------------------------------------------
 
 class ExternalIds(BaseModel):
-    """Typed, validated companion to the ``Dict[str, str]`` ``external_ids``
-    field.
+    """A typed view of an ``external_ids`` dict, with ``to_dict`` and ``from_dict``.
 
-    Use this when you want IDE completion, ISBN auto-pairing, typed
-    merging, or stream extraction. The model can serialise to and from a
-    plain dict via :meth:`to_dict` / :meth:`from_dict` so consumers that
-    prefer the dict representation stay compatible.
-
-    Known fields are first-class so the schema is explicit; unknown keys
-    land in :attr:`extra` (string → string), so a new provider can ship
-    without breaking validation.
+    An unknown key goes to ``extra``. A value that does not fit its field logs one
+    warning and stays in ``extra`` under its name, if that key is free. An unknown
+    field name raises.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -348,6 +375,26 @@ class ExternalIds(BaseModel):
     # "soundcloud_track_url", "bandcamp_track_url", "youtube_video_id".
     extra: Dict[str, Any] = Field(default_factory=dict)
 
+    @model_validator(mode="wrap")
+    @classmethod
+    def _keep_bad_values(cls, data, handler):
+        """A bad value from another service does not raise."""
+        try:
+            return handler(data)
+        except ValidationError as error:
+            bad = {e["loc"][0] for e in error.errors() if e["loc"]}
+            if not isinstance(data, dict) or not bad <= set(cls.model_fields) - {"extra"}:
+                raise
+            extra = dict(data.get("extra") or {})
+            for name in bad:
+                if name in extra:
+                    _warn_bad_value(name, data[name], "dropped")
+                else:
+                    extra[name] = data[name]
+                    _warn_bad_value(name, data[name])
+            good = {k: v for k, v in data.items() if k not in bad}
+            return handler({**good, "extra": extra})
+
     @model_validator(mode="after")
     def _normalize_and_pair_isbn(self) -> "ExternalIds":
         """Canonicalise ISBN forms and back-fill the sibling representation.
@@ -424,7 +471,7 @@ class ExternalIds(BaseModel):
         free-form ``external_ids`` field on Work / Release / Entity.
 
         Keys with a typed integer value are stringified. Empty / ``None``
-        fields are omitted.
+        fields are omitted. A set field wins over the same key in ``extra``.
         """
         out: Dict[str, str] = {}
         for name in type(self).model_fields:
@@ -434,13 +481,22 @@ class ExternalIds(BaseModel):
             if val in (None, ""):
                 continue
             out[name] = str(val)
-        out.update(self.extra)
+        for key, val in self.extra.items():
+            out.setdefault(key, val)
         return out
 
     @classmethod
-    def from_dict(cls, data: Dict[str, str]) -> "ExternalIds":
+    def from_dict(cls, data: Dict[str, str],
+                  media_type: Optional[MediaType] = None) -> "ExternalIds":
         """Build an ``ExternalIds`` from a plain dict, routing unknown
-        keys into ``extra``."""
+        keys into ``extra``.
+
+        A known key that names the ID of a typed field fills that field, if
+        the field has no good value. It stays in ``extra`` only when the field
+        holds another ID or takes none, so each ID is there once. ``media_type`` is
+        the type of the work that holds the dict. Without it, the keys that
+        can also name a person or a company fill nothing.
+        """
         known = set(cls.model_fields) - {"extra"}
         kwargs: dict = {}
         extras: Dict[str, str] = {}
@@ -449,12 +505,48 @@ class ExternalIds(BaseModel):
                 kwargs[k] = v
             else:
                 extras[k] = v
-        kwargs["extra"] = extras
-        return cls(**kwargs)
+        for key, value in list(extras.items()):
+            if key == ISBN:
+                # A second ISBN can be another edition: do not pair the two.
+                given = [normalize_isbn(str(kwargs[n])) for n in ("isbn_10", "isbn_13") if kwargs.get(n)]
+                if given:
+                    text = normalize_isbn(str(value or ""))
+                    if text and (text in given or isbn10_to_13(text) in given):
+                        del extras[key]
+                    continue
+            elif key == TMDB:
+                if media_type not in _TMDB_FIELD:
+                    continue
+            elif key not in _SAME_ID or (media_type is None and key in _WORK_ONLY):
+                continue
+            if value in (None, ""):
+                continue
+            text = str(value)
+            if key == ISBN:
+                text = normalize_isbn(text)
+                if not text:
+                    _warn_bad_value(key, value)
+                    continue
+                name = "isbn_13" if len(text) == 13 else "isbn_10"
+            else:
+                name = _TMDB_FIELD[media_type] if key == TMDB else _SAME_ID[key]
+            annotation = cls.model_fields[name].annotation
+            if not _fits(annotation, text):
+                _warn_bad_value(key, value)
+                continue
+            current = kwargs.get(name)
+            if current in (None, ""):
+                kwargs[name] = text
+            elif not _fits(annotation, current):
+                _warn_bad_value(name, current, f"replaced by {key}")
+                kwargs[name] = text
+            if str(kwargs[name]) == text:
+                del extras[key]
+        return cls(**kwargs, extra=extras)
 
 
-# Reconcile the dict-key vocabulary with the typed model (A7): every typed
-# `ExternalIds` field name is, by construction, a known key — so a record
-# round-tripped through `to_dict()` never carries a key that fails membership.
-# Kept in sync automatically rather than by hand-maintaining two lists.
-KNOWN_EXTERNAL_IDS = KNOWN_EXTERNAL_IDS | (frozenset(ExternalIds.model_fields) - {"extra"})
+# The dict-key vocabulary: the named constants and every typed field of
+# `ExternalIds`, so the two cannot drift apart.
+ALL_KNOWN_KEYS = tuple(dict.fromkeys(
+    (*_NAMED_KEYS, *(name for name in ExternalIds.model_fields if name != "extra"))))
+KNOWN_EXTERNAL_IDS: frozenset = frozenset(ALL_KNOWN_KEYS)

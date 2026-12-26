@@ -1,9 +1,10 @@
-"""Entity, EntityRef, Membership, Credit. Spec §5.1, §5.2."""
+"""Participants in a work, their credits and their memberships."""
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from mediavocab.models._checked import Checked
 from mediavocab._iso_date import iso_compare
 from mediavocab.taxonomy import (
     EntityKind,
@@ -15,15 +16,15 @@ from mediavocab.taxonomy import (
 )
 
 
-_CFG = ConfigDict(extra="ignore", populate_by_name=True)
+_CFG = ConfigDict(extra="forbid", populate_by_name=True, validate_assignment=True)
 _LOG = logging.getLogger(__name__)
 
 
 class EntityRef(BaseModel):
-    """Lightweight reference to an entity (§5.1).
+    """A pointer to an entity.
 
-    `localized_names`: list of `(name, ISO 639-1)` tuples for cross-locale
-    matching. Not part of the identity hash.
+    ``localized_names`` holds ``(name, ISO 639-1)`` pairs for a match across
+    languages. No hash reads them.
     """
 
     model_config = _CFG
@@ -34,14 +35,11 @@ class EntityRef(BaseModel):
     localized_names: List[Tuple[str, str]] = Field(default_factory=list)
 
 
-class Membership(BaseModel):
-    """A time-sliced membership of an entity in a group (§5.2).
+class Membership(Checked):
+    """The membership of an entity in a group over a time.
 
-    Two orthogonal facets (A5):
-      - `kind` (MembershipKind): role-shape — MEMBER / TOURING / SESSION.
-      - `temporal` (TemporalState): time-state — ACTIVE / ENDED / INACTIVE_GROUP.
-
-    `date_to = None` does NOT mean *current* — check `temporal`.
+    ``kind`` is the role and ``temporal`` the state in time. ``date_to = None``
+    does not mean current: read ``temporal``.
     """
 
     model_config = _CFG
@@ -56,6 +54,8 @@ class Membership(BaseModel):
 
     @model_validator(mode="after")
     def _check(self) -> "Membership":
+        # A5: date_to=None does not mean current — an ACTIVE membership must
+        # leave date_to open; a closed date_to contradicts ACTIVE.
         if self.temporal == TemporalState.ACTIVE and self.date_to is not None:
             raise ValueError("ACTIVE membership must have date_to=None")
         if (
@@ -68,16 +68,11 @@ class Membership(BaseModel):
 
 
 class Credit(BaseModel):
-    """An entity's contribution to a specific Work (§5.2).
+    """What an entity did on one work.
 
-    Order in the list is the editorial credit order (poster billing, liner notes).
-
-    `role` is a free-text editorial label (e.g. "Executive Producer", "ADR
-    Director"). `relation_role` is the canonical typed role from the taxonomy.
-    When both are set they should agree — `role` is the human-readable
-    expansion of `relation_role`. A validator logs a WARNING when they visibly
-    disagree, but does not reject the record (cross-provider ingestion often
-    uses provider-specific labels before normalisation).
+    The order of the list is the order of the credits. ``role`` is a free label,
+    such as "ADR Director", and ``relation_role`` the typed role. A visible
+    disagreement between them logs a warning.
     """
 
     model_config = _CFG
@@ -90,6 +85,9 @@ class Credit(BaseModel):
 
     @model_validator(mode="after")
     def _check_role_consistency(self) -> "Credit":
+        # Warn, never reject (§5.2): cross-provider ingestion carries raw
+        # provider labels before relation_role is mapped; a hard reject would
+        # lose data (same warn-not-reject discipline as org_kind, §4.5).
         if not self.relation_role and self.role:
             _LOG.warning(
                 "Credit.relation_role not set for role=%r — consider mapping "
@@ -108,8 +106,8 @@ class Credit(BaseModel):
         return self
 
 
-class Entity(BaseModel):
-    """A person, group, organisation, series, or device (§5.2)."""
+class Entity(Checked):
+    """A participant that is not a work: a person, group, organisation, series or device."""
 
     model_config = _CFG
 
@@ -128,8 +126,9 @@ class Entity(BaseModel):
     # Hierarchy
     part_of: Optional[EntityRef] = None
 
-    # Lifecycle
-    status: Optional[str] = None
+    # Lifecycle (no `status` scalar — group lifecycle is `formed` /
+    # `disbanded` / `years_active`, and a member's state is the orthogonal
+    # Membership.temporal pair, A5; a separate status would double-write, A7)
     years_active: List[str] = Field(default_factory=list)
     formed: Optional[str] = None
     disbanded: Optional[str] = None
@@ -139,6 +138,9 @@ class Entity(BaseModel):
 
     @model_validator(mode="after")
     def _check(self) -> "Entity":
+        # §4.5 warn-not-reject: an ORGANISATION with no org_kind yet is
+        # incomplete (not wrong) and must survive cross-provider ingestion;
+        # org_kind on a non-ORGANISATION is a contradiction and is rejected.
         if self.kind == EntityKind.ORGANISATION and self.org_kind is None:
             _LOG.warning(
                 "Entity(kind=ORGANISATION, name=%r) has no org_kind — "

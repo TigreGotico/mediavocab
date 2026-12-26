@@ -11,7 +11,7 @@ from mediavocab import (
 
 def main() -> None:
     work = Work(title="Akira", media_type=MediaType.MOVIE, year=1988,
-                production_country="JP", language="ja")
+                country="JP", language="ja")
 
     bluray = Release(
         work=work,

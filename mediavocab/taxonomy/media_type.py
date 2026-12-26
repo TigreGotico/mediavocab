@@ -1,13 +1,13 @@
-"""MediaType — the top-level classification of a Work. Spec §4.1."""
+"""MediaType: the medium of a work."""
 from enum import Enum
 
 
 class MediaType(str, Enum):
-    """Determines metadata schema, external databases, and comparison tolerances.
+    """The medium of a work. It decides the fields, the catalogues and the tolerances
+    of a comparison, and ``work_hash`` reads it. A genre is not a medium.
 
-    A value earns its place via A1 (schema OR database OR tolerance divergence).
-    GENERIC / NOT_MEDIA / CONTROL are pipeline sentinels rejected at Work
-    construction (T8).
+    ``GENERIC``, ``NOT_MEDIA`` and ``CONTROL`` are for queries. A ``Work`` rejects
+    them.
     """
 
     MOVIE = "movie"

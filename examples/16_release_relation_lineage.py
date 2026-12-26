@@ -18,7 +18,7 @@ from mediavocab import (
 def main() -> None:
     work = Work(title="Blade Runner", media_type=MediaType.MOVIE,
                 year=1982, runtime=117 * 60.0,
-                production_country="US")
+                country="US")
 
     original_1982 = Release(work=work, container="35mm",
                             release_date="1982-06-25",

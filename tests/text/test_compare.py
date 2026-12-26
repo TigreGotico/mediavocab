@@ -1,13 +1,15 @@
+import pytest
+
 from mediavocab import MediaType, PIPELINE_SENTINELS, VariantKind, Work
-from mediavocab.text import compare, score, merge, work_hash, RUNTIME_TOLERANCE_S
+from mediavocab.text import compare, score, score_breakdown, merge, work_hash, RUNTIME_HASH_QUANTUM_S
 
 
-def test_runtime_tolerance_covers_all_concrete_media_types():
-    """Every concrete MediaType has a tolerance; sentinels are excluded."""
+def test_runtime_quantum_covers_all_concrete_media_types():
+    """Every concrete MediaType has a quantum; sentinels are excluded."""
     for mt in MediaType:
         if mt in PIPELINE_SENTINELS:
             continue
-        assert mt in RUNTIME_TOLERANCE_S
+        assert mt in RUNTIME_HASH_QUANTUM_S
 
 
 def test_score_self_is_one(blade_runner):
@@ -46,9 +48,9 @@ def test_compare_runtime_exceeds_tolerance_music():
 
 def test_merge_first_non_empty_wins(blade_runner):
     partial = Work(title="Blade Runner", media_type=MediaType.MOVIE,
-                   production_country="GB", language="")
-    merged = merge(blade_runner, partial)
-    assert merged.production_country == "US"   # base wins (non-empty)
+                   country="GB", language="")
+    merged = merge(blade_runner, partial, strict=False)
+    assert merged.country == "US"   # base wins (non-empty)
     assert merged.language == "en"             # base wins
     assert merged.year == 1982
 
@@ -89,7 +91,7 @@ def test_merge_preserves_season_zero():
                     season=0, episode=0)
     season_five = Work(title="Pilot", media_type=MediaType.EPISODIC_SERIES,
                        season=5, episode=10)
-    m = merge(specials, season_five)
+    m = merge(specials, season_five, strict=False)
     assert m.season == 0
     assert m.episode == 0
 
@@ -199,20 +201,20 @@ def test_compare_emits_media_type_conflict():
 def test_compare_emits_country_slot_conflict():
     """When both Works fill the same country slot with different values, compare fires."""
     a = Work(title="Office", media_type=MediaType.EPISODIC_SERIES,
-             production_country="US")
+             country="US")
     b = Work(title="Office", media_type=MediaType.EPISODIC_SERIES,
-             production_country="GB")
+             country="GB")
     fields = [c.field for c in compare(a, b)]
-    assert "production_country" in fields
+    assert "country" in fields
 
 
 def test_compare_does_not_emit_country_when_only_one_side_set():
     """If only one side has country, that's unknown, not a conflict."""
     a = Work(title="Office", media_type=MediaType.EPISODIC_SERIES,
-             production_country="US")
+             country="US")
     b = Work(title="Office", media_type=MediaType.EPISODIC_SERIES)
     fields = [c.field for c in compare(a, b)]
-    assert "production_country" not in fields
+    assert "country" not in fields
 
 
 # ---------------------------------------------------------------------------
@@ -265,16 +267,43 @@ def test_availability_window_end_before_start_raises():
         AvailabilityWindow(start="2025-01-01", end="2024-01-01")
 
 
-def test_release_license_coerces_string_to_license_object():
+def test_release_license_is_canonical_string():
+    # license is the canonical SPDX string (A7); the typed view is the
+    # read-only `.license_model` overlay (§7.2).
     from mediavocab import MediaType, Release, Work
     r = Release(work=Work(title="x", media_type=MediaType.MOVIE),
                 license="CC-BY-SA-4.0")
-    assert r.license is not None
-    assert r.license.share_alike is True
-    assert r.license.identifier == "CC-BY-SA-4.0"
+    assert r.license == "CC-BY-SA-4.0"
+    assert r.license_model is not None
+    assert r.license_model.share_alike is True
+    assert r.license_model.identifier == "CC-BY-SA-4.0"
 
 
-def test_release_license_none_when_empty():
+def test_release_license_empty_when_unset():
     from mediavocab import MediaType, Release, Work
     r = Release(work=Work(title="x", media_type=MediaType.MOVIE))
-    assert r.license is None
+    assert r.license == ""
+    assert r.license_model is None
+
+
+@pytest.mark.parametrize("field,a,b", [
+    ("country", "GB", "UK"),
+    ("country", "United Kingdom", "gb"),
+    ("country", "US", "USA"),
+    ("language", "en", "eng"),
+    ("language", "en", "English"),
+])
+def test_score_reads_country_and_language_as_compare_does(field, a, b):
+    x = Work(title="Heat", media_type=MediaType.MOVIE, **{field: a})
+    y = Work(title="Heat", media_type=MediaType.MOVIE, **{field: b})
+    assert compare(x, y) == []
+    assert score(x, y) == 1.0
+    parts = score_breakdown(x, y)
+    assert (parts.country, parts.language, parts.total) == (1.0, 1.0, 1.0)
+
+
+@pytest.mark.parametrize("field,a,b", [("country", "GB", "US"), ("language", "eng", "pt")])
+def test_score_still_halves_on_another_country_or_language(field, a, b):
+    x = Work(title="Heat", media_type=MediaType.MOVIE, **{field: a})
+    y = Work(title="Heat", media_type=MediaType.MOVIE, **{field: b})
+    assert score(x, y) == 0.5

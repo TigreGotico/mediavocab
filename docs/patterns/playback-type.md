@@ -1,18 +1,25 @@
-# Playback type — the derived player-surface axis
+# Playback type: the derived player-surface axis
+<!-- agent-hint
+covers: the derived playback type and resolver routing
+source: mediavocab/taxonomy/modality.py
+generated: no
+verify: python -c 'import enum, re, mediavocab as m, mediavocab.text, mediavocab.taxonomy as x; t=open("docs/patterns/playback-type.md", encoding="utf-8").read().split("\n-" + "->\n", 1)[1]; E={k: v for k, v in {**vars(x), **vars(m)}.items() if isinstance(v, type) and issubclass(v, enum.Enum)}; known={n for e in E.values() for n in e.__members__} | set(vars(m)) | set(vars(x.genre)) | set(vars(m.text)) | set(vars(m.models.external_ids)) | {"WARNING"}; bad=[(a, b) for a, b in re.findall(r"\b(\w+)\.([A-Z][A-Z_]+)\b", t) if a in E and b not in E[a].__members__]; bad+=[n for n in re.findall(r"\bGENRE_\w+|(?<=`)[A-Z][A-Z_]{2,}(?=`)", t) if n not in known]; assert not bad, bad' && python -m pytest -q tests/taxonomy/test_modality.py
+see: writing-a-provider.md
+-->
 
 mediavocab spec §3.8 / §4.11 defines `PlaybackType` (`AUDIO` / `VIDEO`
 / `PAGED` / `INTERACTIVE` / `UNKNOWN`) as a *derived* routing axis (A6)
 orthogonal to `MediaType` and `content_genres`. This pattern documents
-the flow from a consumer-side request through the four-axis provider
+the flow from a consumer-side request through the three-axis provider
 gate to the right provider subset.
 
 ## When to populate
 
 Modality is a **query hint**, never an identity claim. Set it on a
-`Signals` query; never on a `Work` or `Release`. The model layer derives
+`Signals` query. Never on a `Work` or `Release`. The model layer derives
 the *default* playback_type from `MediaType` via
-`mediavocab.infer_playback_type(work.media_type)` — that's the canonical
-projection if you need one — but the value is not persisted on the
+`mediavocab.infer_playback_type(work.media_type)`: that's the canonical
+projection if you need one: but the value is not persisted on the
 canonical record.
 
 Two upstream populations matter:
@@ -20,7 +27,7 @@ Two upstream populations matter:
 1. **Consumer verb → playback_type** (voice agent, search bar, command-line
    tool): the request shape carries the user's intent. *"play X"* ⇒
    `AUDIO`, *"watch X"* / *"show me X"* ⇒ `VIDEO`, *"open X"* / *"read
-   X"* ⇒ `TEXT`, *"launch X"* / *"start X"* ⇒ `INTERACTIVE`.
+   X"* ⇒ `PAGED`, *"launch X"* / *"start X"* ⇒ `INTERACTIVE`.
 2. **Indexed-data → playback_type** (cataloguer / archivist): when a row is
    already typed (Bandcamp ⇒ `MUSIC`, IPTV ⇒ `TV`), derive the playback_type
    from the medium via `infer_playback_type()`. The `media-archivist`
@@ -29,40 +36,47 @@ Two upstream populations matter:
 
 Underspecified rows (`MediaType.GENERIC` / `PLAYLIST` / `NOT_MEDIA`)
 should leave `playback_type=None`. Gating on `PlaybackType.UNKNOWN` would
-exclude every provider; `None` is the gate's "no preference" sentinel
+exclude every provider. `None` is the gate's "no preference" sentinel
 and lets the resolver fan out fully.
 
-## The four-axis gate
+## The three-axis gate
 
-`MetadataProvider.matches(signals)` short-circuits on four independent
-checks (mediavocab/models/protocols.py:`_four_axis_gate`):
+`MetadataProvider.matches(signals)` short-circuits on three independent
+checks (mediavocab/models/protocols.py:`_three_axis_gate`):
 
 ```
-(no `media`         declared OR signals.medium         in self.media)
-AND (no `playback_type` declared OR signals.playback_type in self.playback_type)
-AND (no `content_form`  declared OR signals.content_form  in self.content_form)
+(no `media`         declared OR the query has no value OR signals.medium        in self.media)
+AND (no `playback_type` declared OR the query has no value OR signals.playback_type in self.playback_type)
 AND (no `genre_filter`  declared OR self.genre_filter ∩ signals.content_genres)
 ```
 
 A provider declares its routing axes as `ClassVar[Set[…]]`:
 
 ```python
+from mediavocab import MediaType, PlaybackType
+from mediavocab.models import MetadataProvider
+
 class TvmazeProvider(MetadataProvider):
-    name     = "tvmaze"
-    media    = {MediaType.EPISODIC_SERIES}
+    name = "tvmaze"
+    media = {MediaType.EPISODIC_SERIES}
     playback_type = {PlaybackType.VIDEO}
+
+    def is_available(self):
+        return True
+
+    def lookup(self, signals):
+        return None
 ```
 
 Empty set on any axis means "accept all" for that axis (the universal
-case — used by `wikidata` and `skyhook`).
+case: used by `wikidata` and `skyhook`).
 
 ## Worked example: voice agent
 
 ```python
 from mediavocab import (
-    MediaType, PlaybackType, Signals, infer_playback_type,
+    PlaybackType, Signals, infer_playback_type,
 )
-from metadatarr.resolve import resolve
 
 VERB_TO_MODALITY = {
     "play":   PlaybackType.AUDIO,
@@ -81,9 +95,9 @@ def parse(utterance: str) -> Signals:
                    playback_type=VERB_TO_MODALITY.get(verb.lower()))
 
 
-# "play me Bohemian Rhapsody" ⇒ playback_type=AUDIO ⇒ no fan-out to tvmaze /
-# pyfanedit / dvdcompare; only audio-playback_type providers get the lookup.
-result = resolve(parse("play Bohemian Rhapsody"))
+# A request to play asks for audio, so a video provider does not get the lookup.
+query = parse("play Bohemian Rhapsody")
+print(TvmazeProvider().matches(query))  # False
 ```
 
 ## Worked example: indexed data
@@ -103,7 +117,7 @@ def signals_from_entry(entry):
 Bandcamp (`MUSIC`) and SoundCloud (`MUSIC`) rows ⇒ `AUDIO`. IPTV (`TV`)
 ⇒ `VIDEO`. Plain YouTube (`GENERIC`) ⇒ `None` until a content-type
 enrichment pass narrows it. Reference implementation:
-`media_archivist/canonicalize.py` — `signals_from_entry()`.
+`media_archivist/canonicalize.py`: `signals_from_entry()`.
 
 ## What playback_type is *not*
 
@@ -111,14 +125,14 @@ enrichment pass narrows it. Reference implementation:
   `MediaType` (A6). Persisting it would invite drift between two sources
   of truth (A7).
 - **Not in the identity hash.** `signal_hash`, `work_hash`, and
-  `release_hash` all exclude it — playback_type is a routing concern, not an
+  `release_hash` all exclude it: playback_type is a routing concern, not an
   identity one.
-- **Not a comparator.** `compare_signals()` and `merge_signals()` skip
-  playback_type. Two providers observing the same work never disagree on
-  playback_type (they don't observe it at all); the consumer's hint is the
-  only authoritative source.
+- **Not a comparator.** `compare_signals()` skips playback_type, and
+  `merge_signals()` keeps the first value that is set. Two providers that
+  observe the same work never disagree on playback_type, because they do not
+  observe it. The consumer's hint is the only authoritative source.
 - **Not for device control.** Per A3, devices are
-  `Entity(EntityKind.DEVICE)`; *"turn on the kitchen light"* is
+  `Entity(EntityKind.DEVICE)`. *"turn on the kitchen light"* is
   `MediaType.NOT_MEDIA`. `PlaybackType` is for media-playback intent only.
 
 ## Adding a new playback_type value
@@ -127,7 +141,10 @@ The default mapping (`MEDIA_TYPE_TO_PLAYBACK_TYPE`) covers every `MediaType`.
 A new playback_type value would have to (a) capture a real consumer-side
 intent that's not expressible by the existing five, and (b) gate at
 least one provider distinctly from the others. A "background ambient"
-playback_type — e.g. for unattended playback — would meet both bars; an
+playback_type (e.g. for unattended playback) would meet both bars. An
 "educational" playback_type would not (it's a content-genre concern).
 
 When in doubt, add a `content_genres` tag instead.
+
+---
+[← IoT and device-mediated playback](iot-devices.md) · [Home](../index.md) · [mediavocab: Formal Specification →](../mediavocab_spec.md)

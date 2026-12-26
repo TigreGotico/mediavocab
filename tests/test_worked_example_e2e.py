@@ -1,4 +1,4 @@
-"""End-to-end *Master of Puppets* worked example (spec §5.8).
+"""End-to-end *Master of Puppets* worked example.
 
 Builds the full object graph — Entities, Works, Releases, Memberships,
 Credits, Relations, Appearances — and asserts every spec-promised
@@ -76,7 +76,7 @@ metallica = Entity(
 battery = Work(
     title="Battery", media_type=MediaType.MUSIC,
     year=1986, runtime=312.0,
-    publication_country="US", language="en",
+    country="US", language="en",
     content_genres=["metal", "thrash"],
     credits=[
         Credit(entity=metallica_ref, role="Performer",
@@ -98,7 +98,7 @@ battery = Work(
 album_1986 = Work(
     title="Master of Puppets", media_type=MediaType.MUSIC,
     year=1986, runtime=3290.0,
-    publication_country="US", language="en",
+    country="US", language="en",
     content_genres=["metal", "thrash"],
     credits=[
         Credit(entity=metallica_ref, role="Performer",
@@ -124,7 +124,7 @@ album_1986 = Work(
 album_2017 = Work(
     title="Master of Puppets (Remastered)", media_type=MediaType.MUSIC,
     year=2017, runtime=3290.0,
-    publication_country="US", language="en",
+    country="US", language="en",
     variant_kind=VariantKind.REMASTERED,
     content_genres=["metal", "thrash"],
     relations=[
@@ -193,7 +193,7 @@ def test_packaging_does_not_affect_release_hash():
 
 def test_publication_country_is_in_work_hash():
     """The country slot enters work_hash; changing it makes a different Work."""
-    foreign = album_1986.model_copy(update={"publication_country": "GB"})
+    foreign = album_1986.model_copy(update={"country": "GB"})
     assert work_hash(album_1986) != work_hash(foreign)
 
 

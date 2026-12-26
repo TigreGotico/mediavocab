@@ -41,7 +41,7 @@ def test_a2_packaging_default_is_none():
 # -- A3: delivery is not identity -------------------------------------------
 
 def test_a3_stream_mode_excluded_from_release_hash():
-    w = Work(title="x", media_type=MediaType.RADIO, broadcaster_country="GB")
+    w = Work(title="x", media_type=MediaType.RADIO, country="GB")
     on_demand = Release(work=w, stream_mode=StreamMode.ON_DEMAND)
     live = Release(work=w, stream_mode=StreamMode.LIVE)
     cont = Release(work=w, stream_mode=StreamMode.CONTINUOUS)
@@ -124,9 +124,9 @@ def test_a6_release_packaging_excluded_from_release_hash():
 def test_a7_no_country_field_on_release():
     """Country lives on Work (via the three slots); Release does NOT duplicate."""
     r = Release(work=Work(title="x", media_type=MediaType.MOVIE,
-                          production_country="US"))
+                          country="US"))
     assert not hasattr(r, "country")
-    assert not hasattr(r, "production_country")
+    assert not hasattr(r, "country")
 
 
 # -- A8a / A8b: ContentForm in identity (typed field + hash inclusion) ------
@@ -209,7 +209,7 @@ def test_t2_distinct_models():
 def test_t4_radio_station_is_a_work():
     """A radio station has stable cataloguable identity and external IDs."""
     bbc4 = Work(title="BBC Radio 4", media_type=MediaType.RADIO,
-                broadcaster_country="GB",
+                country="GB",
                 external_ids={"tunein": "s17725"})
     # Two stream URIs are two Releases of the one Work.
     aac = Release(work=bbc4, codec="AAC", uri="http://stream/aac")
@@ -242,17 +242,6 @@ def test_t8_work_hash_rejects_sentinels_at_call_time():
                              content_form=ContentForm.PRIMARY)
     with pytest.raises(ValueError):
         work_hash(w)
-
-
-# -- Country-slot exclusivity -----------------------------------------------
-
-def test_country_slot_one_at_a_time():
-    Work(title="x", media_type=MediaType.MOVIE, production_country="US")
-    Work(title="x", media_type=MediaType.MUSIC, publication_country="JP")
-    Work(title="x", media_type=MediaType.RADIO, broadcaster_country="GB")
-    with pytest.raises(ValueError):
-        Work(title="x", media_type=MediaType.MOVIE,
-             production_country="US", publication_country="GB")
 
 
 # -- Organisation requires org_kind -----------------------------------------
@@ -293,16 +282,16 @@ def test_availability_windows_no_overlap():
         ])
 
 
-# -- Worked example smoke-test (spec §5.8) ----------------------------------
+# -- Worked example smoke-test -----------------------------------------------
 
 def test_master_of_puppets_worked_example():
-    """The §5.8 worked example: 1986 album + 2017 remaster as two Works."""
+    """A worked example: a 1986 album and its 2017 remaster are two Works."""
     metallica = EntityRef(name="Metallica", kind=EntityKind.GROUP)
     cliff = EntityRef(name="Cliff Burton", kind=EntityKind.PERSON)
 
     album_1986 = Work(
         title="Master of Puppets", media_type=MediaType.MUSIC, year=1986,
-        runtime=3290.0, publication_country="US", language="en",
+        runtime=3290.0, country="US", language="en",
         content_genres=["metal", "thrash"],
         credits=[
             Credit(entity=metallica, role="Performer",
@@ -314,7 +303,7 @@ def test_master_of_puppets_worked_example():
 
     remaster_2017 = Work(
         title="Master of Puppets (Remastered)", media_type=MediaType.MUSIC,
-        year=2017, runtime=3290.0, publication_country="US", language="en",
+        year=2017, runtime=3290.0, country="US", language="en",
         variant_kind=VariantKind.REMASTERED,
         content_genres=["metal", "thrash"],
         relations=[

@@ -22,7 +22,7 @@ class TestImmutableWorkFields:
         return Work(
             title="Inception", media_type=MediaType.MOVIE,
             year=2010, runtime=148 * 60.0,
-            production_country="US", language="en",
+            country="US", language="en",
         )
 
     def test_title_change_changes_hash(self):
@@ -43,7 +43,7 @@ class TestImmutableWorkFields:
 
     def test_country_change_changes_hash(self):
         a = self._base()
-        b = a.model_copy(update={"production_country": "GB"})
+        b = a.model_copy(update={"country": "GB"})
         assert work_hash(a) != work_hash(b)
 
     def test_language_change_changes_hash(self):

@@ -30,7 +30,7 @@ def test_is_device_entity():
 
 
 def test_is_continuous_release():
-    w = Work(title="BBC R4", media_type=MediaType.RADIO, broadcaster_country="GB")
+    w = Work(title="BBC R4", media_type=MediaType.RADIO, country="GB")
     cont = Release(work=w, stream_mode=StreamMode.CONTINUOUS)
     od = Release(work=w, stream_mode=StreamMode.ON_DEMAND)
     assert is_continuous_release(cont)

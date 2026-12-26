@@ -1,0 +1,787 @@
+{
+ "mediavocab": "4.0.0a1",
+ "names": 400,
+ "classifiers": {
+  "classify_video": {
+   "medium": {
+    "rows": 320,
+    "said": 120,
+    "right": 0.812,
+    "precision": 0.984,
+    "recall": 0.508,
+    "unknown": 0.806,
+    "unknown_when_unsaid": 0.995
+   },
+   "by_class": {
+    "movie": {
+     "rows": 40,
+     "said": 1,
+     "precision": null,
+     "recall": 0.0,
+     "unknown": 1.0,
+     "guessed_true_medium": 0.0
+    },
+    "episodic_series": {
+     "rows": 40,
+     "said": 25,
+     "precision": 1.0,
+     "recall": 0.96,
+     "unknown": 0.4,
+     "guessed_true_medium": 0.0
+    },
+    "music": {
+     "rows": 40,
+     "said": 17,
+     "precision": 1.0,
+     "recall": 0.588,
+     "unknown": 0.75,
+     "guessed_true_medium": 0.0
+    },
+    "radio": {
+     "rows": 40,
+     "said": 23,
+     "precision": 1.0,
+     "recall": 0.304,
+     "unknown": 0.825,
+     "guessed_true_medium": 0.0
+    },
+    "podcast": {
+     "rows": 40,
+     "said": 15,
+     "precision": 0.923,
+     "recall": 0.8,
+     "unknown": 0.7,
+     "guessed_true_medium": 0.0
+    },
+    "tv": {
+     "rows": 40,
+     "said": 23,
+     "precision": null,
+     "recall": 0.0,
+     "unknown": 1.0,
+     "guessed_true_medium": 0.0
+    },
+    "audiobook": {
+     "rows": 40,
+     "said": 8,
+     "precision": 1.0,
+     "recall": 1.0,
+     "unknown": 0.8,
+     "guessed_true_medium": 0.0
+    },
+    "game": {
+     "rows": 40,
+     "said": 8,
+     "precision": null,
+     "recall": 0.0,
+     "unknown": 0.975,
+     "guessed_true_medium": 0.0
+    }
+   },
+   "by_language": {
+    "en": {
+     "rows": 99,
+     "said": 46,
+     "right": 0.838,
+     "precision": 1.0,
+     "recall": 0.652,
+     "unknown": 0.697,
+     "unknown_when_unsaid": 1.0
+    },
+    "pt": {
+     "rows": 50,
+     "said": 24,
+     "right": 0.7,
+     "precision": 1.0,
+     "recall": 0.375,
+     "unknown": 0.82,
+     "unknown_when_unsaid": 1.0
+    },
+    "es": {
+     "rows": 52,
+     "said": 14,
+     "right": 0.885,
+     "precision": 1.0,
+     "recall": 0.571,
+     "unknown": 0.846,
+     "unknown_when_unsaid": 1.0
+    },
+    "fr": {
+     "rows": 58,
+     "said": 19,
+     "right": 0.793,
+     "precision": 1.0,
+     "recall": 0.368,
+     "unknown": 0.879,
+     "unknown_when_unsaid": 1.0
+    },
+    "de": {
+     "rows": 61,
+     "said": 17,
+     "right": 0.82,
+     "precision": 0.875,
+     "recall": 0.412,
+     "unknown": 0.869,
+     "unknown_when_unsaid": 0.977
+    }
+   },
+   "form": {
+    "trailer": {
+     "rows": 40,
+     "said": 40,
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "clip": {
+     "rows": 40,
+     "said": 28,
+     "precision": 1.0,
+     "recall": 0.857
+    }
+   },
+   "mistakes": [
+    {
+     "name": "TV Difusora Sao Luis",
+     "expected": [
+      "tv",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 23
+    },
+    {
+     "name": "M80 Rádio – Indie",
+     "expected": [
+      "radio",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 16
+    },
+    {
+     "name": "Legendary: Game of Heroes",
+     "expected": [
+      "game",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 8
+    },
+    {
+     "name": "LOVE. (FEAT. ZACARI.)",
+     "expected": [
+      "music",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 7
+    },
+    {
+     "name": "Matt Damon Destroys a Harvard Know-It-All | Good Will Hunting Full Scene",
+     "expected": [
+      "any",
+      "clip"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 4
+    },
+    {
+     "name": "Economist Podcasts",
+     "expected": [
+      "podcast",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 3
+    },
+    {
+     "name": "Wer ist der Mörder? Episode I",
+     "expected": [
+      "unknown",
+      "primary"
+     ],
+     "got": [
+      "podcast",
+      "primary"
+     ],
+     "like_this": 1
+    },
+    {
+     "name": "The.Lizzie.McGuire.Movie.(2003).HR.DVDRiP.avi",
+     "expected": [
+      "movie",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 1
+    },
+    {
+     "name": "Chernobyl.COMPLETE.MINISERIES.1080p.WEB-GRP",
+     "expected": [
+      "episodic_series",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 1
+    },
+    {
+     "name": "Canal+ Kids",
+     "expected": [
+      "tv",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 23
+    }
+   ]
+  },
+  "classify_video, confidence >= 0.65": {
+   "medium": {
+    "rows": 320,
+    "said": 120,
+    "right": 0.812,
+    "precision": 0.984,
+    "recall": 0.508,
+    "unknown": 0.806,
+    "unknown_when_unsaid": 0.995
+   },
+   "by_class": {
+    "movie": {
+     "rows": 40,
+     "said": 1,
+     "precision": null,
+     "recall": 0.0,
+     "unknown": 1.0,
+     "guessed_true_medium": 0.0
+    },
+    "episodic_series": {
+     "rows": 40,
+     "said": 25,
+     "precision": 1.0,
+     "recall": 0.96,
+     "unknown": 0.4,
+     "guessed_true_medium": 0.0
+    },
+    "music": {
+     "rows": 40,
+     "said": 17,
+     "precision": 1.0,
+     "recall": 0.588,
+     "unknown": 0.75,
+     "guessed_true_medium": 0.0
+    },
+    "radio": {
+     "rows": 40,
+     "said": 23,
+     "precision": 1.0,
+     "recall": 0.304,
+     "unknown": 0.825,
+     "guessed_true_medium": 0.0
+    },
+    "podcast": {
+     "rows": 40,
+     "said": 15,
+     "precision": 0.923,
+     "recall": 0.8,
+     "unknown": 0.7,
+     "guessed_true_medium": 0.0
+    },
+    "tv": {
+     "rows": 40,
+     "said": 23,
+     "precision": null,
+     "recall": 0.0,
+     "unknown": 1.0,
+     "guessed_true_medium": 0.0
+    },
+    "audiobook": {
+     "rows": 40,
+     "said": 8,
+     "precision": 1.0,
+     "recall": 1.0,
+     "unknown": 0.8,
+     "guessed_true_medium": 0.0
+    },
+    "game": {
+     "rows": 40,
+     "said": 8,
+     "precision": null,
+     "recall": 0.0,
+     "unknown": 0.975,
+     "guessed_true_medium": 0.0
+    }
+   },
+   "by_language": {
+    "en": {
+     "rows": 99,
+     "said": 46,
+     "right": 0.838,
+     "precision": 1.0,
+     "recall": 0.652,
+     "unknown": 0.697,
+     "unknown_when_unsaid": 1.0
+    },
+    "pt": {
+     "rows": 50,
+     "said": 24,
+     "right": 0.7,
+     "precision": 1.0,
+     "recall": 0.375,
+     "unknown": 0.82,
+     "unknown_when_unsaid": 1.0
+    },
+    "es": {
+     "rows": 52,
+     "said": 14,
+     "right": 0.885,
+     "precision": 1.0,
+     "recall": 0.571,
+     "unknown": 0.846,
+     "unknown_when_unsaid": 1.0
+    },
+    "fr": {
+     "rows": 58,
+     "said": 19,
+     "right": 0.793,
+     "precision": 1.0,
+     "recall": 0.368,
+     "unknown": 0.879,
+     "unknown_when_unsaid": 1.0
+    },
+    "de": {
+     "rows": 61,
+     "said": 17,
+     "right": 0.82,
+     "precision": 0.875,
+     "recall": 0.412,
+     "unknown": 0.869,
+     "unknown_when_unsaid": 0.977
+    }
+   },
+   "form": {
+    "trailer": {
+     "rows": 40,
+     "said": 40,
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "clip": {
+     "rows": 40,
+     "said": 28,
+     "precision": 1.0,
+     "recall": 0.857
+    }
+   },
+   "mistakes": [
+    {
+     "name": "TV Difusora Sao Luis",
+     "expected": [
+      "tv",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 23
+    },
+    {
+     "name": "M80 Rádio – Indie",
+     "expected": [
+      "radio",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 16
+    },
+    {
+     "name": "Legendary: Game of Heroes",
+     "expected": [
+      "game",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 8
+    },
+    {
+     "name": "LOVE. (FEAT. ZACARI.)",
+     "expected": [
+      "music",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 7
+    },
+    {
+     "name": "Matt Damon Destroys a Harvard Know-It-All | Good Will Hunting Full Scene",
+     "expected": [
+      "any",
+      "clip"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 4
+    },
+    {
+     "name": "Economist Podcasts",
+     "expected": [
+      "podcast",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 3
+    },
+    {
+     "name": "Wer ist der Mörder? Episode I",
+     "expected": [
+      "unknown",
+      "primary"
+     ],
+     "got": [
+      "podcast",
+      "primary"
+     ],
+     "like_this": 1
+    },
+    {
+     "name": "The.Lizzie.McGuire.Movie.(2003).HR.DVDRiP.avi",
+     "expected": [
+      "movie",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 1
+    },
+    {
+     "name": "Chernobyl.COMPLETE.MINISERIES.1080p.WEB-GRP",
+     "expected": [
+      "episodic_series",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 1
+    },
+    {
+     "name": "Canal+ Kids",
+     "expected": [
+      "tv",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 23
+    }
+   ]
+  },
+  "ovos-media-classifier": {
+   "medium": {
+    "rows": 320,
+    "said": 120,
+    "right": 0.812,
+    "precision": 0.905,
+    "recall": 0.558,
+    "unknown": 0.769,
+    "unknown_when_unsaid": 0.965
+   },
+   "by_class": {
+    "movie": {
+     "rows": 40,
+     "said": 1,
+     "precision": 0.5,
+     "recall": 1.0,
+     "unknown": 0.975,
+     "guessed_true_medium": 0.0
+    },
+    "episodic_series": {
+     "rows": 40,
+     "said": 25,
+     "precision": 0.5,
+     "recall": 0.04,
+     "unknown": 0.975,
+     "guessed_true_medium": 0.0
+    },
+    "music": {
+     "rows": 40,
+     "said": 17,
+     "precision": 0.909,
+     "recall": 0.588,
+     "unknown": 0.75,
+     "guessed_true_medium": 0.0
+    },
+    "radio": {
+     "rows": 40,
+     "said": 23,
+     "precision": 0.909,
+     "recall": 0.87,
+     "unknown": 0.45,
+     "guessed_true_medium": 0.059
+    },
+    "podcast": {
+     "rows": 40,
+     "said": 15,
+     "precision": 1.0,
+     "recall": 1.0,
+     "unknown": 0.55,
+     "guessed_true_medium": 0.0
+    },
+    "tv": {
+     "rows": 40,
+     "said": 23,
+     "precision": 1.0,
+     "recall": 0.696,
+     "unknown": 0.6,
+     "guessed_true_medium": 0.0
+    },
+    "audiobook": {
+     "rows": 40,
+     "said": 8,
+     "precision": null,
+     "recall": 0.0,
+     "unknown": 1.0,
+     "guessed_true_medium": 0.0
+    },
+    "game": {
+     "rows": 40,
+     "said": 8,
+     "precision": 1.0,
+     "recall": 0.5,
+     "unknown": 0.85,
+     "guessed_true_medium": 0.0
+    }
+   },
+   "by_language": {
+    "en": {
+     "rows": 99,
+     "said": 46,
+     "right": 0.727,
+     "precision": 0.88,
+     "recall": 0.478,
+     "unknown": 0.747,
+     "unknown_when_unsaid": 0.943
+    },
+    "pt": {
+     "rows": 50,
+     "said": 24,
+     "right": 0.74,
+     "precision": 0.923,
+     "recall": 0.5,
+     "unknown": 0.74,
+     "unknown_when_unsaid": 0.962
+    },
+    "es": {
+     "rows": 52,
+     "said": 14,
+     "right": 0.885,
+     "precision": 0.9,
+     "recall": 0.643,
+     "unknown": 0.808,
+     "unknown_when_unsaid": 0.974
+    },
+    "fr": {
+     "rows": 58,
+     "said": 19,
+     "right": 0.897,
+     "precision": 1.0,
+     "recall": 0.684,
+     "unknown": 0.776,
+     "unknown_when_unsaid": 1.0
+    },
+    "de": {
+     "rows": 61,
+     "said": 17,
+     "right": 0.869,
+     "precision": 0.846,
+     "recall": 0.647,
+     "unknown": 0.787,
+     "unknown_when_unsaid": 0.955
+    }
+   },
+   "form": {
+    "trailer": {
+     "rows": 40,
+     "said": 40,
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "clip": {
+     "rows": 40,
+     "said": 28,
+     "precision": 1.0,
+     "recall": 0.393
+    }
+   },
+   "mistakes": [
+    {
+     "name": "The Mentalist, Season 3",
+     "expected": [
+      "episodic_series",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 24
+    },
+    {
+     "name": "Geostorm (2017) 4K - Burning Hong Kong (2/12) | Movieclips",
+     "expected": [
+      "any",
+      "clip"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 17
+    },
+    {
+     "name": "The Love Wager (Unabridged)",
+     "expected": [
+      "audiobook",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 8
+    },
+    {
+     "name": "Canal+ Kids",
+     "expected": [
+      "tv",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 7
+    },
+    {
+     "name": "LOVE. (FEAT. ZACARI.)",
+     "expected": [
+      "music",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 7
+    },
+    {
+     "name": "Legendary: Game of Heroes",
+     "expected": [
+      "game",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 4
+    },
+    {
+     "name": "BandNews FM",
+     "expected": [
+      "radio",
+      "primary"
+     ],
+     "got": [
+      "unknown",
+      "primary"
+     ],
+     "like_this": 3
+    },
+    {
+     "name": "LBC News",
+     "expected": [
+      "unknown",
+      "primary"
+     ],
+     "got": [
+      "radio",
+      "primary"
+     ],
+     "like_this": 2
+    },
+    {
+     "name": "Classic Vinyl HD Opus",
+     "expected": [
+      "unknown",
+      "primary"
+     ],
+     "got": [
+      "music",
+      "primary"
+     ],
+     "like_this": 1
+    },
+    {
+     "name": "SALTED – eine Lexivoya-NOIR-Geschichte (German audio drama)",
+     "expected": [
+      "unknown",
+      "primary"
+     ],
+     "got": [
+      "audio_drama",
+      "primary"
+     ],
+     "like_this": 1
+    }
+   ]
+  }
+ },
+ "ovos-media-classifier": "0.2.10a1"
+}

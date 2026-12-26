@@ -1,13 +1,15 @@
 """Tests for mediavocab.io.schema_org."""
 import json
 
+import pytest
+
 from mediavocab import MediaType, Work, Release
 from mediavocab.io import work_to_schema_org, release_to_schema_org
 
 
 def _movie():
     return Work(title="Blade Runner", media_type=MediaType.MOVIE, year=1982,
-                runtime=7020.0, language="en", production_country="US",
+                runtime=7020.0, language="en", country="US",
                 content_genres=["sci_fi", "noir"],
                 external_ids={"imdb": "tt0083658", "wikidata": "Q104878"})
 
@@ -74,11 +76,11 @@ def test_music_type_mapping():
     assert d["@type"] == "MusicRecording"
 
 
-def test_tv_series_type():
+def test_tv_episode_type():
     w = Work(title="Doctor Who", media_type=MediaType.EPISODIC_SERIES,
              series_title="Doctor Who", season=1, episode=1)
     d = work_to_schema_org(w)
-    assert d["@type"] == "TVSeries"
+    assert d["@type"] == "TVEpisode"
     assert d["partOfSeries"]["name"] == "Doctor Who"
     assert d["seasonNumber"] == 1
     assert d["episodeNumber"] == 1
@@ -108,3 +110,44 @@ def test_release_regions():
 def test_extra_props_passthrough():
     d = work_to_schema_org(_movie(), audience={"@type": "Audience", "audienceType": "adult"})
     assert d["audience"]["audienceType"] == "adult"
+
+
+def test_short_film_is_a_movie():
+    w = Work(title="S", media_type=MediaType.SHORT_FILM)
+    assert work_to_schema_org(w)["@type"] == "Movie"
+
+
+@pytest.mark.parametrize("media_type, ids, url", [
+    (MediaType.EPISODIC_SERIES, {"tmdb_tv": "5"}, "https://www.themoviedb.org/tv/5"),
+    (MediaType.EPISODIC_SERIES, {"tmdb": "5"}, "https://www.themoviedb.org/tv/5"),
+    (MediaType.EPISODIC_SERIES, {"tmdb_tv": "5", "tmdb": "9"}, "https://www.themoviedb.org/tv/5"),
+    (MediaType.MOVIE, {"tmdb_tv": "5"}, "https://www.themoviedb.org/tv/5"),
+    (MediaType.MOVIE, {"tmdb": "603"}, "https://www.themoviedb.org/movie/603"),
+    (MediaType.MOVIE, {"tmdb_movie": "603"}, "https://www.themoviedb.org/movie/603"),
+])
+def test_tmdb_link(media_type, ids, url):
+    w = Work(title="X", media_type=media_type, external_ids=ids)
+    assert work_to_schema_org(w)["sameAs"] == url
+
+
+@pytest.mark.parametrize("licence, exported", [
+    ("MIT", "https://spdx.org/licenses/MIT.html"),
+    ("mit license", "https://spdx.org/licenses/MIT.html"),
+    ("GPLv3", "https://spdx.org/licenses/GPL-3.0.html"),
+    ("GPL-3.0-only", "https://spdx.org/licenses/GPL-3.0-only.html"),
+    ("GPLv2 or later", "https://spdx.org/licenses/GPL-2.0-or-later.html"),
+    ("Apache 2.0", "https://spdx.org/licenses/Apache-2.0.html"),
+    ("Apache License, Version 2.0", "https://spdx.org/licenses/Apache-2.0.html"),
+    ("BSD 3-Clause", "https://spdx.org/licenses/BSD-3-Clause.html"),
+    ("Unlicense", "https://spdx.org/licenses/Unlicense.html"),
+    # The version or the variant is not known.
+    ("BSD", "BSD"),
+    ("LGPLv2", "LGPLv2"),
+    ("MIT OR Apache-2.0", "MIT OR Apache-2.0"),
+    ("GPL-3.0 with a custom exception", "GPL-3.0 with a custom exception"),
+    ("CC BY 4.0, no commercial use", "CC BY 4.0, no commercial use"),
+    ("Mitchell Records 2020", "Mitchell Records 2020"),
+])
+def test_licence_export(licence, exported):
+    r = Release(work=_movie(), license=licence)
+    assert release_to_schema_org(r)["license"] == exported

@@ -1,14 +1,12 @@
-"""ProgrammeFormat — structural programme-format axis. Spec §3.7, §4.12.
+"""ProgrammeFormat: the form of a programme, such as a documentary or a quiz.
 
-Routing-family (A6); excluded from work_hash. Distinct from content_genres:
-genres describe aesthetic flavour, programme formats describe structural
-form (a documentary, a concert film, a talk show, a quiz).
+A genre says what it is like. No hash reads this form or a genre.
 """
 from enum import Enum
 
 
 class ProgrammeFormat(str, Enum):
-    """Structural programme format on Work.programme_format."""
+    """The form of a programme. No hash, ``compare`` or ``compare_signals`` reads it."""
 
     CONCERT = "concert"
     STAND_UP = "stand_up"
