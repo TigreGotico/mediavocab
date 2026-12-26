@@ -7,6 +7,8 @@ import pytest
 from mediavocab import (Credit, EntityKind, EntityRef, MediaType, RelationRole, Release, Signals, Work, compare_signals,
                         signal_hash)
 from mediavocab.models.signals import match_quality, signals_from
+from mediavocab.text.compare import _one_artist
+from mediavocab.text.identity import same_by_initials
 from mediavocab.text import IdentityConflict, compare, merge, merge_releases, score, score_breakdown, work_hash
 
 
@@ -412,7 +414,6 @@ def test_usual_forms_of_one_artist_name_agree(a, b):
 
 @pytest.mark.parametrize("a, b", [
     ("J. R. R. Tolkien", "Christopher John Reuel Tolkien"),
-    ("J. R. R. Tolkien", "John Ronald Reuel Tolkien"),
     ("M. Jackson", "Michael Jackson"),
     ("Dan Gelo", "D'Angelo"),
     ("The M", "Them"),
@@ -603,3 +604,58 @@ def test_a_shared_other_title_does_not_join_a_part_or_a_spin_off(a, b, medium, a
     x, y = (Signals(medium=medium, aka=aka, **fields) for fields in (a, b))
     assert [c.signal for c in compare_signals(x, y)] == ["title"]
     assert [c.signal for c in compare_signals(y, x)] == ["title"]
+
+
+INITIALS = [
+    ("J. R. R. Tolkien", "John Ronald Reuel Tolkien"),
+    ("J.R.R. Tolkien", "Tolkien, John Ronald Reuel"),
+    ("G. W. Pabst", "Georg Wilhelm Pabst"),
+    ("Robert M. Young", "Robert Milton Young"),
+    ("Jerome K. Jerome", "Jerome Klapka Jérôme"),
+]
+
+
+@pytest.mark.parametrize("a, b", INITIALS)
+def test_compare_signals_reads_initials(a, b):
+    for x, y in ((a, b), (b, a)):
+        assert _signals("artist", x, y, MediaType.MUSIC) == []
+
+
+@pytest.mark.parametrize("a, b", [
+    ("M. Jackson", "Marlon Jackson"),                   # one single initial
+    ("A Tribe", "Alpha Tribe"),
+    ("JRR Tolkien", "John Ronald Reuel Tolkien"),       # "JRR" can be a name
+    ("J. R. Tolkien", "John Ronald Reuel Tolkien"),     # another number of names
+    ("J. R. K. Tolkien", "John Ronald Reuel Tolkien"),  # another initial
+    ("J. R. R. Tolkien", "John Ronald Reuel Tolkein"),  # another family name
+    ("John R. Tolkien", "James R. Tolkien"),            # another first name
+    ("J. Ronald Reuel Tolkien", "John Ronald Reuel Tolkien"),
+    ("J. R. R. Tolkien & Ann Lee", "John Ronald Reuel Tolkien"),
+    ("王 小 明", "王小 小華 明"),
+])
+def test_initials_that_do_not_name_one_artist(a, b):
+    assert not same_by_initials(a, b) and not same_by_initials(b, a)
+
+
+@pytest.mark.parametrize("a, b", INITIALS)
+def test_initials_join_no_credit_no_id_and_no_hash(a, b):
+    def song(name, ident):
+        return Work(title="Intro", media_type=MediaType.MUSIC, credits=[Credit(
+            entity=EntityRef(name=name, kind=EntityKind.PERSON, external_ids={ident: "1"}),
+            relation_role=RelationRole.PERFORMER)])
+
+    first, second = song(a, "imdb"), song(b, "wikidata")
+    assert [c.field for c in compare(first, second)] == []
+    assert not _one_artist(first, second)
+    with pytest.raises(IdentityConflict, match="artist"):
+        merge(first, second)
+    assert [(c.entity.name, c.entity.external_ids) for c in merge(first, second, strict=False).credits] == [
+        (a, {"imdb": "1"})]
+    assert work_hash(first) != work_hash(second)
+    assert signal_hash(Signals(artist=a, medium=MediaType.MUSIC)) != signal_hash(Signals(artist=b, medium=MediaType.MUSIC))
+
+
+def test_a_subtitle_of_a_book_is_vouched_by_initials():
+    ours = Signals(medium=MediaType.BOOK, title="Educated", year=2018, artist="J. R. R. Tolkien")
+    theirs = Signals(medium=MediaType.BOOK, title="Educated: The Story of a Girl", year=2018, artist="John Ronald Reuel Tolkien")
+    assert compare_signals(ours, theirs) == []

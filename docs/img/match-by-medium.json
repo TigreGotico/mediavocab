@@ -31,8 +31,8 @@
   "name": "film",
   "same": 380,
   "different": 363,
-  "precision": 0.9971,
-  "recall": 0.9158
+  "precision": 0.9972,
+  "recall": 0.9211
  },
  {
   "name": "episode",

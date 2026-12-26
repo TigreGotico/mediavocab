@@ -149,6 +149,11 @@ These forms of one name agree:
 - "Bach, Johann Sebastian" and "Johann Sebastian Bach", word for word.
 
 An initial is not a form of a given name: "J. Smith" reaches too many people.
+`compare_signals` alone takes two or more initials in place of the given names
+("J. R. R. Tolkien" and "John Ronald Reuel Tolkien"), and an initial beside the
+same first name in full ("Robert M. Young" and "Robert Milton Young"). The
+family name and the number of given names must be equal. `merge`, credits,
+external IDs and hashes do not read initials.
 
 "Various Artists", "Various Artist", "Various", "VA" and "V.A." name no artist.
 They agree with each other, not with a name. "V & A" is a name.
@@ -528,6 +533,9 @@ print(validate_country("us"))               # US
 print(normalize_language("English"))        # en
 print(normalize_country("United States"))   # US
 ```
+
+`validate_language` also takes the codes "qaa" to "qtz", which ISO 639-2 keeps
+for local use.
 
 Validation is strict: these helpers raise `ValueError` on unknown
 input. `Work` and `Signals` keep `country` as a code, and leave a value that is
