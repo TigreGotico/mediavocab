@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from mediavocab.models.external_ids import ExternalIds
 from mediavocab.models.signals import Signals, SignalConflict
 from mediavocab.taxonomy import MediaType, PlaybackType
+from mediavocab.taxonomy.genre import KNOWN_GENRES
 
 _LOG = logging.getLogger(__name__)
 
@@ -56,7 +57,6 @@ class MetadataProvider(ABC):
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
         if cls.genre_filter:
-            from mediavocab.taxonomy.genre import KNOWN_GENRES
             for g in cls.genre_filter:
                 if g not in KNOWN_GENRES:
                     _LOG.warning(

@@ -11,6 +11,8 @@ from difflib import SequenceMatcher
 from functools import lru_cache
 from typing import List, Tuple
 
+from mediavocab.text.iso import normalize_country, normalize_language
+
 
 #: Version pin for normalise_title() behaviour.
 #: Increment when the normalisation pipeline changes in a way that would
@@ -352,7 +354,6 @@ def normalise_country(s: str) -> str:
     """
     if not s:
         return ""
-    from mediavocab.text.iso import normalize_country
     return normalize_country(s)
 
 
@@ -362,5 +363,4 @@ def normalise_language(s: str) -> str:
     """
     if not s:
         return ""
-    from mediavocab.text.iso import normalize_language
     return normalize_language(s)

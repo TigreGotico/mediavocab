@@ -44,6 +44,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import List, Optional
 
+from mediavocab.locale import voc_regex, voc_set
+from mediavocab.taxonomy.genre import KNOWN_GENRES
 from mediavocab.taxonomy import (
     ContentForm,
     MediaType,
@@ -193,7 +195,6 @@ class ClassificationResult:
 def _rx(voc_name: str, lang: Optional[str]) -> Optional[re.Pattern]:
     """Return the compiled regex for a vocabulary file, or None if missing."""
     try:
-        from mediavocab.locale import voc_regex
         return voc_regex(voc_name, lang=lang)
     except Exception:
         return None
@@ -207,7 +208,6 @@ def _match(voc_name: str, text: str, lang: Optional[str]) -> bool:
 def _words_of_all_locales(voc_name: str) -> str:
     """A regex alternation of one vocabulary of every locale: the language of a
     title is not the language of the caller."""
-    from mediavocab.locale import voc_set
     locales = [p.parent.name for p in (Path(__file__).parents[1] / "locale").glob(f"*/{voc_name}.voc")]
     words = set().union(*(voc_set(voc_name, lang) for lang in locales))
     return "|".join(map(re.escape, sorted(words, key=len, reverse=True)))
@@ -224,7 +224,6 @@ def _reaction_re() -> re.Pattern:
 
 
 def _reaction_words(danish: bool) -> set:
-    from mediavocab.locale import voc_set
     locales = [p.parent.name for p in (Path(__file__).parents[1] / "locale").glob("*/reaction_keywords.voc")]
     return set().union(*(voc_set("reaction_keywords", lang) for lang in locales
                          if danish or lang != "da-dk"))
@@ -612,7 +611,6 @@ def extract_tags(title: str, description: str = "",
 
     Useful for enriching ``Work.content_genres`` from scraped text.
     """
-    from mediavocab.taxonomy.genre import KNOWN_GENRES
     combined = f"{title} {description}".lower()
     found = []
     for genre in sorted(KNOWN_GENRES):

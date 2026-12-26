@@ -7,9 +7,12 @@ from __future__ import annotations
 
 from typing import Dict, Iterable, List, Optional
 
+from mediavocab._iso_date import iso_compare
 from mediavocab.taxonomy import RelationRole, WorkRelationKind, ReleaseRelationKind
 from mediavocab.models.entity import Credit, EntityRef
+from mediavocab.models.license import allows_commercial, is_open, requires_attribution
 from mediavocab.models.work import Release, Work, WorkRelation, ReleaseRelation
+from mediavocab.text.compare import work_hash
 
 
 def credits_with_role(work: Work, relation_role: RelationRole) -> List[Credit]:
@@ -152,7 +155,6 @@ def group_by_hash(works: Iterable[Work]) -> Dict[str, List[Work]]:
     Works that share a hash are likely duplicates (same title, year, media_type,
     etc.). Inspect each group to resolve conflicts or pick a canonical record.
     """
-    from mediavocab.text.compare import work_hash
     groups: Dict[str, List[Work]] = {}
     for w in works:
         h = work_hash(w)
@@ -172,8 +174,6 @@ def is_available(release: Release, region: str = "", at: Optional[str] = None) -
     in ``regions_available``. A release with availability windows needs ``at``
     inside one of them, and an end that is a year or a month includes all of it.
     """
-    from mediavocab._iso_date import iso_compare
-
     if region and release.region_locked is True:
         if region.upper() not in [r.upper() for r in release.regions_available]:
             return False
@@ -201,19 +201,16 @@ def is_available(release: Release, region: str = "", at: Optional[str] = None) -
 
 def release_is_open(release: Release) -> bool:
     """True iff the release has a license and that license is open."""
-    from mediavocab.models.license import is_open
     return is_open(release.license) if release.license else False
 
 
 def release_requires_attribution(release: Release) -> bool:
     """True iff the release license requires attribution (unknown → True)."""
-    from mediavocab.models.license import requires_attribution
     return requires_attribution(release.license) if release.license else True
 
 
 def release_allows_commercial(release: Release) -> bool:
     """True iff the release license permits commercial use (unknown → False)."""
-    from mediavocab.models.license import allows_commercial
     return allows_commercial(release.license) if release.license else False
 
 
