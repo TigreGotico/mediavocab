@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.7a1](https://github.com/TigreGotico/mediavocab/tree/4.1.7a1) (2026-12-26)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.6a2...4.1.7a1)
+
+**Merged pull requests:**
+
+- fix: the schema.org export says episode, season and availability rightly [\#204](https://github.com/TigreGotico/mediavocab/pull/204) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.1.6a2](https://github.com/TigreGotico/mediavocab/tree/4.1.6a2) (2026-12-26)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.6a1...4.1.6a2)
