@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.3.0a1](https://github.com/TigreGotico/mediavocab/tree/4.3.0a1) (2026-12-26)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.2.2a1...4.3.0a1)
+
+**Merged pull requests:**
+
+- feat: compare\_signals reads initials of given names [\#215](https://github.com/TigreGotico/mediavocab/pull/215) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.2a1](https://github.com/TigreGotico/mediavocab/tree/4.2.2a1) (2026-12-26)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.2.1a1...4.2.2a1)
@@ -380,10 +388,6 @@
 ## [3.4.2a1](https://github.com/TigreGotico/mediavocab/tree/3.4.2a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.4.1a2...3.4.2a1)
-
-**Merged pull requests:**
-
-- fix: read the number after a promo word as no episode [\#94](https://github.com/TigreGotico/mediavocab/pull/94) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.4.1a2](https://github.com/TigreGotico/mediavocab/tree/3.4.1a2) (2026-12-25)
 
