@@ -501,3 +501,30 @@ def test_a_blank_id_of_the_preferred_work_replaces_nothing(blank):
                 Release(work=_record(imdb=blank), external_ids={"imdb": blank})]
     joined = merge_releases(*releases, strategy=_prefer("b"), providers=["a", "b"])
     assert (joined.work.external_ids, joined.external_ids) == ({"imdb": "tt1"}, {"imdb": "tt2"})
+
+
+@pytest.mark.parametrize("field, strategy, kept", [
+    ("title", None, "the first"),
+    ("title", MergeStrategy(), "'Ronin Returns'"),
+    ("title", MergeStrategy(title_strategy="first"), "the first"),
+    ("title", MergeStrategy(title_strategy="newest"), "the first"),
+    ("edition", None, "the first"),
+    ("edition", MergeStrategy(), "the first"),
+    ("edition", MergeStrategy(edition_strategy="longest"), "'Final Cut'"),
+    ("edition", MergeStrategy(edition_strategy="newest"), "the first"),
+])
+def test_the_warning_names_the_value_that_stays(field, strategy, kept, caplog):
+    compare_module._log_conflict.cache_clear()
+    values = {"title": ("Heat", "Ronin Returns"), "edition": ("Cut", "Final Cut")}[field]
+    first, second = (Work(media_type=MediaType.MOVIE, **{"title": "Heat", field: value}) for value in values)
+    joined = merge(first, second, strict=False, strategy=strategy)
+    assert getattr(joined, field) == (values[1] if kept != "the first" else values[0])
+    assert [r.getMessage().rsplit(": kept ", 1)[1] for r in caplog.records
+            if f": {field} differs" in r.getMessage()] == [kept]
+
+
+def test_merge_releases_keeps_the_first_title_with_each_strategy(caplog):
+    compare_module._log_conflict.cache_clear()
+    releases = [Release(work=Work(title=t, media_type=MediaType.MOVIE)) for t in ("Heat", "Ronin Returns")]
+    assert merge_releases(*releases, strict=False, strategy=MergeStrategy()).work.title == "Heat"
+    assert [r.getMessage().rsplit(": kept ", 1)[1] for r in caplog.records] == ["the first"]

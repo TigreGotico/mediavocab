@@ -9,7 +9,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import mediavocab
-from mediavocab import Signals, compare_signals, signal_hash
+from mediavocab import Signals, compare_signals, match_quality, signal_hash
 from mediavocab.text.normalize import normalize
 from mediavocab.version import __version__
 
@@ -84,9 +84,17 @@ def false_matches(rows: list) -> dict:
     return {key: {"pairs": len(m), "false_matches": sum(m)} for key, m in sorted(groups.items())}
 
 
+def quality_without_other_names(rows: list) -> dict:
+    """The true pairs that ``match_quality`` gives each score or more when neither record has ``aka``."""
+    scored = [match_quality(*(Signals.model_validate({**row[side]["signals"], "aka": []}) for side in "ab"))
+              for row in rows if row["same"]]
+    return {str(least): sum(score >= least for score in scored) for least in (0.9, 0.6)}
+
+
 def run() -> dict:
     rows, apart = [], {"hand": [], "aka": []}
-    for row in load():
+    loaded = load()
+    for row in loaded:
         (apart[row["apart"]] if row["apart"] else rows).append(measure(row))
     headline = [r for r in rows if r["kind"] != OUTSIDE_HEADLINE]
     hard = [r for r in headline if r["kind"] != EASY]
@@ -105,6 +113,7 @@ def run() -> dict:
             m: scores([r for r in hard if r["medium"] == m]) for m in media},
         "by_kind": by_kind(rows),
         **{name: scores(part) | {"by_kind": by_kind(part)} for name, part in apart.items()},
+        "match_quality_without_aka": quality_without_other_names([r for r in loaded if r["apart"] == "aka"]),
     }
 
 
