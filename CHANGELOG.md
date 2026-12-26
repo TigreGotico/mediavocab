@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.8a1](https://github.com/TigreGotico/mediavocab/tree/4.1.8a1) (2026-12-26)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.7a1...4.1.8a1)
+
+**Merged pull requests:**
+
+- fix: a person, a genre and one work are read as the docs say [\#205](https://github.com/TigreGotico/mediavocab/pull/205) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.1.7a1](https://github.com/TigreGotico/mediavocab/tree/4.1.7a1) (2026-12-26)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.6a2...4.1.7a1)
@@ -361,10 +369,6 @@
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.4.1a1...3.4.1a2)
 
-**Merged pull requests:**
-
-- test: common true pairs that a rule can lose [\#78](https://github.com/TigreGotico/mediavocab/pull/78) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-
 ## [3.4.1a1](https://github.com/TigreGotico/mediavocab/tree/3.4.1a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.4.0a1...3.4.1a1)
@@ -376,10 +380,6 @@
 ## [3.4.0a1](https://github.com/TigreGotico/mediavocab/tree/3.4.0a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.3.0a1...3.4.0a1)
-
-**Merged pull requests:**
-
-- feat: take one country on Work [\#76](https://github.com/TigreGotico/mediavocab/pull/76) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.3.0a1](https://github.com/TigreGotico/mediavocab/tree/3.3.0a1) (2026-12-25)
 
