@@ -97,6 +97,17 @@ derive from your source. The consolidator runs `compare_signals(ours, theirs)`
 across providers and drops conflicts. Non-overlap is treated as agreement (a
 missing value is *unknown*, not contradictory).
 
+A resolver that drops an answer says why in a `ResolutionConflict`:
+
+```python
+from mediavocab import ResolutionConflict
+
+ours = Signals(title="The Office", year=2005, medium=MediaType.EPISODIC_SERIES)
+theirs = Signals(title="The Office", year=2001, medium=MediaType.EPISODIC_SERIES)
+dropped = ResolutionConflict(provider="other", against="shows", fields=compare_signals(ours, theirs))
+assert [c.signal for c in dropped.fields] == ["year"]
+```
+
 ## 4. Anchor with `ExternalIds`
 
 `ProviderMatch.external_ids` carries the authoritative IDs your source

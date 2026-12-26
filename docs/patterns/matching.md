@@ -103,15 +103,26 @@ except IdentityConflict as error:
     print(error)                        # identity conflict on 'year', 'country': [2005, 2001]
 ```
 
-`merge_all` takes a list. `MergeStrategy` sets how `title` and `edition` are chosen, and which
-source is read first. For the last, give one name of a source for each record:
+`merge_all` takes a list. `MergeStrategy` sets how `title` and `edition` are chosen.
 
 ```python
-from mediavocab.text import MergeStrategy, merge
+from mediavocab.text import MergeStrategy, merge_all
 
+records = [Work(title="Alien", media_type=MediaType.MOVIE, edition="Final Cut"),
+           Work(title="Alien", media_type=MediaType.MOVIE, year=1979)]
+whole = merge_all(records)
+print(whole.year, whole.edition)        # 1979 Final Cut
+
+longest = MergeStrategy(edition_strategy="longest")
+cuts = [Work(title="Alien", media_type=MediaType.MOVIE, edition=e) for e in ("Cut", "Final Cut")]
+print(merge_all(cuts, strategy=longest, strict=False).edition)      # Final Cut
+```
+
+`MergeStrategy` also sets which source is read first. Give one name of a source for each record:
+
+```python
 tmdb_first = MergeStrategy(provider_priority=["tmdb", "imdb"])
-cut, final = joined.model_copy(update={"edition": "Cut"}), joined.model_copy(update={"edition": "Final Cut"})
-print(merge(cut, final, strategy=tmdb_first, strict=False, providers=["imdb", "tmdb"]).edition)  # Final Cut
+print(merge_all(cuts, strategy=tmdb_first, strict=False, providers=["imdb", "tmdb"]).edition)  # Final Cut
 ```
 
 See

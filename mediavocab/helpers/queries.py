@@ -70,9 +70,11 @@ def episodes_of(series: Work, all_works: Iterable[Work]) -> List[Work]:
 
     The match is by ``series_title`` (canonical name) — consumers
     that promote ``Entity(kind=SERIES)`` should pre-resolve to the
-    canonical name before calling.
+    canonical name before calling. A series without a title has no episode.
     """
     name = series.series_title or series.title
+    if not name:
+        return []
     eps = [
         w for w in all_works
         if w.episode is not None and (w.series_title or "") == name
@@ -86,23 +88,19 @@ def filmography_of(entity: EntityRef, all_works: Iterable[Work],
                    ) -> List[Work]:
     """Return Works on which the given Entity is credited.
 
-    Match by ``EntityRef.external_ids`` overlap (any shared, non-empty
-    key/value pair anchors the match) or, as a last resort, by name
-    equality. Optionally restrict to a specific role.
+    A shared kind of filled external ID decides: one equal value is a match, else
+    there is none. Without a shared kind the exact name decides.
+    Optionally restrict to a specific role.
     """
-    target_ids = {k: v for k, v in (entity.external_ids or {}).items() if v}
+    target_ids = {k: v for k, v in (entity.external_ids or {}).items() if v.strip()}
     out: List[Work] = []
     for w in all_works:
         for c in (w.credits or []):
             if relation_role is not None and c.relation_role != relation_role:
                 continue
-            cand_ids = c.entity.external_ids or {}
-            if any(target_ids.get(k) == v and v for k, v in cand_ids.items()):
-                out.append(w)
-                break
-            if cand_ids and target_ids:
-                continue  # had IDs that didn't overlap → not a match
-            if c.entity.name and c.entity.name == entity.name:
+            shared = [k for k, v in c.entity.external_ids.items() if v.strip() and k in target_ids]
+            if (any(c.entity.external_ids[k] == target_ids[k] for k in shared) if shared
+                    else c.entity.name and c.entity.name == entity.name):
                 out.append(w)
                 break
     return out
@@ -180,7 +178,7 @@ def is_available(release: Release, region: str = "", at: Optional[str] = None) -
         if region.upper() not in [r.upper() for r in release.regions_available]:
             return False
 
-    if at is not None and release.availability_windows:
+    if at and release.availability_windows:
         in_window = False
         for w in release.availability_windows:
             start_ok = w.start is None or iso_compare(at, w.start) >= 0
