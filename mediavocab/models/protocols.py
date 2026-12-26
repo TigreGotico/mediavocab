@@ -93,8 +93,9 @@ def _three_axis_gate(
     if playback_type and signals.playback_type and signals.playback_type not in playback_type:
         return False
     if genre_filter:
-        tags = set(signals.content_genres or [])
-        if not (tags & genre_filter):
+        # Lower case without end spaces, as a Work stores its genres.
+        tags = {genre.strip().lower() for genre in signals.content_genres or []}
+        if tags.isdisjoint(genre.strip().lower() for genre in genre_filter):
             return False
     return True
 

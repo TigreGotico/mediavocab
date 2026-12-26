@@ -26,6 +26,11 @@ def movie(**kwargs):
     return Work(title="Dune", media_type=MediaType.MOVIE, **kwargs)
 
 
+def year_of_the_preferred_provider():
+    a, b = (movie(year=year, extra={"provider": name}) for year, name in ((1999, "a"), (2001, "b")))
+    return merge(a, b, strategy=MergeStrategy(provider_priority=["b"]), strict=False).year
+
+
 def release(**kwargs):
     return Release(work=kwargs.pop("work", movie()), **kwargs)
 
@@ -92,8 +97,8 @@ def comparisons_grow_with_length():
 
 ROWS = {
     "#39": [
-        # The other repair of #39, a merge that reads the field, needs a test of its own here.
-        ("unread-provider-priority", equal, (lambda: "provider_priority" in MergeStrategy.model_fields, False)),
+        # A record names its provider in extra["provider"], as ProviderMatch.provider does.
+        ("unread-provider-priority", equal, (year_of_the_preferred_provider, 2001)),
     ],
     "#45": [
         ("year-that-ends-a-name", equal,

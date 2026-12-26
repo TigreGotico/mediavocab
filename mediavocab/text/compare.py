@@ -596,6 +596,9 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
     Main titles that differ are no conflict when nothing else differs, they carry
     no other live or remix mark, and one is a known title of the other record. The
     title that loses goes into ``aka``.
+
+    The result shares nested values, such as the IDs of a credit, with the later
+    records: copy it before you change one in place.
     """
     if not works:
         raise ValueError("merge() requires at least one Work")
@@ -671,17 +674,10 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
 
 def merge_all(works: List[Work], strategy: Optional[MergeStrategy] = None,
               strict: bool = True) -> Work:
-    """Reduce an iterable of Works into one via `merge()`.
-
-    Convenience wrapper for ``functools.reduce(merge, works)`` with a
-    clean error on empty input. Accepts the same `strategy` and `strict`
-    arguments as `merge()`.
-    """
+    """``merge`` of the Works of an iterable, with the same `strategy` and `strict`."""
     works = list(works)
     if not works:
         raise ValueError("merge_all() requires at least one Work")
-    if len(works) == 1:
-        return works[0]
     return merge(*works, strategy=strategy, strict=strict)
 
 

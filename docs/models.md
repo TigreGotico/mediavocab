@@ -213,6 +213,26 @@ derived_from(work) -> List[WorkRelation] # all DERIVED_FROM relations
 release_variants(release) -> List[ReleaseRelation]  # all SUPERSEDES relations
 ```
 
+`filmography_of` compares external IDs first. A shared kind of ID decides. Without one the exact name decides, so a
+record with an ID of another source is found by the name. A series without a title has no episode in `episodes_of`.
+
+```python
+from mediavocab import Credit, EntityKind, EntityRef, MediaType, RelationRole, Work
+from mediavocab.helpers import director, episodes_of, filmography_of, performers
+
+scott = EntityRef(name="Ridley Scott", kind=EntityKind.PERSON, external_ids={"imdb": "nm0000631"})
+alien = Work(title="Alien", media_type=MediaType.MOVIE,
+             credits=[Credit(entity=scott, relation_role=RelationRole.DIRECTOR)])
+print(director(alien).entity.name)                      # Ridley Scott
+print(performers(alien))                                # []
+print([w.title for w in filmography_of(scott, [alien])])  # ['Alien']
+
+lost = Work(title="Lost", media_type=MediaType.EPISODIC_SERIES)
+episodes = [Work(title=f"Part {n}", media_type=MediaType.EPISODIC_SERIES, series_title="Lost", season=1, episode=n)
+            for n in (2, 1)]
+print([w.episode for w in episodes_of(lost, episodes)])   # [1, 2]
+```
+
 These are non-normative convenience wrappers: every consumer could write
 them in two lines. Their signatures do not change in a minor release. "Non-normative" means they add no new semantics beyond
 what the models already express. They do not introduce new constraints or
