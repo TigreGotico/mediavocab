@@ -671,17 +671,10 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
 
 def merge_all(works: List[Work], strategy: Optional[MergeStrategy] = None,
               strict: bool = True) -> Work:
-    """Reduce an iterable of Works into one via `merge()`.
-
-    Convenience wrapper for ``functools.reduce(merge, works)`` with a
-    clean error on empty input. Accepts the same `strategy` and `strict`
-    arguments as `merge()`.
-    """
+    """``merge`` of the Works of an iterable, with the same `strategy` and `strict`."""
     works = list(works)
     if not works:
         raise ValueError("merge_all() requires at least one Work")
-    if len(works) == 1:
-        return works[0]
     return merge(*works, strategy=strategy, strict=strict)
 
 

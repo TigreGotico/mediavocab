@@ -103,7 +103,22 @@ except IdentityConflict as error:
     print(error)                        # identity conflict on 'year', 'country': [2005, 2001]
 ```
 
-`merge_all` takes a list. `MergeStrategy` sets how `title` and `edition` are chosen. See
+`merge_all` takes a list. `MergeStrategy` sets how `title` and `edition` are chosen.
+
+```python
+from mediavocab.text import MergeStrategy, merge_all
+
+records = [Work(title="Alien", media_type=MediaType.MOVIE, edition="Final Cut"),
+           Work(title="Alien", media_type=MediaType.MOVIE, year=1979)]
+whole = merge_all(records)
+print(whole.year, whole.edition)        # 1979 Final Cut
+
+longest = MergeStrategy(edition_strategy="longest")
+cuts = [Work(title="Alien", media_type=MediaType.MOVIE, edition=e) for e in ("Cut", "Final Cut")]
+print(merge_all(cuts, strategy=longest, strict=False).edition)      # Final Cut
+```
+
+See
 [Text utilities](../text-utilities.md) for all rules of these functions, and
 [Quality and release ranking](quality-and-ranking.md) for `score_breakdown`.
 

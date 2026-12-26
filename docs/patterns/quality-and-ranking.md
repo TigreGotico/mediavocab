@@ -124,10 +124,15 @@ def mobile_score(release: Release) -> tuple:
 `score_breakdown(query, candidate)` explains why `score()` returned a given value:
 
 ```python
-from mediavocab.text import score_breakdown
-bd = score_breakdown(film_a, film_b)
-print(f"title={bd.title:.2f}, year={bd.year}, media={bd.media_type}, total={bd.total:.2f}")
+from mediavocab.text import score, score_breakdown
+
+remake = Work(title="Blade Runner", media_type=MediaType.MOVIE, year=2017)
+bd = score_breakdown(film_a, remake)
+print(f"title={bd.title:.2f}, year={bd.year}, media={bd.media_type}, total={bd.total:.2f}")  # title=1.00, year=0.5, media=1.0, total=0.50
+assert bd.total == score(film_a, remake)
 ```
+
+`total` is the value of `score`. `runtime` is information only: neither `score` nor `total` reads it.
 
 ---
 [← Format, quality, rights and availability](quality-rights-availability.md) · [Home](../index.md) · [IoT and device-mediated playback →](iot-devices.md)

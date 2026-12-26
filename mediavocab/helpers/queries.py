@@ -86,9 +86,9 @@ def filmography_of(entity: EntityRef, all_works: Iterable[Work],
                    ) -> List[Work]:
     """Return Works on which the given Entity is credited.
 
-    Match by ``EntityRef.external_ids`` overlap (any shared, non-empty
-    key/value pair anchors the match) or, as a last resort, by name
-    equality. Optionally restrict to a specific role.
+    A shared kind of filled external ID decides: one equal value is a match, else
+    there is none. Without a shared kind the name decides, as it does in a merge.
+    Optionally restrict to a specific role.
     """
     target_ids = {k: v for k, v in (entity.external_ids or {}).items() if v}
     out: List[Work] = []
@@ -96,13 +96,9 @@ def filmography_of(entity: EntityRef, all_works: Iterable[Work],
         for c in (w.credits or []):
             if relation_role is not None and c.relation_role != relation_role:
                 continue
-            cand_ids = c.entity.external_ids or {}
-            if any(target_ids.get(k) == v and v for k, v in cand_ids.items()):
-                out.append(w)
-                break
-            if cand_ids and target_ids:
-                continue  # had IDs that didn't overlap → not a match
-            if c.entity.name and c.entity.name == entity.name:
+            shared = [k for k, v in c.entity.external_ids.items() if v and k in target_ids]
+            if (any(c.entity.external_ids[k] == target_ids[k] for k in shared) if shared
+                    else c.entity.name and c.entity.name == entity.name):
                 out.append(w)
                 break
     return out

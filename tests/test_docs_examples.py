@@ -36,7 +36,7 @@ def test_page_examples_run(page):
 
 @pytest.mark.parametrize("name", [
     "README.md", "docs/index.md", "docs/quickstart.md", "docs/models.md", "docs/text-utilities.md", "docs/patterns/playback-type.md",
-    *(f"docs/patterns/{page}.md" for page in ("matching", "storing", "box-sets", "radio", "writing-a-provider")),
+    *(f"docs/patterns/{page}.md" for page in ("matching", "storing", "box-sets", "radio", "writing-a-provider", "quality-and-ranking")),
 ])
 def test_start_page_prints_what_it_says(name):
     code = "".join(_blocks(ROOT / name))
