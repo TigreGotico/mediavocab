@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.1.6a1](https://github.com/TigreGotico/mediavocab/tree/4.1.6a1) (2026-12-26)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.5a2...4.1.6a1)
+
+**Merged pull requests:**
+
+- fix: a merge warns when it drops what a credit or a track says [\#194](https://github.com/TigreGotico/mediavocab/pull/194) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.1.5a2](https://github.com/TigreGotico/mediavocab/tree/4.1.5a2) (2026-12-26)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.5a1...4.1.5a2)
@@ -376,10 +384,6 @@
 ## [3.0.2a8](https://github.com/TigreGotico/mediavocab/tree/3.0.2a8) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.0.2a7...3.0.2a8)
-
-**Merged pull requests:**
-
-- feat: take the name of a service out of a request [\#69](https://github.com/TigreGotico/mediavocab/pull/69) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.0.2a7](https://github.com/TigreGotico/mediavocab/tree/3.0.2a7) (2026-12-25)
 
