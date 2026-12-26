@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import unicodedata
 from functools import lru_cache
 
@@ -15,6 +16,23 @@ from mediavocab.text._iso_data import (
 )
 
 _LOG = logging.getLogger(__name__)
+# The ISO 639-2 codes of the languages that have no ISO 639-1 code, from iso_639-2.json of iso-codes 4.20.1
+# (https://salsa.debian.org/iso-codes-team/iso-codes). The codes qaa to qtz, reserved for local use, are a range.
+# The hashes do not read this table.
+_ONLY_639_2 = frozenset("""
+    ace ach ada ady afa afh ain akk ale alg alt ang anp apa arc arn arp art arw ast ath aus awa bad bai bal ban bas
+    bat bej bem ber bho bih bik bin bla bnt bra btk bua bug byn cad cai car cau ceb cel chb chg chk chm chn cho chp
+    chr chy cmc cnr cop cpe cpf cpp crh crp csb cus dak dar day del den dgr din doi dra dsb dua dum dyu efi egy eka
+    elx enm ewo fan fat fil fiu fon frm fro frr frs fur gaa gay gba gem gez gil gmh goh gon gor got grb grc gsw gwi
+    hai haw hil him hit hmn hsb hup iba ijo ilo inc ine inh ira iro jbo jpr jrb kaa kab kac kam kar kaw kbd kha khi
+    kho kmb kok kos kpe krc krl kro kru kum kut lad lah lam lez lol loz lua lui lun luo lus mad mag mai mak man map
+    mas mdf mdr men mga mic min mis mkh mnc mni mno moh mos mul mun mus mwl mwr myn myv nah nai nap nds new nia nic
+    niu nog non nqo nso nub nwc nym nyn nyo nzi osa ota oto paa pag pal pam pap pau peo phi phn pon pra pro raj rap
+    rar roa rom rup sad sah sai sal sam sas sat scn sco sel sem sga sgn shn sid sio sit sla sma smi smj smn sms snk
+    sog son srn srr ssa suk sus sux syc syr tai tem ter tet tig tiv tkl tlh tli tmh tog tpi tsi tum tup tut tvl tyv
+    udm uga umb und vai vot wak wal war was wen xal yao yap ypk zap zbl zen zgh znd zun zxx zza
+""".split())
+_LOCAL_639_2 = re.compile("q[a-t][a-z]")
 # States that no longer exist. A value that names one stays as written.
 _FORMER_COUNTRIES = frozenset({
     "an", "bu", "cs", "dd", "su", "tp", "yd", "yu", "zr",
@@ -56,8 +74,8 @@ def country_or_empty(value: str) -> str:
 
 
 def validate_language(code: str) -> str:
-    """Validate ISO 639-1 (2-letter) or ISO 639-2 (3-letter). Returns
-    normalised lowercase 2-letter code where possible, else raises ValueError.
+    """The ISO 639-1 code of an ISO 639-1 or 639-2 code, in lower case, or the 639-2 code
+    of a language that has none. Raises ValueError for all other values.
     """
     if not code:
         raise ValueError("empty language code")
@@ -66,6 +84,8 @@ def validate_language(code: str) -> str:
         return c
     if c in LANG_3_TO_1:
         return LANG_3_TO_1[c]
+    if c in _ONLY_639_2 or _LOCAL_639_2.fullmatch(c):
+        return c
     raise ValueError(f"unknown ISO 639 language code: {code!r}")
 
 
