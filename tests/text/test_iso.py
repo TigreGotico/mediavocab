@@ -2,6 +2,8 @@ import hashlib
 import json
 import unicodedata
 
+from pathlib import Path
+
 import pytest
 
 from mediavocab import MediaType, Signals, Work
@@ -191,3 +193,33 @@ FORMER_ALPHA_3 = [
 @pytest.mark.parametrize("name", [*FORMER_ALPHA_3, "GDR"])
 def test_the_code_of_a_former_state_stays_as_written(name):
     assert Signals(country=name).country == name
+
+
+def _iso_639_2():
+    """(code, its ISO 639-1 code or "") of each line of the ISO 639-2 list of the Library of Congress,
+    https://www.loc.gov/standards/iso639-2/ISO-639-2_utf-8.txt, cut to its code columns (B, T, 639-1)."""
+    for line in (Path(__file__).parents[1] / "data" / "iso_639_2.txt").read_text(encoding="utf-8").splitlines():
+        bibliographic, terminological, two = line.split("|")
+        codes = ("qaa", "qmm", "qtz") if "-" in bibliographic else filter(None, (bibliographic, terminological))
+        for code in codes:
+            yield code, two
+
+
+def test_validate_language_takes_each_iso_639_2_code():
+    codes = dict(_iso_639_2())
+    assert len(codes) == 509
+    wrong = {}
+    for code, two in codes.items():
+        try:
+            got = validate_language(code.upper())
+        except ValueError:
+            got = None
+        if got != (two or code) or two and validate_language(two) != two:
+            wrong[code] = got
+    assert wrong == {}
+
+
+@pytest.mark.parametrize("code", ["Klingon!!", "xx-??", "en-US", "zzz", "cmn", "yue", "gsw-CH", "qua", "qb\xe9"])
+def test_validate_language_refuses_what_is_no_iso_639_2_code(code):
+    with pytest.raises(ValueError):
+        validate_language(code)

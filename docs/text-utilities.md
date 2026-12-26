@@ -523,6 +523,7 @@ from mediavocab.text import (
 )
 
 print(validate_language("eng"))             # en
+print(validate_language("grc"))             # grc
 print(validate_country("us"))               # US
 print(normalize_language("English"))        # en
 print(normalize_country("United States"))   # US

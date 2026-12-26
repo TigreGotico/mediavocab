@@ -807,8 +807,9 @@ dates ("2025", "2025-09"), and the string is the stable form for cross-source ma
 parses (date, year-month, year or datetime with offset) and never rewrites it. Empty and `None` are admitted (A2).
 `iso_compare(a, b)` orders two strings by meaning (a year is its first day).
 
-`validate_language(code)` gives ISO 639-1 or 639-2 in lowercase and `validate_country(code)` ISO 3166-1 alpha-2 in
-uppercase; both raise `ValueError`. `normalize_language(v)` takes a name or a 2 or 3 letter code and gives ISO 639-1
+`validate_language(code)` takes an ISO 639-1 or 639-2 code and gives the 639-1 code in lowercase, or the 639-2 code of a
+language that has none ("ast", "grc", "mul", "und", "zxx"). `validate_country(code)` gives ISO 3166-1 alpha-2 in
+uppercase. Both raise `ValueError`. `normalize_language(v)` takes a name or a 2 or 3 letter code and gives ISO 639-1
 ("English", "eng" give "en"), `normalize_country(v)` a name or alpha-2 and gives alpha-2 ("United States" gives "US").
 
 ## 7. Identifiers and rights
