@@ -236,6 +236,7 @@ score(query, candidate) -> float  # [0, 1] match quality
 match_keys(record) -> set[str]    # candidate keys of a Work or Signals
 merge(*works) -> Work             # longest agreeing title, else first value; lists joined
 merge_releases(*releases) -> Release
+# providers=[...] with MergeStrategy(provider_priority=[...]) puts the preferred source first
 work_hash(w) -> str               # SHA-256 fingerprint of the Work identity fields
 release_hash(r) -> str            # stable SHA-256 over Release identity fields
 

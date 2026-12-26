@@ -12,7 +12,7 @@ import unicodedata
 from bisect import bisect_right
 from dataclasses import dataclass
 from functools import cached_property, cmp_to_key, lru_cache
-from typing import Any, Callable, Dict, List, Optional, Set
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -47,9 +47,10 @@ class IdentityConflict(ValueError):
 class MergeStrategy(BaseModel):
     """How a merge chooses a value.
 
-    No merge reads ``provider_priority``. ``title_strategy``
-    and ``edition_strategy`` are "longest" (default for the title), "first"
-    (default for the edition) or "newest", which acts as "first".
+    A merge that gets ``providers`` takes the records of the names in
+    ``provider_priority`` first, in that order, and then the other records.
+    ``title_strategy`` and ``edition_strategy`` are "longest" (default for the
+    title), "first" (default for the edition) or "newest", which acts as "first".
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -576,8 +577,34 @@ def _join_relations(record: BaseModel, relations: list, conflicts) -> None:
     _extend(record, "relations", added)
 
 
+@lru_cache(maxsize=1)
+def _warn_unread_priority() -> None:
+    _LOG.warning("merge: provider_priority has no effect without providers")
+
+
+def _by_priority(join: Callable, records: tuple, providers: Optional[Sequence[str]],
+                 strategy: Optional[MergeStrategy], strict: bool):
+    """``join`` the records in the order of ``strategy.provider_priority``.
+
+    Whether a merge raises, and with which error, stays that of the order of the
+    caller, so a priority changes only the values."""
+    if providers is not None and len(providers) != len(records):
+        raise ValueError(f"providers holds {len(providers)} names for {len(records)} records")
+    priority = strategy.provider_priority if strategy else []
+    if not priority:
+        return join(records, strategy, strict)
+    if providers is None:
+        _warn_unread_priority()
+        return join(records, strategy, strict)
+    place = {name: i for i, name in reversed(list(enumerate(priority)))}
+    order = sorted(range(len(records)), key=lambda i: place.get(providers[i], len(priority)))
+    if strict:
+        join(records, strategy, True)
+    return join([records[i] for i in order], strategy, False)
+
+
 def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
-          strict: bool = True) -> Work:
+          strict: bool = True, providers: Optional[Sequence[str]] = None) -> Work:
     """Join partial records of one work.
 
     Each record is compared with the result so far, by ``compare``. Two artists of
@@ -593,13 +620,20 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
     the caller gives applies on a conflict too, so a second merge of the same
     record can then change the result.
 
+    ``providers`` names the source of each record, in the same order. The records
+    are then joined in the order of ``strategy.provider_priority``, so the first
+    value is that of the preferred source.
+
     Main titles that differ are no conflict when nothing else differs, they carry
     no other live or remix mark, and one is a known title of the other record. The
     title that loses goes into ``aka``.
     """
     if not works:
         raise ValueError("merge() requires at least one Work")
+    return _by_priority(_merge_works, works, providers, strategy, strict)
 
+
+def _merge_works(works: Sequence[Work], strategy: Optional[MergeStrategy], strict: bool) -> Work:
     named = strategy is not None
     strategy = strategy or DEFAULT_STRATEGY
     base = works[0].model_copy(deep=True)
@@ -670,24 +704,22 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
 
 
 def merge_all(works: List[Work], strategy: Optional[MergeStrategy] = None,
-              strict: bool = True) -> Work:
+              strict: bool = True, providers: Optional[Sequence[str]] = None) -> Work:
     """Reduce an iterable of Works into one via `merge()`.
 
     Convenience wrapper for ``functools.reduce(merge, works)`` with a
-    clean error on empty input. Accepts the same `strategy` and `strict`
-    arguments as `merge()`.
+    clean error on empty input. Accepts the same `strategy`, `strict` and
+    `providers` arguments as `merge()`.
     """
     works = list(works)
     if not works:
         raise ValueError("merge_all() requires at least one Work")
-    if len(works) == 1:
-        return works[0]
-    return merge(*works, strategy=strategy, strict=strict)
+    return merge(*works, strategy=strategy, strict=strict, providers=providers)
 
 
 def merge_releases(*releases: Release,
                    strategy: MergeStrategy = DEFAULT_STRATEGY,
-                   strict: bool = True) -> Release:
+                   strict: bool = True, providers: Optional[Sequence[str]] = None) -> Release:
     """Join partial records of one release, by the contract of ``merge``.
 
     Identity is the work, and region, container, codec, bitrate, platform,
@@ -696,7 +728,10 @@ def merge_releases(*releases: Release,
     """
     if not releases:
         raise ValueError("merge_releases() requires at least one Release")
+    return _by_priority(_merge_release_records, releases, providers, strategy, strict)
 
+
+def _merge_release_records(releases: Sequence[Release], strategy: MergeStrategy, strict: bool) -> Release:
     base = releases[0].model_copy(deep=True)
     LIST_FIELDS = (
         "subtitle_languages", "regions_available",

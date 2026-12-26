@@ -103,7 +103,18 @@ except IdentityConflict as error:
     print(error)                        # identity conflict on 'year', 'country': [2005, 2001]
 ```
 
-`merge_all` takes a list. `MergeStrategy` sets how `title` and `edition` are chosen. See
+`merge_all` takes a list. `MergeStrategy` sets how `title` and `edition` are chosen, and which
+source is read first. For the last, give one name of a source for each record:
+
+```python
+from mediavocab.text import MergeStrategy, merge
+
+tmdb_first = MergeStrategy(provider_priority=["tmdb", "imdb"])
+cut, final = joined.model_copy(update={"edition": "Cut"}), joined.model_copy(update={"edition": "Final Cut"})
+print(merge(cut, final, strategy=tmdb_first, strict=False, providers=["imdb", "tmdb"]).edition)  # Final Cut
+```
+
+See
 [Text utilities](../text-utilities.md) for all rules of these functions, and
 [Quality and release ranking](quality-and-ranking.md) for `score_breakdown`.
 

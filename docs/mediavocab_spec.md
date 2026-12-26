@@ -730,6 +730,14 @@ hashes.
 
 `MergeStrategy` has `provider_priority` (empty), `title_strategy` ("longest") and `edition_strategy` ("first"). The
 strategies of `title_strategy` and `edition_strategy` are "first", "longest" and "newest".
+
+`merge`, `merge_all` and `merge_releases` take `providers`, one name for each record in the same order. A length that
+differs raises `ValueError`. The merge then takes the records in the order of `provider_priority`, with a stable sort:
+a name that the list does not hold comes after the named ones and keeps its place among them. The rules below read the
+records in that order, so "first" means the preferred source. With `strict=True` the merge raises for the same records
+as without a priority, and the error names its values in the order of the caller: a priority changes only the values of
+the result. A `provider_priority` without `providers` has no effect and logs one warning. An empty list changes
+nothing.
 `merge(*works, strategy=None, strict=True)`:
 
 1. Each input is compared with the result so far by `compare`, and two artists (§6.3) of a piece of music that share no

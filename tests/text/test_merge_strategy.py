@@ -1,4 +1,7 @@
 """Tests for `MergeStrategy`, `IdentityConflict`, and §6.6 contract rules."""
+import sys
+from itertools import permutations
+
 import pytest
 
 from mediavocab import MediaType, Release, ReleaseStatus, Work
@@ -11,6 +14,8 @@ from mediavocab.text import (
     merge_releases,
     work_hash,
 )
+
+compare_module = sys.modules["mediavocab.text.compare"]
 
 
 # ---------------------------------------------------------------------------
@@ -256,3 +261,87 @@ def test_edition_length_leaves_out_outer_spaces():
     a = Work(title="x", media_type=MediaType.MOVIE, edition="Criterion")
     b = Work(title="x", media_type=MediaType.MOVIE, edition="criterion  ")
     assert merge(a, b, strategy=MergeStrategy(edition_strategy="longest")).edition == "Criterion"
+
+
+# ---------------------------------------------------------------------------
+# provider_priority
+# ---------------------------------------------------------------------------
+
+def _record(year=None, edition="", **ids):
+    return Work(title="Dune", media_type=MediaType.MOVIE, year=year, edition=edition, external_ids=ids)
+
+
+def _prefer(*names):
+    return MergeStrategy(provider_priority=list(names))
+
+
+@pytest.mark.parametrize("providers, edition, ids", [
+    (["a", "b", "c"], "Second", {"imdb": "tt2", "tmdb": "1"}),
+    (["b", "a", "c"], "First", {"imdb": "tt1", "tmdb": "1"}),
+    # A provider that the list does not name keeps its place, after the named ones.
+    (["x", "y", "b"], "Third", {"imdb": "tt3", "tmdb": "1"}),
+], ids=["second-preferred", "first-preferred", "unlisted"])
+def test_the_preferred_provider_wins(providers, edition, ids):
+    records = [_record(edition="First", imdb="tt1", tmdb="1"), _record(edition="Second", imdb="tt2"),
+               _record(edition="Third", imdb="tt3")]
+    for joined in (merge(*records, strategy=_prefer("b"), strict=False, providers=providers),
+                   merge_all(records, strategy=_prefer("b"), strict=False, providers=providers)):
+        assert (joined.edition, joined.external_ids) == (edition, ids)
+
+
+def test_unlisted_records_keep_their_order():
+    records = [_record(edition=name) for name in ("x", "y", "z")]
+    assert merge(*records, strategy=_prefer("b"), strict=False, providers=["p", "q", "r"]).edition == "x"
+
+
+def test_the_preferred_release_and_its_work_stay():
+    releases = [Release(work=_record(edition=name), uri=f"file:///{name}") for name in ("a", "b")]
+    joined = merge_releases(*releases, strategy=_prefer("b"), strict=False, providers=["a", "b"])
+    assert (joined.uri, joined.work.edition) == ("file:///b", "b")
+
+
+@pytest.mark.parametrize("join", [
+    lambda records, **kwargs: merge(*records, **kwargs),
+    merge_all,
+    lambda records, **kwargs: merge_releases(*(Release(work=r) for r in records), **kwargs),
+], ids=["merge", "merge_all", "merge_releases"])
+def test_providers_has_one_name_for_each_record(join):
+    for names in (["a"], ["a", "b", "c"]):
+        with pytest.raises(ValueError, match=f"{len(names)} names for 2 records"):
+            join([_record(), _record()], providers=names)
+
+
+@pytest.mark.parametrize("join", [
+    lambda a, b, **kwargs: merge(a, b, **kwargs),
+    lambda a, b, **kwargs: merge_releases(Release(work=a), Release(work=b), **kwargs),
+], ids=["merge", "merge_releases"])
+def test_a_conflict_holds_the_values_in_the_order_of_the_caller(join):
+    with pytest.raises(IdentityConflict) as raised:
+        join(_record(1984), _record(2021), strategy=_prefer("b"), providers=["a", "b"])
+    assert (raised.value.field, raised.value.values) == ("year", [1984, 2021])
+
+
+@pytest.mark.parametrize("years", list(permutations((2000, 2001, 2002))))
+def test_a_priority_does_not_change_whether_a_merge_raises(years):
+    def outcome(**kwargs):
+        try:
+            merge(*(_record(year) for year in years), **kwargs)
+        except IdentityConflict as error:
+            return error.field, error.values
+
+    for preferred in ("a", "b", "c"):
+        assert outcome(strategy=_prefer(preferred), providers=["a", "b", "c"]) == outcome()
+
+
+def test_a_priority_without_providers_warns_once(caplog):
+    compare_module._warn_unread_priority.cache_clear()
+    records = [_record(edition="First"), _record(edition="Second")]
+    for _ in range(2):
+        assert merge(*records, strategy=_prefer("b"), strict=False).edition == "First"
+    assert [r.getMessage() for r in caplog.records if "provider_priority" in r.getMessage()] == [
+        "merge: provider_priority has no effect without providers"]
+
+
+def test_providers_without_a_priority_change_nothing():
+    records = [_record(1984), _record(edition="Second")]
+    assert merge(*records, providers=["a", "b"]) == merge(*records)

@@ -16,7 +16,7 @@ from mediavocab.text import (
     compare, match_keys, merge, merge_releases,
     parse_title, work_hash,
 )
-from mediavocab.text.compare import IdentityConflict, MergeStrategy
+from mediavocab.text.compare import IdentityConflict
 
 compare_module = sys.modules["mediavocab.text.compare"]
 DID_NOT_RAISE = pytest.fail.Exception
@@ -91,10 +91,6 @@ def comparisons_grow_with_length():
 
 
 ROWS = {
-    "#39": [
-        # The other repair of #39, a merge that reads the field, needs a test of its own here.
-        ("unread-provider-priority", equal, (lambda: "provider_priority" in MergeStrategy.model_fields, False)),
-    ],
     "#45": [
         ("year-that-ends-a-name", equal,
          (lambda: conflicts(MediaType.MUSIC, {"title": "Live at Leeds 1970"},
