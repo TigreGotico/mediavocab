@@ -1,11 +1,11 @@
 {
- "mediavocab": "4.1.8a1",
+ "mediavocab": "4.2.2a1",
  "headline": {
   "positive": 1057,
   "negative": 1142,
   "precision": 0.9906,
-  "recall": 0.894,
-  "f1": 0.9398,
+  "recall": 0.8959,
+  "f1": 0.9409,
   "signal_hash_equal": 0.0596,
   "match_key_equal": 0.8486,
   "match_key_collision": 0.4842
@@ -24,8 +24,8 @@
   "positive": 924,
   "negative": 868,
   "precision": 0.9891,
-  "recall": 0.8842,
-  "f1": 0.9337,
+  "recall": 0.8864,
+  "f1": 0.9349,
   "signal_hash_equal": 0.0292,
   "match_key_equal": 0.9026,
   "match_key_collision": 0.5276
@@ -44,8 +44,8 @@
   "positive": 1205,
   "negative": 1142,
   "precision": 0.9906,
-  "recall": 0.7851,
-  "f1": 0.8759,
+  "recall": 0.7867,
+  "f1": 0.877,
   "signal_hash_equal": 0.0523,
   "match_key_equal": 0.7444,
   "match_key_collision": 0.4842
@@ -190,9 +190,9 @@
   "film": {
    "positive": 380,
    "negative": 363,
-   "precision": 0.9971,
-   "recall": 0.9158,
-   "f1": 0.9547,
+   "precision": 0.9972,
+   "recall": 0.9211,
+   "f1": 0.9576,
    "signal_hash_equal": 0.0,
    "match_key_equal": 0.9474,
    "match_key_collision": 0.4077
@@ -486,7 +486,7 @@
   "positive/one_side_lacks": {
    "pairs": 504,
    "share_of_side": 0.4183,
-   "compare_signals_match": 0.9841,
+   "compare_signals_match": 0.9881,
    "signal_hash_equal": 0.0,
    "match_key_equal": 1.0
   },
@@ -558,8 +558,8 @@
   "positive": 13,
   "negative": 19,
   "precision": 1.0,
-  "recall": 0.9231,
-  "f1": 0.96,
+  "recall": 1.0,
+  "f1": 1.0,
   "signal_hash_equal": 0.3846,
   "match_key_equal": 0.6923,
   "match_key_collision": 0.5263,
@@ -602,7 +602,7 @@
    "positive/artist_form": {
     "pairs": 4,
     "share_of_side": 0.3077,
-    "compare_signals_match": 0.75,
+    "compare_signals_match": 1.0,
     "signal_hash_equal": 0.0,
     "match_key_equal": 1.0
    },

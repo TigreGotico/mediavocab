@@ -24,7 +24,8 @@ from mediavocab.text.iso import country_or_empty
 from mediavocab.text.identity import (  # noqa: F401  (RUNTIME_TOLERANCE_S is public here)
     FIELDS, SIGNAL_RUNTIME_TOLERANCE_S as RUNTIME_TOLERANCE_S, any_title_agrees, best_title_score,
     compared_titles, disagree,
-    in_other_scripts, one_sided_subtitle, other_version, shared_medium, title_score, two_numbers, vouches_for_name,
+    in_other_scripts, one_sided_subtitle, other_version, same_by_initials, shared_medium, title_score, two_numbers,
+    vouches_for_name,
 )
 
 # (Signals field, entry of identity.FIELDS), in the order of the reported conflicts.
@@ -183,7 +184,8 @@ def _vouched(ours: Signals, theirs: Signals) -> bool:
     if not (ours.year and theirs.year and ours.artist and theirs.artist):
         return False
     return (not disagree("year", ours.year, theirs.year)
-            and not disagree("artist", ours.artist, theirs.artist)
+            and not (disagree("artist", ours.artist, theirs.artist)
+                     and not same_by_initials(ours.artist, theirs.artist))
             and not in_other_scripts(ours.artist, theirs.artist))
 
 
@@ -227,6 +229,8 @@ def compare_signals(ours: Signals, theirs: Signals) -> List[SignalConflict]:
                   and not vouches_for_name(ours, theirs, shared))
         if version or unsure or disagree(rule, a, b, *medium):
             if not version and field == "title" and _same_work_title(ours, theirs, given):
+                continue
+            if field == "artist" and same_by_initials(a, b):
                 continue
             if field == "title":
                 a, b = given

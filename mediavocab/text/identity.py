@@ -992,6 +992,31 @@ def same_name_form(a: str, b: str) -> bool:
             and all(len(word) > 1 for word in p + q))
 
 
+# A word of one letter.
+_LONE_LETTER = re.compile(r"\b[^\W\d_]\b")
+
+
+def _initial_of(x: str, y: str) -> bool:
+    """True when ``x`` is one letter with a capital form and ``y`` starts with it."""
+    return len(x) == 1 and x != x.upper() and y.startswith(x)
+
+
+def same_by_initials(a: str, b: str) -> bool:
+    """True when one name writes given names of the other as initials: "J. R. R. Tolkien" and "John Ronald
+    Reuel Tolkien". Only ``compare_signals`` reads it: initials reach too many people to join credits or IDs."""
+    # Most names have no initial, and this costs a fraction of their words.
+    if not (_LONE_LETTER.search(a) or _LONE_LETTER.search(b)):
+        return False
+    p, q = _name_words(a), _name_words(b)
+    if not (len(p) == len(q) > 1 and p != q and p[-1] == q[-1] and len(p[-1]) > 1):
+        return False
+    if not all(x == y or _initial_of(x, y) or _initial_of(y, x) for x, y in zip(p[:-1], q[:-1])):
+        return False
+    # Both give the same first name in full, or one gives two or more initials and no name.
+    return (p[0] == q[0] and len(p[0]) > 1
+            or len(p) > 2 and any(all(len(word) == 1 for word in name[:-1]) for name in (p, q)))
+
+
 _ASCII_LETTER = re.compile("[A-Za-z]")
 
 

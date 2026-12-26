@@ -689,6 +689,11 @@ know the subtitle rule.
 - Forms of one name agree: a "!" between two letters and an "i" ("P!nk", "Pink"); two names that differ in spaces and
   signs only, if each word has two letters or more ("AC/DC" and "ACDC", not "May-a" and "Maya"); and "Family, Given" and
   "Given Family", word for word. An initial is not a form of a given name.
+- `compare_signals` alone reads initials: two names with the same number of given names and the same family name agree
+  when each initial is the first letter of the given name at its place, and either both give the same first name in full
+  or one of them gives two or more initials and no name ("J. R. R. Tolkien", "John Ronald Reuel Tolkien"). One single
+  initial is not enough ("M. Jackson"), and letters without dots or spaces are one name ("JRR"). `merge`, credits,
+  external IDs and hashes do not read initials.
 - "Various Artists", "Various Artist", "Various", "VA" and "V.A." name no artist and agree with each other only. "V & A"
   is a name.
 - Two names with no script in common cannot be compared: they agree only when a year or runtime agrees.
@@ -808,7 +813,7 @@ parses (date, year-month, year or datetime with offset) and never rewrites it. E
 `iso_compare(a, b)` orders two strings by meaning (a year is its first day).
 
 `validate_language(code)` takes an ISO 639-1 or 639-2 code and gives the 639-1 code in lowercase, or the 639-2 code of a
-language that has none ("ast", "grc", "mul", "und", "zxx"). `validate_country(code)` gives ISO 3166-1 alpha-2 in
+language that has none ("ast", "grc", "mul", "und", "zxx"), the range "qaa" to "qtz" for local use included. `validate_country(code)` gives ISO 3166-1 alpha-2 in
 uppercase. Both raise `ValueError`. `normalize_language(v)` takes a name or a 2 or 3 letter code and gives ISO 639-1
 ("English", "eng" give "en"), `normalize_country(v)` a name or alpha-2 and gives alpha-2 ("United States" gives "US").
 
