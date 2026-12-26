@@ -124,6 +124,10 @@ def test_a_list_of_one_needs_no_outline(monkeypatch, build):
     assert outlines(monkeypatch, build(names("North")[:1]), build(names("Quiet"))) == 0
 
 
+def test_two_works_against_many_are_outlined(monkeypatch):
+    assert outlines(monkeypatch, related(names("North")), related(names("Quiet")[:2])) == 42
+
+
 @pytest.mark.parametrize("disc", [1, 2], ids=["same-slot", "other-disc"])
 def test_one_work_of_another_title_is_found_without_an_outline(caplog, disc):
     compare_module._log_conflict.cache_clear()

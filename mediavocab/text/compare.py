@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+import unicodedata
 from bisect import bisect_right
 from dataclasses import dataclass
 from functools import cached_property, cmp_to_key, lru_cache
@@ -416,19 +417,71 @@ def _credit_of(old: List[Credit], credit: Credit, credits: List[Credit]) -> Opti
                  if not any(_exact_name(old[i], c) and _one_credit(old[i].entity, c.entity) for c in credits)), None)
 
 
-def _join_credits(work: Work, credits: List[Credit]) -> None:
+def _said_as(text: str) -> str:
+    """The form in which two texts of a join are the same text."""
+    return _words_of(unicodedata.normalize("NFC", text))
+
+
+def _composed(entity: EntityRef) -> EntityRef:
+    """``entity`` with its name in NFC, so that two encodings of a name are one person."""
+    if unicodedata.is_normalized("NFC", entity.name):
+        return entity
+    return entity.model_copy(update={"name": unicodedata.normalize("NFC", entity.name)})
+
+
+def _log_losses(titles: str, field: str, losses: Dict[str, dict]) -> None:
+    """One warning for each kind of loss: a single one by name, else the count and the first three."""
+    for kind, named in losses.items():
+        said = [*named.values()][:3]
+        count = f"{len(named)} {kind}: " if len(named) > 1 else ""
+        _log_conflict(titles, field, f"drops {count}{'; '.join(said)}")
+
+
+def _lost_of_credit(held: List[Credit], kept: Credit, credit: Credit) -> List[tuple]:
+    """(kind, text, name) of what ``credit`` says and the joined record, which holds ``held``, does not say of
+    that person. ``kept`` is the credit that stands for ``credit``."""
+    name = credit.entity.name
+
+    def says(holders: List[Credit]) -> List[tuple]:
+        alike = [c for c in holders if _same_role(c, credit)
+                 or not (c.relation_role and credit.relation_role) and _said_as(c.role) == _said_as(credit.role)]
+        lost = [(kind, text, f"{label} {text!r:.80}") for kind, label, text, said in (
+                    ("role texts", "role", credit.role, [c.role for c in alike]),
+                    ("notes", "note", credit.note, [c.note or "" for c in alike]))
+                if text and text.strip() and _said_as(text) not in map(_said_as, said)]
+        names = [n for c in holders for n in (c.entity.name, *(n for n, _ in c.entity.localized_names))]
+        lost += [("names", n, f"name {n!r:.80}") for n in (name, *(n for n, _ in credit.entity.localized_names))
+                 if not any(_said_as(n) == _said_as(other) or same_name_form(n, other) for other in names)]
+        return [(kind, text, f"{said} of {kept.entity.name!r:.80}") for kind, text, said in lost]
+
+    # The credit that holds it most often says it all, so the others are read only when it does not.
+    if not says([kept]):
+        return []
+    persons = [_composed(credit.entity)]
+    if kept.entity != credit.entity:
+        persons.append(_composed(kept.entity))
+    return says([c for c in held if any(_one_credit(_composed(c.entity), p) for p in persons)])
+
+
+def _join_credits(work: Work, credits: List[Credit], titles: str) -> None:
     old = list(work.credits)
-    added, learned = [], False
+    added, matched, learned = [], [], False
     for credit in credits:
         at = _credit_of(old, credit, credits)
         if at is None:
             added.append(credit)
             continue
+        matched.append((at, credit))
         entity = old[at].entity
         ids = _join_ids(entity.external_ids, credit.entity.external_ids)
         if ids != entity.external_ids:
             old[at] = old[at].model_copy(update={"entity": entity.model_copy(update={"external_ids": ids})})
             learned = True
+    losses: Dict[str, dict] = {}
+    for at, credit in matched:
+        for kind, text, said in _lost_of_credit(old + added, old[at], credit):
+            losses.setdefault(kind, {}).setdefault((at, _said_as(text)), said)
+    _log_losses(titles, "credits", losses)
     if added or learned:
         _put(work, "credits", old + added)
 
@@ -486,10 +539,24 @@ def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> No
             if not all(found.has_one(w, lambda o: not _work_conflicts(w, o), len(ours)) for w in ours):
                 _log_conflict(titles, field, f"differs at disc {slot[0]}, position {slot[1]}")
                 return
+    shown: Dict[tuple, set] = {}
+    for a in old:
+        held = (a.title_override or a.work.title, *a.work._known_titles())
+        shown.setdefault(_slot_key(a), set()).update(map(_said_as, held))
     seen = _Titled(((b.work, b.work) for b in old), places)
-    fresh = [a for a in tracks if _slot_key(a) not in slots]
-    added = [a for a in fresh
-             if not seen.has_one(a.work, lambda other: not _work_conflicts(a.work, other), len(fresh))]
+    fresh = sum(_slot_key(a) not in slots for a in tracks)
+    added = []
+    losses: Dict[str, dict] = {}
+    for a in tracks:
+        slot, title = _slot_key(a), a.title_override or a.work.title
+        if slot not in slots and not seen.has_one(a.work, lambda other: not _work_conflicts(a.work, other), fresh):
+            added.append(a)
+        # One work is one track, so the other title or the second slot of it goes.
+        elif _said_as(title) not in shown.get(slot, ()):
+            kind = "titles" if slot in slots else "slots"
+            losses.setdefault(kind, {}).setdefault((slot, _said_as(title)),
+                                                   f"{title!r:.80} at disc {slot[0]}, position {slot[1]}")
+    _log_losses(titles, field, losses)
     _extend(record, field, added, _slot_key)
 
 
@@ -595,7 +662,7 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
             _join(base, list_field, getattr(w, list_field))
         _join(base, "localized_titles", w.localized_titles,
               lambda lt: (lt.language, normalize(lt.title)))
-        _join_credits(base, w.credits)
+        _join_credits(base, w.credits, _titles(base, w))
         _join_tracks(base, "tracklist", w.tracklist, _titles(base, w))
         _join_relations(base, w.relations, _work_conflicts)
 

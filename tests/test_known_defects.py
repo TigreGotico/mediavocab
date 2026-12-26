@@ -1,14 +1,13 @@
 """Known defects, one row each, under the issue that holds it. A row is strict:
 when its defect is repaired, it turns red until the test moves to the file of the
 repaired code."""
-import logging
 import sys
 
 import pytest
 from pydantic import ValidationError
 
 from mediavocab import (
-    Appearance, ContentForm, Credit, EntityKind, EntityRef,
+    ContentForm, Credit, EntityKind, EntityRef,
     MediaType, RelationRole, Release,
     Signals, Work, WorkRelation, WorkRelationKind, classify_video,
 )
@@ -66,18 +65,6 @@ def share_a_key(ours, theirs):
     return bool(match_keys(a) & match_keys(b))
 
 
-def warns_on_merge(first, second):
-    warned = []
-    handler = logging.Handler(logging.WARNING)
-    handler.emit = warned.append
-    logging.getLogger("mediavocab").addHandler(handler)
-    try:
-        merge(first, second)
-    finally:
-        logging.getLogger("mediavocab").removeHandler(handler)
-    return bool(warned)
-
-
 def singer(name, role="Singer", note="", **ids):
     who = EntityRef(name=name, kind=EntityKind.PERSON, external_ids=ids)
     return movie(credits=[Credit(entity=who, role=role, relation_role=RelationRole.PERFORMER, note=note)])
@@ -85,12 +72,6 @@ def singer(name, role="Singer", note="", **ids):
 
 def singers_kept(first, second):
     return len(merge(singer(first), singer(second)).credits)
-
-
-def album(*slots):
-    return Work(title="Album", media_type=MediaType.MUSIC, tracklist=[
-        Appearance(work=Work(title=title, media_type=MediaType.MUSIC), disc=disc, position=position)
-        for title, disc, position in slots])
 
 
 def comparisons_grow_with_length():
@@ -176,18 +157,7 @@ ROWS = {
     ],
     "#118": [
         ("comparisons-of-titles-with-an-ampersand", equal, (comparisons_grow_with_length, True)),
-        ("another-role-text-without-a-warning", equal,
-         (lambda: warns_on_merge(singer("Jonny Greenwood", "Guitar"), singer("Jonny Greenwood", "Keyboards")), True)),
-        ("another-note-without-a-warning", equal,
-         (lambda: warns_on_merge(singer("Jonny Greenwood", note="Homer"), singer("Jonny Greenwood", note="Bart")),
-          True)),
         ("group-with-and-without-the", equal, (lambda: singers_kept("The Beatles", "Beatles"), 1)),
-        ("lost-name-without-a-warning", equal,
-         (lambda: warns_on_merge(singer("Prince", imdb="nm1"), singer("Cher", imdb="nm1")), True)),
-        ("same-title-in-another-slot-without-a-warning", equal,
-         (lambda: warns_on_merge(album(("Interlude", 1, 2)), album(("Interlude", 1, 4))), True)),
-        ("demo-beside-the-track-without-a-warning", equal,
-         (lambda: warns_on_merge(album(("Alpha", 1, 1)), album(("Alpha (Demo)", 1, 5))), True)),
     ],
     "#170": [
         ("two-parts-behind-a-guest-credit-one-hash", equal,

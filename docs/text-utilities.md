@@ -259,8 +259,16 @@ A value that only one record has is no conflict. A conflict raises
 `IdentityConflict`. `.fields` names the fields in conflict, `.field` is the
 first of them, and `.values` holds its two values. With `strict=False`, the
 first value stays, and one warning names both titles and the field. `merge` also
-logs a warning for a dropped external ID of one kind, in strict mode too. An
-equal line comes once in a process.
+logs a warning for a dropped external ID of one kind, in strict mode too.
+
+A list holds one credit for a person and role, and one track for a work. When a
+credit or a track that is not added holds another role text, note, name, track
+title or slot, the merge logs a warning, in strict mode too. Each list gives one
+warning for each kind of loss: it names a single loss, else it gives the count
+and the first three. A loss of `relation_role`, of the `kind` of the entity, of
+`section`, `offset`, `length_override`, `is_bonus`, `attributed_to`, or of
+another field of the work of a dropped track, gives no warning. An equal line
+comes once in a process.
 
 Without a `strategy`, `merge` takes the longest of two titles that `compare`
 takes as equal, and keeps the first `title` and `edition` on a conflict. The
