@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.1a1](https://github.com/TigreGotico/mediavocab/tree/4.2.1a1) (2026-12-26)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.2.0a1...4.2.1a1)
+
+**Merged pull requests:**
+
+- fix: a merge warning names the title or edition that stays [\#211](https://github.com/TigreGotico/mediavocab/pull/211) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.0a1](https://github.com/TigreGotico/mediavocab/tree/4.2.0a1) (2026-12-26)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.1.8a1...4.2.0a1)
