@@ -12,14 +12,15 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional
 
 if TYPE_CHECKING:
     from mediavocab.models.signals import Signals
-    from mediavocab.models.external_ids import ExternalIds
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from mediavocab._iso_date import IsoDate, iso_compare
 from mediavocab.models.entity import Credit, EntityRef
+from mediavocab.models.external_ids import ExternalIds
 from mediavocab.models.license import License
 from mediavocab.models._checked import Checked
+from mediavocab.taxonomy.genre import KNOWN_GENRES
 from mediavocab.taxonomy import (
     AccessibilityKind,
     ContentForm,
@@ -216,7 +217,6 @@ class Work(BaseModel):
     @property
     def external_ids_model(self) -> ExternalIds:
         """Access `external_ids` as a typed `ExternalIds` model."""
-        from mediavocab.models.external_ids import ExternalIds
         return ExternalIds.from_dict(self.external_ids, self.media_type)
 
     @external_ids_model.setter
@@ -235,7 +235,6 @@ class Work(BaseModel):
         """Lowercase and strip whitespace; warn on unknown genre values."""
         if not v:
             return v
-        from mediavocab.taxonomy.genre import KNOWN_GENRES
         result = []
         for g in v:
             if isinstance(g, str):
@@ -434,7 +433,6 @@ class Release(Checked):
     @property
     def external_ids_model(self) -> ExternalIds:
         """Access `external_ids` as a typed `ExternalIds` model."""
-        from mediavocab.models.external_ids import ExternalIds
         return ExternalIds.from_dict(self.external_ids, self.work.media_type)
 
     @external_ids_model.setter
@@ -490,5 +488,5 @@ Release.model_rebuild()
 ReleaseRelation.model_rebuild()
 
 
-# At the end: mediavocab.text imports Work and Release from this module.
+# At the end: the country tables are in mediavocab.text, which imports Work and Release from this module.
 from mediavocab.text.iso import country_or_empty  # noqa: E402

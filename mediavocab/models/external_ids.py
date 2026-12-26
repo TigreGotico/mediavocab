@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
 from mediavocab.taxonomy import MediaType
-from mediavocab.text.isbn import isbn10_to_13, isbn13_to_10, normalize_isbn
+from mediavocab._isbn import isbn10_to_13, isbn13_to_10, normalize_isbn
 
 _LOG = logging.getLogger(__name__)
 
