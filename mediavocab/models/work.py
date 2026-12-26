@@ -488,5 +488,5 @@ Release.model_rebuild()
 ReleaseRelation.model_rebuild()
 
 
-# At the end: mediavocab.text imports Work and Release from this module.
+# At the end: the country tables are in mediavocab.text, which imports Work and Release from this module.
 from mediavocab.text.iso import country_or_empty  # noqa: E402
