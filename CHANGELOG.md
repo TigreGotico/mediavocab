@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.2.2a1](https://github.com/TigreGotico/mediavocab/tree/4.2.2a1) (2026-12-26)
+
+[Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.2.1a1...4.2.2a1)
+
+**Merged pull requests:**
+
+- fix: validate\_language takes the ISO 639-2 codes without a 639-1 code [\#212](https://github.com/TigreGotico/mediavocab/pull/212) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [4.2.1a1](https://github.com/TigreGotico/mediavocab/tree/4.2.1a1) (2026-12-26)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/4.2.0a1...4.2.1a1)
@@ -368,10 +376,6 @@
 ## [3.5.0a1](https://github.com/TigreGotico/mediavocab/tree/3.5.0a1) (2026-12-25)
 
 [Full Changelog](https://github.com/TigreGotico/mediavocab/compare/3.4.2a1...3.5.0a1)
-
-**Merged pull requests:**
-
-- feat: compare years in titles, subtitles, artists and book years [\#90](https://github.com/TigreGotico/mediavocab/pull/90) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [3.4.2a1](https://github.com/TigreGotico/mediavocab/tree/3.4.2a1) (2026-12-25)
 
