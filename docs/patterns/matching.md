@@ -118,7 +118,9 @@ cuts = [Work(title="Alien", media_type=MediaType.MOVIE, edition=e) for e in ("Cu
 print(merge_all(cuts, strategy=longest, strict=False).edition)      # Final Cut
 ```
 
-`MergeStrategy` also sets which source is read first. Give one name of a source for each record:
+`MergeStrategy` also sets which source is read first. Give one name of a source for each record. Names compare
+exactly, and case and spaces count. `title_strategy` stays "longest", so the preferred title wins only with
+`title_strategy="first"`:
 
 ```python
 tmdb_first = MergeStrategy(provider_priority=["tmdb", "imdb"])

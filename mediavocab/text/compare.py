@@ -11,7 +11,6 @@ import re
 import unicodedata
 from bisect import bisect_right
 from dataclasses import dataclass
-from contextvars import ContextVar
 from functools import cached_property, cmp_to_key, lru_cache
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set
 
@@ -50,6 +49,8 @@ class MergeStrategy(BaseModel):
 
     A merge that gets ``providers`` takes the records of the names in
     ``provider_priority`` first, in that order, and then the other records.
+    Names compare exactly: case and spaces count. ``title_strategy`` stays
+    "longest", so the preferred title wins only with ``title_strategy="first"``.
     ``title_strategy`` and ``edition_strategy`` are "longest" (default for the
     title), "first" (default for the edition) or "newest", which acts as "first".
     """
@@ -62,6 +63,12 @@ class MergeStrategy(BaseModel):
 
 
 DEFAULT_STRATEGY = MergeStrategy()
+
+# The list fields that a merge joins.
+_WORK_LISTS = ("aka", "localized_titles", "content_genres", "credits", "tracklist", "relations",
+               "original_languages")
+_RELEASE_LISTS = ("subtitle_languages", "regions_available", "availability_windows", "chapters",
+                  "accessibility", "contents", "relations")
 
 
 _EPISODIC_MEDIA = frozenset({
@@ -241,15 +248,6 @@ def _pick_title(base: Optional[str], new: Optional[str], strategy: str) -> Optio
 _DEFAULTED = frozenset({"release_status", "match_confidence", "stream_mode"})
 
 
-# Set while a merge only decides whether it raises: its result is not used.
-_MUTED: ContextVar[bool] = ContextVar("mediavocab_merge_muted", default=False)
-
-
-def _warn_conflict(titles: str, field: str, detail: str) -> None:
-    if not _MUTED.get():
-        _log_conflict(titles, field, detail)
-
-
 @lru_cache(maxsize=1024)
 def _log_conflict(titles: str, field: str, detail: str) -> None:
     _LOG.warning("merge: %s: %s %s: kept the first", titles, field, detail)
@@ -267,7 +265,7 @@ def _report(conflicts: List[Conflict], strict: bool, a: Work, b: Work) -> None:
         raise IdentityConflict(first.field, [first.ours, first.theirs],
                                [c.field for c in conflicts])
     for c in conflicts:
-        _warn_conflict(_titles(a, b), c.field, f"differs, {c.ours!r:.80} and {c.theirs!r:.80}")
+        _log_conflict(_titles(a, b), c.field, f"differs, {c.ours!r:.80} and {c.theirs!r:.80}")
 
 
 def _one_artist(a: Work, b: Work) -> bool:
@@ -337,7 +335,7 @@ def _join_windows(release: Release, windows: list) -> None:
             if not _window_fault([*ordered[max(at - 1, 0):at], window, *ordered[at:at + 1]], key):
                 fits.append((key, rank, ordered, at))
         if not fits:
-            _warn_conflict(_titles(release.work, release.work), "availability_windows",
+            _log_conflict(_titles(release.work, release.work), "availability_windows",
                           f"overlap at {window.start} to {window.end}")
             continue
         for *_, ordered, at in fits:
@@ -383,12 +381,12 @@ def _join_ids(ours: Dict[str, str], theirs: Dict[str, str]) -> Dict[str, str]:
     return {**theirs, **ours, **{k: v for k, v in theirs.items() if not ours.get(k, "").strip()}}
 
 
-def _join_record_ids(record: BaseModel, theirs: Dict[str, str], titles: str) -> None:
-    """``_join_ids`` for a Work or a Release, which holds one ID of each kind."""
+def _join_record_ids(record: BaseModel, theirs: Dict[str, str], titles: Optional[str]) -> None:
+    """``_join_ids`` for a Work or a Release, which holds one ID of each kind. Without ``titles`` no warning."""
     ours = record.external_ids
     for kind, value in theirs.items():
-        if value.strip() and ours.get(kind, "").strip() and ours[kind] != value:
-            _warn_conflict(titles, f"external_ids[{kind}]", f"differs, {ours[kind]!r:.80} and {value!r:.80}")
+        if titles and value.strip() and ours.get(kind, "").strip() and ours[kind] != value:
+            _log_conflict(titles, f"external_ids[{kind}]", f"differs, {ours[kind]!r:.80} and {value!r:.80}")
     _put(record, "external_ids", _join_ids(ours, theirs))
 
 
@@ -445,7 +443,7 @@ def _log_losses(titles: str, field: str, losses: Dict[str, dict]) -> None:
     for kind, named in losses.items():
         said = [*named.values()][:3]
         count = f"{len(named)} {kind}: " if len(named) > 1 else ""
-        _warn_conflict(titles, field, f"drops {count}{'; '.join(said)}")
+        _log_conflict(titles, field, f"drops {count}{'; '.join(said)}")
 
 
 def _lost_of_credit(held: List[Credit], kept: Credit, credit: Credit) -> List[tuple]:
@@ -548,7 +546,7 @@ def _join_tracks(record: BaseModel, field: str, tracks: list, titles: str) -> No
         for ours, others in ((slots[slot], theirs[slot]), (theirs[slot], slots[slot])):
             found = _Titled(((o, o) for o in others), places)
             if not all(found.has_one(w, lambda o: not _work_conflicts(w, o), len(ours)) for w in ours):
-                _warn_conflict(titles, field, f"differs at disc {slot[0]}, position {slot[1]}")
+                _log_conflict(titles, field, f"differs at disc {slot[0]}, position {slot[1]}")
                 return
     shown: Dict[tuple, set] = {}
     for a in old:
@@ -592,12 +590,29 @@ def _warn_unread_priority() -> None:
     _LOG.warning("merge: provider_priority has no effect without providers")
 
 
+def _overlay(joined: BaseModel, values: BaseModel, keep: tuple) -> None:
+    """Put each single value of ``values`` on ``joined``. The fields in ``keep`` stay."""
+    for name in type(values).model_fields:
+        new, cur = getattr(values, name), getattr(joined, name)
+        if name in keep or new in (None, "") or name in _DEFAULTED and name not in values.model_fields_set:
+            continue
+        if isinstance(new, dict):
+            new = {**cur, **new}
+        if new != cur:
+            _put(joined, name, new)
+
+
+def _overlay_work(joined: Work, values: Work) -> None:
+    title = joined.title
+    _overlay(joined, values, _WORK_LISTS)
+    if joined.title != title:
+        replaced = (title,) if disagree("title", title, joined.title) else ()  # not another writing of it
+        _put(joined, "aka", [t for t in dict.fromkeys((*replaced, *joined.aka)) if t != joined.title])
+
+
 def _by_priority(join: Callable, records: tuple, providers: Optional[Sequence[str]],
                  strategy: Optional[MergeStrategy], strict: bool):
-    """``join`` the records in the order of ``strategy.provider_priority``.
-
-    Whether a merge raises, and with which error, stays that of the order of the
-    caller, so a priority changes only the values."""
+    """``join`` the records in the order of ``strategy.provider_priority``."""
     if providers is not None and len(providers) != len(records):
         raise ValueError(f"providers holds {len(providers)} names for {len(records)} records")
     priority = strategy.provider_priority if strategy else []
@@ -608,13 +623,23 @@ def _by_priority(join: Callable, records: tuple, providers: Optional[Sequence[st
         return join(records, strategy, strict)
     place = {name: i for i, name in reversed(list(enumerate(priority)))}
     order = sorted(range(len(records)), key=lambda i: place.get(providers[i], len(priority)))
-    if strict:
-        muted = _MUTED.set(True)
-        try:
-            join(records, strategy, True)
-        finally:
-            _MUTED.reset(muted)
-    return join([records[i] for i in order], strategy, False)
+    if order == list(range(len(records))):
+        return join(records, strategy, strict)
+    ordered = [records[i] for i in order]
+    if not strict:
+        return join(ordered, strategy, False)
+    # In the order of the caller: it raises as without a priority, and its lists are the result.
+    joined = join(records, strategy, True, warn_ids=False)
+    values = join(ordered, strategy, False, lists=False)
+    if isinstance(joined, Work):
+        _overlay_work(joined, values)
+    else:
+        _overlay_work(joined.work, values.work)
+        # An unlocked release lists no regions.
+        kept = (*_RELEASE_LISTS, "work") if values.region_locked is not False or not joined.regions_available else (
+            *_RELEASE_LISTS, "work", "region_locked")
+        _overlay(joined, values, kept)
+    return joined
 
 
 def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
@@ -634,15 +659,15 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
     the caller gives applies on a conflict too, so a second merge of the same
     record can then change the result.
 
-    ``providers`` names the source of each record, in the same order. The records
-    are then joined in the order of ``strategy.provider_priority``, so the first
-    value is that of the preferred source.
+    ``providers`` names the source of each record, in the same order. The first
+    value in the order of ``strategy.provider_priority`` stays. A strict merge
+    raises as without a priority and holds the same lists.
 
     Main titles that differ are no conflict when nothing else differs, they carry
     no other live or remix mark, and one is a known title of the other record. The
     title that loses goes into ``aka``.
 
-    The result shares nested values, such as the IDs of a credit, with the later
+    The result shares nested values, such as the IDs of a credit, with the other
     records: copy it before you change one in place.
     """
     if not works:
@@ -650,24 +675,22 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
     return _by_priority(_merge_works, works, providers, strategy, strict)
 
 
-def _merge_works(works: Sequence[Work], strategy: Optional[MergeStrategy], strict: bool) -> Work:
+def _merge_works(works: Sequence[Work], strategy: Optional[MergeStrategy], strict: bool,
+                 lists: bool = True, warn_ids: bool = True) -> Work:
+    """``merge`` in the order of ``works``. Without ``lists`` it joins the single values only and looks for
+    no conflict."""
     named = strategy is not None
     strategy = strategy or DEFAULT_STRATEGY
     base = works[0].model_copy(deep=True)
-    LIST_FIELDS = (
-        "aka", "localized_titles", "content_genres",
-        "credits", "tracklist", "relations", "original_languages",
-    )
-
     for w in works[1:]:
-        conflicts = _work_conflicts(base, w)
+        conflicts = _work_conflicts(base, w) if lists else []
         other_title = bool(conflicts) and not _two_works(conflicts, base, w)
         if other_title:
             conflicts = []  # one work under two main titles
         _report(conflicts, strict, base, w)
         ours = base.title.strip()
         for name in type(w).model_fields:
-            if name in LIST_FIELDS:
+            if name in _WORK_LISTS:
                 continue
             cur = getattr(base, name)
             new = getattr(w, name)
@@ -697,13 +720,13 @@ def _merge_works(works: Sequence[Work], strategy: Optional[MergeStrategy], stric
             if cur in (None, "") and new not in (None, ""):
                 _put(base, name, new)
             elif name == "external_ids":
-                _join_record_ids(base, new, _titles(base, w))
+                _join_record_ids(base, new, _titles(base, w) if warn_ids else None)
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)  # current wins on key conflict
                 _put(base, name, merged)
 
-        if conflicts:
+        if conflicts or not lists:
             continue  # two works: the lists of the second are not of the first
         aka = w.aka
         if other_title:
@@ -743,21 +766,16 @@ def merge_releases(*releases: Release,
     return _by_priority(_merge_release_records, releases, providers, strategy, strict)
 
 
-def _merge_release_records(releases: Sequence[Release], strategy: MergeStrategy, strict: bool) -> Release:
+def _merge_release_records(releases: Sequence[Release], strategy: MergeStrategy, strict: bool,
+                           lists: bool = True, warn_ids: bool = True) -> Release:
     base = releases[0].model_copy(deep=True)
-    LIST_FIELDS = (
-        "subtitle_languages", "regions_available",
-        "availability_windows", "chapters", "accessibility",
-        "contents", "relations",
-    )
-
     for r in releases[1:]:
-        conflicts = _release_conflicts(base, r)
+        conflicts = _release_conflicts(base, r) if lists else []
         if not _two_works(conflicts, base.work, r.work):
             conflicts = []
         _report(conflicts, strict, base.work, r.work)
         for name in type(r).model_fields:
-            if name in LIST_FIELDS or name == "work":
+            if name in _RELEASE_LISTS or name == "work":
                 continue
             cur = getattr(base, name)
             new = getattr(r, name)
@@ -776,13 +794,13 @@ def _merge_release_records(releases: Sequence[Release], strategy: MergeStrategy,
             if cur in (None, "") and new not in (None, ""):
                 _put(base, name, new)
             elif name == "external_ids":
-                _join_record_ids(base, new, _titles(base.work, r.work))
+                _join_record_ids(base, new, _titles(base.work, r.work) if warn_ids else None)
             elif isinstance(cur, dict) and isinstance(new, dict):
                 merged = dict(new)
                 merged.update(cur)
                 _put(base, name, merged)
 
-        if conflicts:
+        if conflicts or not lists:
             continue
         _join(base, "subtitle_languages", r.subtitle_languages)
         if base.region_locked is not False:

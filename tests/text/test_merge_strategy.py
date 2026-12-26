@@ -1,10 +1,22 @@
 """Tests for `MergeStrategy`, `IdentityConflict`, and §6.6 contract rules."""
+import random
 import sys
 from itertools import permutations
 
 import pytest
 
-from mediavocab import MediaType, Release, ReleaseStatus, Work
+from mediavocab import (
+    AvailabilityWindow,
+    Chapter,
+    Credit,
+    EntityKind,
+    EntityRef,
+    MediaType,
+    RelationRole,
+    Release,
+    ReleaseStatus,
+    Work,
+)
 from mediavocab.text import (
     DEFAULT_STRATEGY,
     IdentityConflict,
@@ -355,3 +367,106 @@ def test_the_dropped_id_warning_names_the_value_that_is_dropped(strict, caplog):
     assert joined.external_ids == {"imdb": "tt2"}
     assert [r.getMessage() for r in caplog.records] == [
         "merge: 'Dune' and 'Dune': external_ids[imdb] differs, 'tt2' and 'tt1': kept the first"]
+
+
+def _person(name):
+    return Credit(entity=EntityRef(name=name, kind=EntityKind.PERSON), relation_role=RelationRole.DIRECTOR)
+
+
+def _three_films(years=(1984, 1984, 1984), directors=False):
+    def film(title, year, genre, director, **kwargs):
+        credits = [_person(director)] if directors else []
+        return Work(title=title, media_type=MediaType.MOVIE, year=year, content_genres=[genre], credits=credits, **kwargs)
+
+    return [film("Dune", years[0], "g_link", "Ann Lee", aka=["Der Wüstenplanet"]),
+            film("Dune", years[1], "g_imdb", "Bo Kim", original_languages=["en"]),
+            film("Der Wüstenplanet", years[2], "g_tmdb", "Cy Poe")]
+
+
+@pytest.mark.parametrize("years, directors", [((1984, 1984, 1984), False), ((2001, 2000, 2002), True)],
+                         ids=["other-title", "years-in-steps"])
+def test_a_priority_keeps_each_list_of_a_strict_merge(years, directors):
+    names = ["tvdb", "imdb", "tmdb"]
+    joined = merge(*_three_films(years, directors), strategy=_prefer("tmdb", "imdb"), providers=names)
+    assert sorted(joined.content_genres) == ["g_imdb", "g_link", "g_tmdb"]
+    assert joined.original_languages == ["en"]
+    assert sorted(c.entity.name for c in joined.credits) == (["Ann Lee", "Bo Kim", "Cy Poe"] if directors else [])
+    assert joined.year == years[2]
+    plain = merge(*_three_films(years, directors))
+    assert (joined.title, joined.aka) == (plain.title, plain.aka)
+
+
+def test_a_preferred_title_moves_the_other_one_to_aka():
+    strategy = MergeStrategy(provider_priority=["imdb"], title_strategy="first")
+    joined = merge(*_three_films(), strategy=strategy, providers=["tvdb", "tmdb", "imdb"])
+    assert (joined.title, joined.aka) == ("Der Wüstenplanet", ["Dune"])
+
+
+_POOL = {
+    "title": ["Dune", "dune", "Der Wüstenplanet"], "year": [None, 1983, 1984], "country": ["", "US"],
+    "runtime": [None, 8000.0, 8100.0], "edition": ["", "Cut", "Final Cut"], "content_genres": [[], ["a"], ["b", "c"]],
+    "original_languages": [[], ["en"], ["de"]], "aka": [[], ["Der Wüstenplanet"], ["Dune Part"]],
+    "credits": [[], [_person("Ann Lee")], [_person("ann lee")], [_person("Bo Kim")]],
+    "external_ids": [{}, {"imdb": "tt1"}, {"wikidata": "Q1"}],
+}
+_RELEASE_POOL = {
+    "container": ["", "mp4"], "subtitle_languages": [[], ["en"], ["pt"]], "region_locked": [None, True, False],
+    "regions_available": [[], ["US"], ["PT"]],
+    "availability_windows": [[], [AvailabilityWindow(start="2000", end="2002")],
+                             [AvailabilityWindow(start="2001", end="2003")],
+                             [AvailabilityWindow(start="2004", end="2005")]],
+    "chapters": [[], [Chapter(offset=0, title="x")], [Chapter(offset=0, title="y")]],
+}
+
+
+def _draw(rng, pool):
+    return {name: rng.choice(values) for name, values in pool.items()}
+
+
+def _release(rng):
+    fields = _draw(rng, _RELEASE_POOL)
+    if fields["region_locked"] is False:
+        fields["regions_available"] = []
+    return Release(work=Work(media_type=MediaType.MOVIE, **_draw(rng, _POOL)), **fields)
+
+
+def _lists(work):
+    return {"titles": {t.casefold() for t in (work.title, *work.aka)}, "genres": work.content_genres, "languages": work.original_languages,
+            "credits": work.credits}
+
+
+@pytest.mark.parametrize("releases", [False, True], ids=["merge", "merge_releases"])
+def test_a_strict_merge_holds_the_same_lists_with_and_without_a_priority(releases):
+    rng = random.Random(7)
+    passed = 0
+    for _ in range(4000):
+        records = [_release(rng) for _ in range(3)]
+        if not releases:
+            records = [r.work for r in records]
+        join = merge_releases if releases else merge
+        try:
+            plain = join(*records)
+        except IdentityConflict:
+            with pytest.raises(IdentityConflict):
+                join(*records, strategy=_prefer("c", "b"), providers=["a", "b", "c"])
+            continue
+        preferred = join(*records, strategy=_prefer("c", "b"), providers=["a", "b", "c"])
+        passed += 1
+        if not releases:
+            assert _lists(preferred) == _lists(plain)
+            continue
+        for name in ("subtitle_languages", "regions_available", "availability_windows", "chapters"):
+            assert getattr(preferred, name) == getattr(plain, name), name
+        ours, theirs = _lists(preferred.work), _lists(plain.work)
+        assert ours.pop("titles") >= theirs.pop("titles") and ours == theirs
+        assert preferred.region_locked is not False or not preferred.regions_available
+        Release.model_validate(preferred.model_dump())
+    assert passed > 100
+
+
+def test_an_order_that_does_not_change_needs_one_pass(monkeypatch):
+    calls = []
+    real = compare_module._merge_works
+    monkeypatch.setattr(compare_module, "_merge_works", lambda *a, **k: calls.append(1) or real(*a, **k))
+    merge(_record(), _record(), strategy=_prefer("a"), providers=["a", "b"])
+    assert len(calls) == 1

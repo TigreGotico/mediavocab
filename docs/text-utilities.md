@@ -280,7 +280,7 @@ the same record can then change the result.
 
 The result of `merge`, `merge_all` or `merge_releases` shares nested values,
 such as the external IDs of a credit or a dictionary in `extra`, with the
-records after the first. Take a deep copy before you change one in place.
+other records. Take a deep copy before you change one in place.
 
 Two main titles that differ are no conflict when nothing else differs, they
 carry no other live or remix mark, and one is a known title of the other

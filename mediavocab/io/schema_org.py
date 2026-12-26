@@ -65,7 +65,6 @@ def _end_moment(end: str) -> Tuple[datetime, int]:
     return (moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)), rank
 
 
-
 def _iso_duration(seconds: float) -> str:
     """Convert seconds to ISO 8601 duration string (e.g. PT1H47M22S)."""
     total = int(seconds)
