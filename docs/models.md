@@ -219,6 +219,30 @@ what the models already express. They do not introduce new constraints or
 side effects. Use them for convenience. Don't depend on them for correctness
 assertions in your own spec.
 
+## schema.org export: `mediavocab.io`
+
+`work_to_schema_org(work)` and `release_to_schema_org(release)` give a JSON-LD dictionary for `json.dumps`.
+A keyword argument adds a property or replaces one.
+
+```python
+from mediavocab import AvailabilityWindow, MediaType, Release, Work
+from mediavocab.io import release_to_schema_org, work_to_schema_org
+
+pilot = Work(title="Pilot", media_type=MediaType.EPISODIC_SERIES, series_title="Lost", season=1, episode=1)
+print(work_to_schema_org(pilot)["@type"])                                     # TVEpisode
+print(work_to_schema_org(pilot)["partOfSeason"])                              # {'@type': 'CreativeWorkSeason', 'seasonNumber': 1}
+stream = Release(work=pilot, regions_available=["US"], region_locked=True,
+                 availability_windows=[AvailabilityWindow(start="2024")])
+print(release_to_schema_org(stream)["offers"])                                # {'@type': 'Offer', 'availabilityStarts': '2024', 'eligibleRegion': ['US']}
+```
+
+A record with an `episode` is a `TVEpisode` or a `PodcastEpisode`. A record with a `season` and no episode is a
+`TVSeason` or a `PodcastSeason`. `offers` holds the earliest start and the latest end of the availability windows,
+and the regions. A window without a start or an end is open on that side, so the export writes no date there.
+
+The dictionary also holds `availableInCountry`, `availabilityStarts`, `availabilityEnds` and `contentUrl` beside the
+work. schema.org does not give these properties to the type of the work, so read `offers` and `url`.
+
 ## `WorkRelation`: Work→Work links
 
 ```text

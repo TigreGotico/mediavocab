@@ -42,6 +42,11 @@ _TYPE_MAP: Dict[MediaType, str] = {
 }
 
 
+# A record of a part has another type than the record of the whole.
+_EPISODE_TYPES = {MediaType.EPISODIC_SERIES: "TVEpisode", MediaType.PODCAST: "PodcastEpisode"}
+_SEASON_TYPES = {MediaType.EPISODIC_SERIES: "TVSeason", MediaType.PODCAST: "PodcastSeason"}
+
+
 def _iso_duration(seconds: float) -> str:
     """Convert seconds to ISO 8601 duration string (e.g. PT1H47M22S)."""
     total = int(seconds)
@@ -69,7 +74,8 @@ def work_to_schema_org(work: "Work", **extra_props) -> Dict[str, Any]:
         A plain dict suitable for ``json.dumps``. The ``@context`` key is
         always ``"https://schema.org"``.
     """
-    schema_type = _TYPE_MAP.get(work.media_type, "CreativeWork")
+    parts = _EPISODE_TYPES if work.episode is not None else _SEASON_TYPES if work.season is not None else {}
+    schema_type = parts.get(work.media_type) or _TYPE_MAP.get(work.media_type, "CreativeWork")
 
     out: Dict[str, Any] = {
         "@context": "https://schema.org",
@@ -97,6 +103,8 @@ def work_to_schema_org(work: "Work", **extra_props) -> Dict[str, Any]:
         out["seasonNumber"] = work.season
     if work.episode is not None:
         out["episodeNumber"] = work.episode
+        if work.season is not None:
+            out["partOfSeason"] = {"@type": "CreativeWorkSeason", "seasonNumber": work.season}
 
     if work.aka:
         out["alternateName"] = work.aka[0] if len(work.aka) == 1 else work.aka
@@ -159,15 +167,20 @@ def release_to_schema_org(release: "Release", **extra_props) -> Dict[str, Any]:
             {"@type": "Country", "name": r} for r in release.regions_available
         ]
 
-    # Availability timing has one typed home: availability_windows (A7).
-    # Map the earliest start / latest end across windows.
-    if release.availability_windows:
-        starts = [w.start for w in release.availability_windows if w.start]
-        ends = [w.end for w in release.availability_windows if w.end]
-        if starts:
-            out["availabilityStarts"] = str(min(starts))
-        if ends:
-            out["availabilityEnds"] = str(max(ends))
+    # The earliest start and the latest end. A window without one is open on that side.
+    windows = release.availability_windows
+    offer: Dict[str, Any] = {}
+    if windows and all(w.start for w in windows):
+        offer["availabilityStarts"] = min(w.start for w in windows)
+    if windows and all(w.end for w in windows):
+        # A year or a month lasts to its end, so it is later than each date in it.
+        offer["availabilityEnds"] = max((w.end for w in windows), key=lambda end: end + "~")
+    out.update(offer)
+    # schema.org reads availability and regions from an Offer.
+    if release.regions_available:
+        offer["eligibleRegion"] = list(release.regions_available)
+    if offer:
+        out["offers"] = {"@type": "Offer", **offer}
 
     if release.image:
         out["image"] = release.image

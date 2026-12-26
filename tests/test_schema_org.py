@@ -76,11 +76,11 @@ def test_music_type_mapping():
     assert d["@type"] == "MusicRecording"
 
 
-def test_tv_series_type():
+def test_tv_episode_type():
     w = Work(title="Doctor Who", media_type=MediaType.EPISODIC_SERIES,
              series_title="Doctor Who", season=1, episode=1)
     d = work_to_schema_org(w)
-    assert d["@type"] == "TVSeries"
+    assert d["@type"] == "TVEpisode"
     assert d["partOfSeries"]["name"] == "Doctor Who"
     assert d["seasonNumber"] == 1
     assert d["episodeNumber"] == 1
