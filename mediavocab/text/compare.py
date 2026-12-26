@@ -596,6 +596,9 @@ def merge(*works: Work, strategy: Optional[MergeStrategy] = None,
     Main titles that differ are no conflict when nothing else differs, they carry
     no other live or remix mark, and one is a known title of the other record. The
     title that loses goes into ``aka``.
+
+    The result shares nested values, such as the IDs of a credit, with the later
+    records: copy it before you change one in place.
     """
     if not works:
         raise ValueError("merge() requires at least one Work")

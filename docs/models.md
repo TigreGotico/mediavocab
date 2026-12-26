@@ -213,8 +213,8 @@ derived_from(work) -> List[WorkRelation] # all DERIVED_FROM relations
 release_variants(release) -> List[ReleaseRelation]  # all SUPERSEDES relations
 ```
 
-`filmography_of` compares external IDs first. A shared kind of ID decides. Without one the name decides, so a
-record with an ID of another source is found by the name.
+`filmography_of` compares external IDs first. A shared kind of ID decides. Without one the exact name decides, so a
+record with an ID of another source is found by the name. A series without a title has no episode in `episodes_of`.
 
 ```python
 from mediavocab import Credit, EntityKind, EntityRef, MediaType, RelationRole, Work
