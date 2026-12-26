@@ -236,6 +236,7 @@ score(query, candidate) -> float  # [0, 1] match quality
 match_keys(record) -> set[str]    # candidate keys of a Work or Signals
 merge(*works) -> Work             # longest agreeing title, else first value; lists joined
 merge_releases(*releases) -> Release
+# providers=[...] with MergeStrategy(provider_priority=[...]) puts the preferred source first
 work_hash(w) -> str               # SHA-256 fingerprint of the Work identity fields
 release_hash(r) -> str            # stable SHA-256 over Release identity fields
 
@@ -279,7 +280,7 @@ the same record can then change the result.
 
 The result of `merge`, `merge_all` or `merge_releases` shares nested values,
 such as the external IDs of a credit or a dictionary in `extra`, with the
-records after the first. Take a deep copy before you change one in place.
+other records. Take a deep copy before you change one in place.
 
 Two main titles that differ are no conflict when nothing else differs, they
 carry no other live or remix mark, and one is a known title of the other
@@ -307,7 +308,10 @@ is equal by `relation_role`, or by the `role` text when one side has none.
 
 Two track lists are joined only when each slot (disc, position) that both fill
 holds the same works. A join of two filled lists sorts tracks by slot and
-chapters by offset. `merge_releases` keeps the `work` of the first release.
+chapters by offset. `merge_releases` keeps the `work` of the first release. With a
+priority that work holds the single values of the preferred work and the lists of
+the first, and `region_locked` and `regions_available` both follow the priority
+order.
 
 `work_hash` is a fingerprint, not an ID: it changes when a record learns a
 year, a runtime or another identity field. Do not use it as a stored key.

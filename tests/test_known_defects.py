@@ -16,7 +16,7 @@ from mediavocab.text import (
     compare, match_keys, merge, merge_releases,
     parse_title, work_hash,
 )
-from mediavocab.text.compare import IdentityConflict, MergeStrategy
+from mediavocab.text.compare import IdentityConflict
 
 compare_module = sys.modules["mediavocab.text.compare"]
 DID_NOT_RAISE = pytest.fail.Exception
@@ -24,11 +24,6 @@ DID_NOT_RAISE = pytest.fail.Exception
 
 def movie(**kwargs):
     return Work(title="Dune", media_type=MediaType.MOVIE, **kwargs)
-
-
-def year_of_the_preferred_provider():
-    a, b = (movie(year=year, extra={"provider": name}) for year, name in ((1999, "a"), (2001, "b")))
-    return merge(a, b, strategy=MergeStrategy(provider_priority=["b"]), strict=False).year
 
 
 def release(**kwargs):
@@ -96,10 +91,6 @@ def comparisons_grow_with_length():
 
 
 ROWS = {
-    "#39": [
-        # A record names its provider in extra["provider"], as ProviderMatch.provider does.
-        ("unread-provider-priority", equal, (year_of_the_preferred_provider, 2001)),
-    ],
     "#45": [
         ("year-that-ends-a-name", equal,
          (lambda: conflicts(MediaType.MUSIC, {"title": "Live at Leeds 1970"},

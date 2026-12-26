@@ -171,6 +171,8 @@ def is_available(release: Release, region: str = "", at: Optional[str] = None) -
     date; an empty value is not checked. A region-locked release needs its region
     in ``regions_available``. A release with availability windows needs ``at``
     inside one of them, and an end that is a year or a month includes all of it.
+    Else a year or a month is its first day, as in ``iso_compare``: an ``at`` of
+    "2026" is before a start of "2026-05".
     """
     if region and release.region_locked is True:
         if region.upper() not in [r.upper() for r in release.regions_available]:

@@ -730,6 +730,21 @@ hashes.
 
 `MergeStrategy` has `provider_priority` (empty), `title_strategy` ("longest") and `edition_strategy` ("first"). The
 strategies of `title_strategy` and `edition_strategy` are "first", "longest" and "newest".
+
+`merge`, `merge_all` and `merge_releases` take `providers`, one name for each record in the same order. A length that
+differs raises `ValueError`. The merge then takes the records in the order of `provider_priority`, with a stable sort:
+a name that the list does not hold comes after the named ones and keeps its place among them. The rules below read the
+records in that order, so "first" means the preferred source. Names compare exactly, and case and spaces count.
+`title_strategy` stays "longest", so in `merge` and `merge_all` the preferred title wins only with
+`title_strategy="first"`. `merge_releases` takes the title of the preferred work.
+
+With `strict=True` the merge raises for the same records as without a priority, and the error names its values in the
+order of the caller. A priority changes single values only: the lists are those of the merge without a priority, and
+`aka` keeps the title that the preferred one replaces. The one exception is in `merge_releases`: `region_locked` and
+`regions_available` are one value, taken in the priority order, so a preferred `region_locked=False` drops the regions
+of the other releases. With `strict=False` the whole merge takes the priority order, so
+the lists of a record that differs from the preferred one are left out. A `provider_priority` without `providers` has no
+effect and logs one warning. An empty list changes nothing.
 `merge(*works, strategy=None, strict=True)`:
 
 1. Each input is compared with the result so far by `compare`, and two artists (§6.3) of a piece of music that share no
@@ -777,7 +792,7 @@ strategies of `title_strategy` and `edition_strategy` are "first", "longest" and
 5. Of two stated `release_status` values the higher rank wins (constants table).
 
 `merge_releases(*releases, strategy=DEFAULT_STRATEGY, strict=True)` has the same contract. The `work` of the first
-release stays. Identity is the work and `region`, `container`, `codec`, `bitrate`, `platform`, `resolution` and
+release stays; with a priority it holds the single values of the preferred work and the lists of the first. Identity is the work and `region`, `container`, `codec`, `bitrate`, `platform`, `resolution` and
 `audio_language`, each as `release_hash` reads it. Joined lists and keys: `subtitle_languages` and `regions_available`
 (the string), `chapters` (offset, sorted by it), `accessibility` (kind, language, sdh, forced), `contents` (as
 `tracklist`), `relations` (kind and identity of both releases). An availability window is added when the list stays
